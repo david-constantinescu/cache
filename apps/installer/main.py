@@ -1,0 +1,161 @@
+"""CACHE installer: a full-screen wizard around scripts/install.sh."""
+import sys
+
+import gi
+
+gi.require_version("Gdk", "4.0")
+gi.require_version("Gio", "2.0")
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, Gio, Gtk  # noqa: E402
+
+import model  # noqa: E402
+import pages  # noqa: E402
+import system  # noqa: E402
+
+STYLE = """
+.erase-warning { background-color: alpha(@error_bg_color, 0.18); border: 1px solid @error_bg_color;
+                 border-radius: 12px; padding: 18px; }
+button.swatch { min-width: 40px; min-height: 40px; padding: 0; border-radius: 999px; }
+button.swatch:checked { outline: 3px solid white; outline-offset: 3px; }
+"""
+
+
+class Wizard:
+    def __init__(self, app, kiosk):
+        self.app = app
+        self.kiosk = kiosk
+        self.choices = model.Choices()
+        state = system.take_saved_state() if kiosk else None
+        if state:
+            self.choices.load_state(state)
+        self.current = "welcome"
+        self.css = Gtk.CssProvider()
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(), self.css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self.apply_accent()
+
+        self.window = Adw.ApplicationWindow(application=app, title="Install CACHE")
+        self.window.set_default_size(1000, 720)
+        self.window.connect("close-request", self.close_request)
+
+        self.heading = Adw.WindowTitle(title="Install CACHE", subtitle="")
+        header = Adw.HeaderBar(show_start_title_buttons=False, show_end_title_buttons=False)
+        header.set_title_widget(self.heading)
+
+        self.back_button = pages.button("Back", self.go_back, "pill", center=False)
+        self.next_button = pages.button("Continue", self.go_next, "pill", center=False)
+        self.bar = Gtk.CenterBox(margin_top=10, margin_bottom=14, margin_start=18, margin_end=18)
+        self.bar.set_start_widget(self.back_button)
+        self.bar.set_end_widget(self.next_button)
+
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, vexpand=True)
+        self.pages = {}
+        for page_class in pages.PAGES:
+            page = page_class(self)
+            self.pages[page.name] = page
+            self.stack.add_named(page.widget, page.name)
+
+        view = Adw.ToolbarView()
+        view.add_top_bar(header)
+        view.set_content(self.stack)
+        view.add_bottom_bar(self.bar)
+        self.window.set_content(view)
+
+        start = state.get("page") if state else None
+        self.show(start if start in self.pages else "welcome")
+        if kiosk:
+            self.window.fullscreen()
+        self.window.present()
+
+    # -- navigation --------------------------------------------------------------------------
+
+    def flow(self):
+        return [name for name, page in self.pages.items()
+                if name not in ("progress", "done") and page.visible()]
+
+    def show(self, name):
+        self.current = name
+        self.stack.set_visible_child_name(name)
+        self.pages[name].on_enter()
+        self.update_nav()
+
+    def update_nav(self):
+        if not hasattr(self, "pages") or self.current not in self.pages:
+            return
+        flow = self.flow()
+        page = self.pages[self.current]
+        in_flow = self.current in flow
+        self.bar.set_visible(in_flow)
+        if not in_flow:
+            self.heading.set_subtitle("")
+            return
+        index = flow.index(self.current)
+        self.heading.set_subtitle(f"Step {index} of {len(flow) - 1}" if index else "")
+        self.back_button.set_visible(index > 0)
+        self.next_button.set_label(page.next_label)
+        erase = self.current == "review"
+        self.next_button.remove_css_class("suggested-action" if erase else "destructive-action")
+        self.next_button.add_css_class("destructive-action" if erase else "suggested-action")
+        self.next_button.set_sensitive(page.ready())
+
+    def go_next(self):
+        flow = self.flow()
+        page = self.pages[self.current]
+        if self.current not in flow or not page.ready() or not page.on_leave():
+            return
+        index = flow.index(self.current)
+        if index + 1 < len(flow):
+            self.show(flow[index + 1])
+
+    def go_back(self):
+        flow = self.flow()
+        if self.current in flow and flow.index(self.current) > 0:
+            self.show(flow[flow.index(self.current) - 1])
+
+    # -- actions -----------------------------------------------------------------------------
+
+    def apply_accent(self):
+        accent = self.choices.accent if model.valid_accent(self.choices.accent) else "#7DDB3B"
+        foreground = model.accent_foreground(accent)
+        swatches = "".join(
+            f"button.swatch-{index} {{ background-image: none; background-color: {colour}; }}\n"
+            for index, (colour, _) in enumerate(model.ACCENTS))
+        self.css.load_from_string(
+            f":root {{ --accent-bg-color: {accent}; --accent-color: {accent}; --accent-fg-color: {foreground}; }}\n"
+            f"@define-color accent_bg_color {accent};\n@define-color accent_color {accent};\n"
+            f"@define-color accent_fg_color {foreground};\n" + STYLE + swatches)
+
+    def restart_with_keyboard(self, page):
+        state = self.choices.to_state()
+        state["page"] = page
+        system.apply_keyboard(state, self.choices.keyboard)
+        self.app.quit()
+
+    def start_install(self):
+        self.show("progress")
+        self.pages["progress"].start()
+
+    def close_request(self, _window):
+        # True keeps the window open: always on the live system, and never close mid-install
+        return self.kiosk or self.pages["progress"].running
+
+
+class InstallerApp(Adw.Application):
+    def __init__(self, kiosk):
+        # NON_UNIQUE: the live system has no reason to look for another copy on the session bus
+        super().__init__(application_id="com.softhoarders.CacheInstaller", flags=Gio.ApplicationFlags.NON_UNIQUE)
+        self.kiosk = kiosk
+        self.wizard = None
+
+    def do_activate(self):
+        if self.wizard:
+            self.wizard.window.present()
+            return
+        Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+        Gtk.Settings.get_default().set_property("gtk-font-name", "Inter 11")
+        self.wizard = Wizard(self, self.kiosk)
+
+
+if __name__ == "__main__":
+    InstallerApp("--kiosk" in sys.argv[1:]).run([sys.argv[0]])

@@ -1,6 +1,6 @@
 # cache: the command line. Anything that changes the system goes through cache-helper.
 case "${1:-help}" in
-  install|remove) sudo cache-helper "$1" "${2:?usage: cache $1 NAME}" ;;
+  install|remove) : "${2:?usage: cache $1 NAME}"; sudo cache-helper "$@" ;;
   update|upgrade) sudo cache-helper update ;;
   rebuild|rollback) sudo cache-helper "$1" ;;
   set) sudo cache-helper set "${2:?}" "${3:?}" ;;

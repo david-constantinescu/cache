@@ -18,7 +18,7 @@ in {
     timeZone = str (m.timeZone or "Europe/Bucharest") "";
     locale = str (m.locale or "en_US.UTF-8") "";
     keyboard = str (m.keyboard or "us") "XKB layout";
-    autoLogin = bool (m.autoLogin or false) "Start the desktop without a login screen";
+    autoLogin = bool false "Start the desktop without a login screen";
     neverSleep = bool false "Never suspend, ignore the lid";
     autoUpdate = bool (m.autoUpdate or true) "Upgrade automatically";
     nvidia = bool (m.nvidia or false) "NVIDIA's proprietary driver";
@@ -31,7 +31,9 @@ in {
   };
 
   config = {
+    # what was chosen for this computer wins over a preset machine's lib.mkDefault
     networking.hostName = lib.mkIf (m ? hostName) (lib.mkForce m.hostName);
+    cache.autoLogin = lib.mkIf (m ? autoLogin) m.autoLogin;
     environment.etc."xdg/cache/theme.json".text = builtins.toJSON { accent = config.cache.accent; mode = "dark"; wallpaper = null; };
     environment.etc."cache-keyboard".text = config.cache.keyboard;
   };

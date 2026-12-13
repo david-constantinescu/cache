@@ -22,6 +22,6 @@ in pkgs.stdenvNoCC.mkDerivation {
     runHook postInstall
   '';
   preFixup = ''
-    gappsWrapperArgs+=(--prefix PATH : ${pkgs.lib.makeBinPath runtimeDeps} ${pkgs.lib.concatStringsSep " " wrapperArgs})
+    gappsWrapperArgs+=(${pkgs.lib.optionalString (runtimeDeps != [ ]) "--prefix PATH : ${pkgs.lib.makeBinPath runtimeDeps}"} ${pkgs.lib.concatStringsSep " " wrapperArgs})
   '';
 }
