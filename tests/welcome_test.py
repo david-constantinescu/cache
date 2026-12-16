@@ -49,7 +49,7 @@ class FirstRun(Temp):
 class Look(Temp):
     def test_theme_defaults_system_then_user(self):
         system = self.tmp / "system.json"
-        self.assertEqual(logic.read_theme(self.tmp, system), ("#7DDB3B", "dark"))
+        self.assertEqual(logic.read_theme(self.tmp, system), ("#0A84FF", "dark"))
         system.write_text(json.dumps({"accent": "#112233", "mode": "light", "wallpaper": None}))
         self.assertEqual(logic.read_theme(self.tmp, system), ("#112233", "light"))
         user = self.tmp / ".config/heap/theme.json"
@@ -60,9 +60,9 @@ class Look(Temp):
         self.assertEqual(logic.read_theme(self.tmp, system), ("#112233", "light"))
 
     def test_text_colour_and_presets(self):
-        self.assertEqual(logic.text_on("#7DDB3B"), "#000000")
+        self.assertEqual(logic.text_on("#0A84FF"), "#000000")
         self.assertEqual(logic.text_on("#1a237e"), "#ffffff")
-        self.assertEqual(logic.ACCENTS[0][0], "#7DDB3B")
+        self.assertEqual(logic.ACCENTS[0][0], "#0A84FF")
         self.assertTrue(all(logic.valid_hex(value) for value, _ in logic.ACCENTS))
 
 
@@ -139,19 +139,17 @@ class Shortcuts(unittest.TestCase):
     def test_every_binding_is_shown(self):
         bound = set()
         for combo in re.findall(r'(?:run|hl\.bind)\(m \.\. " \+ ([^"]+)",', self.lua):
-            if not combo.strip().endswith("+"):      # the workspace loop, checked below
-                bound.add(self.keys(combo, True))
+            bound.add(("Super",) if combo == "SUPER_L" else self.keys(combo, True))
         bound |= {self.keys(k, False) for k in re.findall(r'run\("([^"]+)",', self.lua)
                   if not k.startswith("XF86")}
         listed = set(self.listed())
         same_as_space = ("Super", "A")
-        extra = {("Super", "1 to 9"), ("Super", "Shift", "1 to 9"), ("3 finger swipe",)}
-        self.assertEqual(bound - {same_as_space}, listed - extra)
+        described = {("Fn", "F1 to F12"), ("Alt", "Tab")}  # XF86 keys and Alt, bound by name
+        self.assertEqual(bound - {same_as_space, ("Super", "Tab")}, listed - described)
         self.assertIn(same_as_space, bound)
-        self.assertIn('hl.bind(m .. " + " .. i', self.lua)
-        self.assertIn('hl.bind(m .. " + SHIFT + " .. i', self.lua)
-        self.assertIn("for i = 1, 9 do", self.lua)
-        self.assertIn("fingers = 3", self.lua)
+        for combo in ('"ALT + TAB"', '"ALT + F4"'):
+            self.assertIn(combo, self.lua)
+        self.assertNotIn("workspace =", self.lua)
 
     def test_commands_behind_the_keys(self):
         for combo, program in (("SPACE", "heap-launcher"), ("A", "heap-launcher"),

@@ -6,16 +6,17 @@ import shutil
 from datetime import datetime
 from pathlib import Path
 
-DEFAULT_ACCENT = "#7DDB3B"
+DEFAULT_ACCENT = "#0A84FF"
 
 ACCENTS = [
-    ("#7DDB3B", "Green"), ("#4DA3F0", "Blue"), ("#A97BEA", "Purple"), ("#EC6A9C", "Pink"),
-    ("#EF5F4C", "Red"), ("#F29A3F", "Orange"), ("#E9C541", "Yellow"), ("#93A19A", "Graphite"),
+    ("#0A84FF", "Blue"), ("#BF5AF2", "Purple"), ("#FF375F", "Pink"), ("#FF453A", "Red"),
+    ("#FF9F0A", "Orange"), ("#FFD60A", "Yellow"), ("#32D74B", "Green"), ("#8E8E93", "Graphite"),
 ]
 
 # Kept in step with desktop/hyprland.lua by tests/welcome_test.py.
 SHORTCUTS = [
     ("Open things", [
+        (["Super"], "All your apps"),
         (["Super", "Space"], "Search apps and files (Super + A does the same)"),
         (["Super", "T"], "Terminal"),
         (["Super", "E"], "Files"),
@@ -24,23 +25,19 @@ SHORTCUTS = [
         (["Super", "Shift", "V"], "Clipboard history"),
     ]),
     ("Windows", [
-        (["Super", "Q"], "Close the window"),
-        (["Super", "F"], "Full screen"),
+        (["Super", "Q"], "Close the window (Alt + F4 does the same)"),
+        (["Super", "F"], "Full screen (Fn + F does the same)"),
         (["Super", "V"], "Switch between floating and tiled"),
-        (["Super", "Tab"], "Next window"),
+        (["Alt", "Tab"], "Next window (Super + Tab does the same)"),
         (["Super", "Left drag"], "Move a window"),
         (["Super", "Right drag"], "Resize a window"),
-    ]),
-    ("Workspaces", [
-        (["Super", "1 to 9"], "Go to a workspace"),
-        (["Super", "Shift", "1 to 9"], "Move the window to a workspace"),
-        (["3 finger swipe"], "Switch workspace on a touchpad"),
     ]),
     ("Screen and power", [
         (["Super", "Shift", "S"], "Screenshot of an area you drag"),
         (["Print"], "Screenshot of the whole screen"),
         (["Super", "L"], "Lock the screen"),
         (["Super", "Esc"], "Lock, log out, restart or shut down"),
+        (["Fn", "F1 to F12"], "Brightness, volume, music and keyboard light"),
     ]),
 ]
 

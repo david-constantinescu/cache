@@ -23,7 +23,7 @@ in {
     autoUpdate = bool (m.autoUpdate or true) "Upgrade automatically";
     nvidia = bool (m.nvidia or false) "NVIDIA's proprietary driver";
     broadcomStatic = bool false "This machine always uses the Broadcom wl driver";
-    accent = str (m.accent or "#7DDB3B") "Default accent colour";
+    accent = str (m.accent or "#0A84FF") "Default accent colour";
     sshKeys = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];

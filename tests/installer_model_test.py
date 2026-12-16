@@ -55,10 +55,10 @@ class Validation(unittest.TestCase):
         self.assertEqual(model.suggest_username(""), "")
 
     def test_accent(self):
-        self.assertTrue(model.valid_accent("#7DDB3B"))
+        self.assertTrue(model.valid_accent("#0A84FF"))
         self.assertFalse(model.valid_accent("7DDB3B"))
         self.assertFalse(model.valid_accent("#7DDB3"))
-        self.assertEqual(model.accent_foreground("#7DDB3B"), "#101312")
+        self.assertEqual(model.accent_foreground("#32D74B"), "#101312")
         self.assertEqual(model.accent_foreground("#202080"), "#ffffff")
 
 

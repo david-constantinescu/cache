@@ -540,7 +540,7 @@ class Accent(Page):
             self.swatches[colour] = swatch
 
         custom = Adw.PreferencesGroup()
-        self.entry = Adw.EntryRow(title="Or type your own, like #7DDB3B")
+        self.entry = Adw.EntryRow(title="Or type your own, like #0A84FF")
         self.entry.connect("changed", self.typed)
         custom.add(self.entry)
 

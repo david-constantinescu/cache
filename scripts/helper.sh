@@ -48,7 +48,7 @@ restore() { # file-in-saved destination
 keys=${HEAP_KEYS:-/var/lib/heap-update}
 repo=${HEAP_REPO:-}
 [ -n "$repo" ] || { [ -f "$keys/repo" ] && repo=$(<"$keys/repo"); } || true
-code=(apps desktop docs hosts installer lib modules scripts flake.nix README.md)
+code=(apps assets desktop docs hosts installer lib modules scripts flake.nix README.md)
 
 fetch_code() {
   if [ -z "$repo" ] || [ ! -f "$keys/id_ed25519" ]; then

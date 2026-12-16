@@ -197,7 +197,7 @@ check_values() {
   valid_zone "$timezone" || die "Unknown time zone: $timezone"
   valid_locale "$locale" || die "Unknown language setting: $locale"
   valid_keyboard "$keyboard" || die "Unknown keyboard layout: $keyboard"
-  valid_accent "$accent" || die "The accent colour must look like #7DDB3B."
+  valid_accent "$accent" || die "The accent colour must look like #0A84FF."
 }
 
 # Settings that were not given.
@@ -207,7 +207,7 @@ apply_defaults() {
   [ -n "$timezone" ] || timezone=Europe/Bucharest
   [ -n "$locale" ] || locale=en_US.UTF-8
   [ -n "$keyboard" ] || keyboard=us
-  [ -n "$accent" ] || accent='#7DDB3B'
+  [ -n "$accent" ] || accent='#0A84FF'
   [ -n "$encrypt" ] || encrypt=false
   [ -n "$auto_update" ] || auto_update=true
   [ -n "$nvidia" ] || nvidia=false
@@ -317,7 +317,7 @@ online() {
 }
 
 ask_missing() {
-  local choice disks count default_accent='#7DDB3B'
+  local choice disks count default_accent='#0A84FF'
   [ -t 0 ] || die "Something is missing and there is no keyboard to ask. Run heap-install --help."
   [ -n "$config" ] || config=heap-desktop
   valid_config "$config" || die "Choose what to install: heap-desktop or heap-server."

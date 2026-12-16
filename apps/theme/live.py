@@ -12,7 +12,7 @@ import subprocess
 import time
 
 import themelib
-import wallpaper
+import photos
 
 INTERFACE = "org.gnome.desktop.interface"
 
@@ -165,40 +165,12 @@ def reload_surfaces(theme, changed, desktop):
         desktop.send([pid for pid, _ in desktop.processes("waybar")], signal.SIGUSR2)
     if "mako" in changed and desktop.processes("mako"):
         desktop.run(["makoctl", "reload"])
-    if "dock" in changed:
-        running = desktop.processes("nwg-dock-hyprland")
-        if running:
-            # the dock only reads its style when it starts
-            argv = running[0][1]
-            desktop.stop([pid for pid, _ in running])
-            if not desktop.spawn(["nwg-dock-hyprland"] + argv[1:]):
-                warnings.append("The dock could not be started again")
     return warnings
 
 
 # ---------------------------------------------------------------- wallpaper
 
-def default_wallpaper(theme, cache_home, shipped_dir=None, draw=wallpaper.write):
-    """Path of the HeapOS wallpaper for this accent and mode, drawing it if necessary."""
-    name = wallpaper.file_name(theme["accent"], theme["mode"])
-    if shipped_dir:
-        shipped = os.path.join(shipped_dir, name)
-        if os.path.isfile(shipped):
-            return shipped
-    folder = os.path.join(cache_home, "heap", "wallpapers")
-    path = os.path.join(folder, name)
-    if not os.path.isfile(path):
-        draw(path, theme["accent"], theme["mode"])
-        # keep only the handful used most recently
-        others = sorted((os.path.join(folder, n) for n in os.listdir(folder) if n.endswith(".png")),
-                        key=os.path.getmtime, reverse=True)
-        for old in others[6:]:
-            if old != path:
-                os.unlink(old)
-    return path
-
-
-def resolve_wallpaper(theme, cache_home, shipped_dir=None, draw=wallpaper.write):
+def resolve_wallpaper(theme, config_home, photo_dir=None, now=None):
     """(swaybg arguments, warnings) for the chosen wallpaper."""
     choice = theme["wallpaper"]
     background = themelib.PALETTES[theme["mode"]]["bg"]
@@ -210,12 +182,14 @@ def resolve_wallpaper(theme, cache_home, shipped_dir=None, draw=wallpaper.write)
     if choice:
         if os.path.isfile(choice):
             return ["-i", choice, "-m", "fill"], warnings
-        warnings.append("The picture %s is gone, showing the HeapOS wallpaper instead" % choice)
+        warnings.append("The picture %s is gone, showing a park photo instead" % choice)
     try:
-        return ["-i", default_wallpaper(theme, cache_home, shipped_dir, draw), "-m", "fill"], warnings
+        photo = photos.pick(photo_dir, os.path.join(config_home, "heap", "photo.json"),
+                            theme["rotate"], time.time() if now is None else now) if photo_dir else None
     except OSError as error:
-        warnings.append("Could not draw the wallpaper: %s" % (error.strerror or error))
-        return ["-c", background], warnings
+        warnings.append("Could not remember the wallpaper: %s" % (error.strerror or error))
+        photo = None
+    return (["-i", photo, "-m", "fill"] if photo else ["-c", background]), warnings
 
 
 def show_wallpaper(args, desktop):

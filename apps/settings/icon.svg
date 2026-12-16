@@ -4,7 +4,7 @@
   <g stroke="#e8ece9" stroke-width="7" stroke-linecap="round">
     <path d="M32 40H96M32 64H96M32 88H96"/>
   </g>
-  <g fill="#7ddb3b" stroke="#1a1e1c" stroke-width="4">
+  <g fill="#8e8e93" stroke="#1a1e1c" stroke-width="4">
     <circle cx="76" cy="40" r="12"/>
     <circle cx="50" cy="64" r="12"/>
     <circle cx="70" cy="88" r="12"/>

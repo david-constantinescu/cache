@@ -338,4 +338,6 @@ class SettingsWindow(Adw.ApplicationWindow):
                                    % (theme["accent"], settingslib.text_on(theme["accent"])))
         Adw.StyleManager.get_default().set_color_scheme(
             Adw.ColorScheme.FORCE_DARK if theme["mode"] == "dark" else Adw.ColorScheme.FORCE_LIGHT)
-        self.pages["appearance"].show_theme(theme)
+        for name in ("appearance", "keyboard"):
+            if name in self.pages:
+                self.pages[name].show_theme(theme)

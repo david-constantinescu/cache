@@ -4,6 +4,8 @@
     heap-theme set accent '#RRGGBB'
     heap-theme set mode dark|light
     heap-theme set wallpaper PATH|default|none|'#RRGGBB'
+    heap-theme set rotate never|daily|weekly|monthly
+    heap-theme set natural_touchpad|natural_mouse on|off
     heap-theme get [accent|mode|wallpaper]
 """
 import contextlib
@@ -42,8 +44,7 @@ def say(kind, messages):
 def apply(theme, env, desktop, startup=False):
     """Write every file, then update the running desktop. Returns an exit status."""
     config_home, cache_home = homes(env)
-    dock_default = env.get("HEAP_DOCK_DEFAULT_STYLE")
-    changed, notes, errors = themelib.write_all(theme, config_home, dock_default)
+    changed, notes, errors = themelib.write_all(theme, config_home)
     try:
         if themelib.ensure_display_layout(config_home):
             changed.add("hyprland")
@@ -51,14 +52,14 @@ def apply(theme, env, desktop, startup=False):
         errors.append("Screen layouts will not be remembered: %s" % (error.strerror or error))
     warnings = live.apply_gsettings(theme, desktop)
 
-    args, problems = live.resolve_wallpaper(theme, cache_home, env.get("HEAP_WALLPAPER_DIR"))
+    args, problems = live.resolve_wallpaper(theme, config_home, env.get("HEAP_WALLPAPER_DIR"))
     warnings += problems + live.show_wallpaper(args, desktop)
 
     if startup and desktop.wayland:
-        # the bar, dock and notifications start at the same moment as we do: give them time to
+        # the bar and notifications start at the same moment as we do: give them time to
         # settle, repair anything they overwrote with their defaults, then ask them to reload
         desktop.sleep(2.5)
-        again, _, _ = themelib.write_all(theme, config_home, dock_default)
+        again, _, _ = themelib.write_all(theme, config_home)
         changed |= again
 
     warnings += live.reload_surfaces(theme, changed, desktop)

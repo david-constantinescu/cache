@@ -124,7 +124,7 @@ class Check(unittest.TestCase):
             ["server", "--disk", FREE, "--user", "ana", "--check"], self.env))
         self.assertEqual(head, "CONFIG heap-server")
         self.assertEqual((settings["hostName"], settings["keyboard"], settings["accent"], settings["autoUpdate"]),
-                         ("heap-server", "us", "#7DDB3B", True))
+                         ("heap-server", "us", "#0A84FF", True))
 
     def refused(self, args, words):
         result = run_engine(args + ["--check"], self.env)

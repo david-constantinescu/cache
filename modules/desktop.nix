@@ -30,12 +30,54 @@ let
     runtimeInputs = [ pkgs.cliphist pkgs.fuzzel pkgs.wl-clipboard ];
     text = "cliphist list | fuzzel --dmenu --prompt 'Clipboard  ' | cliphist decode | wl-copy";
   };
+  # the grid of all apps (Super on its own), kept in memory so it opens at once
+  apps = pkgs.writeShellApplication {
+    name = "heap-apps";
+    runtimeInputs = [ pkgs.nwg-drawer pkgs.procps ];
+    text = ''
+      if [ "''${1:-}" != --daemon ] && pgrep -x 'nwg-drawer|.nwg-drawer-wra' >/dev/null; then
+        exec nwg-drawer -open
+      fi
+      flags=(-r -ovl -nocats -nofs -c 6 -is 64 -spacing 18 -wm uwsm -fm nautilus -term ptyxis -s drawer.css)
+      [ "''${1:-}" = --daemon ] && exec nwg-drawer "''${flags[@]}"
+      nwg-drawer "''${flags[@]}" &
+      sleep 1
+      exec nwg-drawer -open
+    '';
+  };
+  bar = (import ../lib/pyapp.nix { inherit pkgs; }) {
+    name = "heap-bar";
+    src = ../apps/bar;
+  };
 in {
   imports = [ ./peripherals.nix ./nvidia.nix ./launcher.nix ./store.nix ./theme.nix ./welcome.nix ];
 
   programs.hyprland = { enable = true; withUWSM = true; };
   programs.hyprlock.enable = true;
   programs.dconf.enable = true;
+  # no close, minimise or maximise buttons in apps that draw their own window frame
+  programs.dconf.profiles.user.databases = [
+    { settings."org/gnome/desktop/wm/preferences".button-layout = ":"; }
+  ];
+
+  # Apple keyboards: F1 to F12 are ordinary keys, Fn gives brightness, volume and the rest.
+  # (Other laptops choose this in their firmware setup, usually called "Fn lock".)
+  boot.extraModprobeConfig = "options hid_apple fnmode=2";
+  # Fn + F is full screen: the compositor never sees Fn, so keyd turns the pair into Super + F
+  services.keyd = {
+    enable = true;
+    keyboards.default = {
+      ids = [ "*" ];
+      settings = { main.fn = "layer(fnkey)"; fnkey.f = "M-f"; };
+    };
+  };
+  # keep "no trackpad while typing" working through keyd's virtual keyboard
+  environment.etc."libinput/local-overrides.quirks".text = ''
+    [keyd keyboard]
+    MatchUdevType=keyboard
+    MatchName=keyd virtual keyboard
+    AttrKeyboardIntegration=internal
+  '';
   hardware.graphics.enable = true;
   services.pipewire = { enable = true; alsa.enable = true; pulse.enable = true; };
   security.rtkit.enable = true;
@@ -65,10 +107,9 @@ in {
   environment.etc."xdg/hypr/hyprland.lua".source = ../desktop/hyprland.lua;
   environment.etc."xdg/hypr/hypridle.conf".source = ../desktop/hypridle.conf;
   environment.etc."xdg/hypr/hyprlock.conf".source = ../desktop/hyprlock.conf;
-  environment.etc."xdg/waybar/config.jsonc".source = ../desktop/waybar.jsonc;
   environment.etc."xdg/waybar/style.css".source = ../desktop/waybar.css;
-  environment.systemPackages = [ power screenshot clipboard ] ++ (with pkgs; [
-    waybar nwg-dock-hyprland fuzzel mako swaybg swayosd hypridle hyprpolkitagent
+  environment.systemPackages = [ power screenshot clipboard apps bar ] ++ (with pkgs; [
+    waybar nwg-drawer gtk3 fuzzel mako swaybg swayosd hypridle hyprpolkitagent
     brightnessctl playerctl networkmanagerapplet pavucontrol udiskie cliphist wl-clipboard
     libnotify xdg-user-dirs adw-gtk3 adwaita-icon-theme glib gsettings-desktop-schemas
   ]);

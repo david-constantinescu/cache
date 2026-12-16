@@ -11,10 +11,10 @@ local function read(path, fallback)
   return line
 end
 
--- written by heap-theme: return { accent = "rgba(7ddb3bff)", background = "#101312" }
+-- written by heap-theme: return { accent = "rgba(0a84ffff)", natural_mouse = false, natural_touchpad = true }
 local ok, colors = pcall(dofile, home .. "/.config/heap/hypr-colors.lua")
 if not ok or type(colors) ~= "table" then colors = {} end
-local accent = colors.accent or "rgba(7ddb3bff)"
+local accent = colors.accent or "rgba(0a84ffff)"
 
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
 
@@ -28,13 +28,13 @@ if live then live:close() end
 hl.on("hyprland.start", function()
   for _, c in ipairs({
     "heap-theme apply --startup",
-    "waybar",
+    "heap-bar start",
     "mako",
     "swayosd-server",
     "nm-applet --indicator",
     "udiskie --tray",
     "wl-paste --watch cliphist store",
-    "nwg-dock-hyprland -p bottom -i 44 -mb 8 -x -c heap-launcher",
+    "heap-apps --daemon",
   }) do
     hl.exec_cmd("uwsm app -- " .. c)
   end
@@ -51,18 +51,20 @@ end)
 hl.config({
   general = {
     gaps_in = 4, gaps_out = 8, border_size = 1,
-    col = { active_border = accent, inactive_border = "rgba(3a3f3cff)" },
+    col = { active_border = accent, inactive_border = "rgba(47474cff)" },
   },
   decoration = { rounding = 10, blur = { enabled = true, size = 3, passes = 1 }, shadow = { enabled = false } },
   animations = { enabled = true },
-  input = { kb_layout = read("/etc/heap-keyboard", "us"), follow_mouse = 1, touchpad = { natural_scroll = true } },
+  input = {
+    kb_layout = read("/etc/heap-keyboard", "us"), follow_mouse = 1,
+    natural_scroll = colors.natural_mouse == true,                -- a mouse scrolls the usual way
+    touchpad = { natural_scroll = colors.natural_touchpad ~= false }, -- a trackpad as on a Mac
+  },
   misc = { disable_hyprland_logo = true, force_default_wallpaper = 0 },
 })
 
 hl.window_rule({ name = "float-all", match = { class = ".*" }, float = true })
 hl.window_rule({ name = "open-maximized", match = { class = ".*", modal = false }, maximize = true })
-
-hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 
 local m = "SUPER"
 local function run(keys, cmd, opts) hl.bind(keys, hl.dsp.exec_cmd(cmd), opts) end
@@ -80,11 +82,16 @@ run(m .. " + SHIFT + S", "heap-screenshot area")
 hl.bind(m .. " + Q", hl.dsp.window.close())
 hl.bind(m .. " + F", hl.dsp.window.fullscreen())
 hl.bind(m .. " + V", hl.dsp.window.float({ action = "toggle" }))
-hl.bind(m .. " + TAB", hl.dsp.window.cycle_next())
-for i = 1, 9 do
-  hl.bind(m .. " + " .. i, hl.dsp.focus({ workspace = i }))
-  hl.bind(m .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))
+-- one desktop: switching is between windows, and the chosen one comes to the front
+local function next_window()
+  hl.dispatch(hl.dsp.window.cycle_next())
+  hl.dispatch(hl.dsp.window.bring_to_top())
 end
+hl.bind(m .. " + TAB", next_window)
+hl.bind("ALT + TAB", next_window)
+hl.bind("ALT + F4", hl.dsp.window.close())
+-- Super tapped on its own: every app
+run(m .. " + SUPER_L", "heap-apps", { release = true })
 hl.bind(m .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(m .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 run("XF86AudioRaiseVolume", "swayosd-client --output-volume raise", { locked = true, repeating = true })
@@ -92,6 +99,11 @@ run("XF86AudioLowerVolume", "swayosd-client --output-volume lower", { locked = t
 run("XF86AudioMute", "swayosd-client --output-volume mute-toggle", { locked = true })
 run("XF86MonBrightnessUp", "swayosd-client --brightness raise", { locked = true, repeating = true })
 run("XF86MonBrightnessDown", "swayosd-client --brightness lower", { locked = true, repeating = true })
+run("XF86KbdBrightnessUp", "brightnessctl -d '*kbd_backlight' set 10%+", { locked = true, repeating = true })
+run("XF86KbdBrightnessDown", "brightnessctl -d '*kbd_backlight' set 10%-", { locked = true, repeating = true })
+run("XF86LaunchA", "heap-apps") -- F3 on a Mac keyboard
+run("XF86LaunchB", "heap-apps") -- F4
+run("XF86Eject", "eject -T", { locked = true })
 run("XF86AudioPlay", "playerctl play-pause", { locked = true })
 run("XF86AudioNext", "playerctl next", { locked = true })
 run("XF86AudioPrev", "playerctl previous", { locked = true })

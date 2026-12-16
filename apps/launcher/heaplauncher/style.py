@@ -3,7 +3,7 @@ import json
 import os
 import re
 
-DEFAULT_ACCENT = "#7DDB3B"  # only used when no theme file says otherwise
+DEFAULT_ACCENT = "#0A84FF"  # only used when no theme file says otherwise
 SYSTEM_THEME = "/etc/xdg/heap/theme.json"
 
 

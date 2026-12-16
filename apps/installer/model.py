@@ -95,14 +95,8 @@ KEYBOARDS = [
 ]
 
 ACCENTS = [
-    ("#7DDB3B", "HeapOS green"),
-    ("#3B9EFF", "Blue"),
-    ("#A875FF", "Purple"),
-    ("#FF6FB5", "Pink"),
-    ("#FF5C57", "Red"),
-    ("#FF9F43", "Orange"),
-    ("#F5D547", "Yellow"),
-    ("#2DD4BF", "Teal"),
+    ("#0A84FF", "Blue"), ("#BF5AF2", "Purple"), ("#FF375F", "Pink"), ("#FF453A", "Red"),
+    ("#FF9F0A", "Orange"), ("#FFD60A", "Yellow"), ("#32D74B", "Green"), ("#8E8E93", "Graphite"),
 ]
 
 RESERVED_USERS = {
@@ -364,7 +358,7 @@ class Choices:
         self.timezone = "Europe/Bucharest"
         self.locale = "en_US.UTF-8"
         self.keyboard = "us"
-        self.accent = "#7DDB3B"
+        self.accent = "#0A84FF"
         self.encrypt = False
         self.auto_login = False
         self.auto_update = True

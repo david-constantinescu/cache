@@ -5,7 +5,7 @@ import platform
 import shutil
 import time
 
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk
+from gi.repository import GdkPixbuf, Adw, Gdk, Gio, GLib, Gtk
 
 import settingslib
 from window_tools import last_line, read_file, run_command
@@ -74,18 +74,6 @@ class AppearancePage(Page):
     def build(self):
         self.updating = True
 
-        style = self.group("Style")
-        self.dark = Gtk.ToggleButton(label="Dark")
-        self.light = Gtk.ToggleButton(label="Light")
-        self.light.set_group(self.dark)
-        toggles = Gtk.Box(valign=Gtk.Align.CENTER)
-        toggles.add_css_class("linked")
-        toggles.append(self.dark)
-        toggles.append(self.light)
-        self.dark.connect("toggled", self.on_mode, "dark")
-        self.light.connect("toggled", self.on_mode, "light")
-        style.add(row("Appearance", "Apps, the bar and menus", toggles))
-
         accent = self.group("Accent color",
                             "Used for highlights, buttons and window borders. Apps that are already "
                             "open show the new color the next time you start them.")
@@ -120,12 +108,17 @@ class AppearancePage(Page):
         self.picture_row = row("Your own picture", "PNG or JPEG", self.marks["picture"],
                                button("Choose…", self.choose_picture))
         self.plain = self.color_button("Choose a background color", self.on_plain_color)
-        wallpaper.add(row("HeapOS wallpaper", "Follows your accent color", self.marks["default"],
+        wallpaper.add(row("National parks", "A photo from the collection below", self.marks["default"],
                           button("Use", lambda: self.set_wallpaper("default"))))
+        self.rotate = Adw.ComboRow(title="Change the park photo", model=Gtk.StringList.new(
+            ["Never", "Every day", "Every week", "Every month"]))
+        self.rotate.connect("notify::selected", self.on_rotate)
+        wallpaper.add(self.rotate)
+        wallpaper.add(self.photo_grid())
         wallpaper.add(self.picture_row)
         wallpaper.add(row("Plain color", "One color, no picture", self.marks["color"], self.plain,
                           button("Use", self.use_plain_color)))
-        wallpaper.add(row("Background of the theme", "Matches dark or light", self.marks["none"],
+        wallpaper.add(row("No picture", "The plain dark background", self.marks["none"],
                           button("Use", lambda: self.set_wallpaper("none"))))
         self.updating = False
 
@@ -140,9 +133,28 @@ class AppearancePage(Page):
         color = color_button.get_rgba()
         return "#%02x%02x%02x" % tuple(round(v * 255) for v in (color.red, color.green, color.blue))
 
-    def on_mode(self, toggle, mode):
-        if not self.updating and toggle.get_active():
-            self.window.theme_command(["mode", mode])
+    def photo_grid(self):
+        grid = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=4,
+                           min_children_per_line=3, column_spacing=6, row_spacing=6,
+                           margin_top=6, margin_bottom=6, homogeneous=True)
+        folder = os.environ.get("HEAP_WALLPAPER_DIR") or ""
+        names = sorted(n for n in os.listdir(folder)
+                       if n.endswith(".jpg")) if os.path.isdir(folder) else []
+        for name in names:
+            path = os.path.join(folder, name)
+            small = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 320, 200, True)
+            picture = Gtk.Picture.new_for_paintable(Gdk.Texture.new_for_pixbuf(small))
+            picture.set_content_fit(Gtk.ContentFit.COVER)
+            picture.set_size_request(120, 75)
+            choose = Gtk.Button(child=picture, tooltip_text=name[:-4].replace("-", " ").title())
+            choose.add_css_class("flat")
+            choose.connect("clicked", lambda _b, p=path: self.set_wallpaper(p))
+            grid.append(choose)
+        return grid
+
+    def on_rotate(self, combo, _param):
+        if not self.updating:
+            self.window.theme_command(["rotate", ("never", "daily", "weekly", "monthly")[combo.get_selected()]])
 
     def on_swatch(self, _button, color):
         self.window.theme_command(["accent", color])
@@ -187,7 +199,7 @@ class AppearancePage(Page):
 
     def show_theme(self, theme):
         self.updating = True
-        (self.dark if theme["mode"] == "dark" else self.light).set_active(True)
+        self.rotate.set_selected(("never", "daily", "weekly", "monthly").index(theme.get("rotate", "never")))
         for color, check in self.checks.items():
             check.set_opacity(1 if color == theme["accent"] else 0)
         rgba = Gdk.RGBA()
@@ -667,6 +679,32 @@ class KeyboardPage(ChoicePage):
         if choices and current not in [code for code, _ in choices]:
             choices.insert(0, (current, "Current: %s" % current))
         return choices, current
+
+    def build(self):
+        super().build()
+        scrolling = self.group("Scrolling", "Natural: the page follows your fingers, as on a Mac.")
+        self.scroll = {}
+        for key, title in (("natural_touchpad", "Natural scrolling on the trackpad"),
+                           ("natural_mouse", "Natural scrolling with a mouse")):
+            switch = Adw.SwitchRow(title=title)
+            switch.connect("notify::active", self.on_scroll, key)
+            scrolling.add(switch)
+            self.scroll[key] = switch
+        self.updating_scroll = False
+
+    def on_scroll(self, switch, _param, key):
+        if not self.updating_scroll:
+            self.window.theme_command([key, "on" if switch.get_active() else "off"])
+
+    def show_theme(self, theme):
+        self.updating_scroll = True
+        for key, switch in self.scroll.items():
+            switch.set_active(bool(theme.get(key)))
+        self.updating_scroll = False
+
+    def refresh(self):
+        self.window.theme_command([])
+        super().refresh()
 
     def applied(self, ok):
         if ok:  # Hyprland reads the layout when it loads its settings

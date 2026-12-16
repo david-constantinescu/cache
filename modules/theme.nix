@@ -1,14 +1,11 @@
-# Dark theme in any accent colour (heap-theme) and the Settings app (heap-settings)
+# Dark theme in any accent colour, wallpapers (heap-theme) and the Settings app (heap-settings)
 { config, pkgs, lib, ... }:
 let
   pyapp = import ../lib/pyapp.nix { inherit pkgs; };
   appId = "org.heapos.Settings";
 
-  # the default wallpaper in the machine's accent colour, dark and light
-  wallpapers = pkgs.runCommand "heap-wallpapers" { } ''
-    ${pkgs.python3}/bin/python3 ${../apps/theme/wallpaper.py} \
-      --out $out/share/backgrounds/heap --accent ${lib.escapeShellArg config.heap.accent}
-  '';
+  # public-domain US national park photographs (assets/wallpapers/CREDITS.md)
+  photos = ../assets/wallpapers;
 
   theme = pyapp {
     name = "heap-theme";
@@ -16,8 +13,7 @@ let
     extraInputs = [ pkgs.gsettings-desktop-schemas (lib.getLib pkgs.dconf) ]; # for `gsettings` to save
     runtimeDeps = [ pkgs.glib pkgs.swaybg ];
     wrapperArgs = [
-      "--set" "HEAP_WALLPAPER_DIR" "${wallpapers}/share/backgrounds/heap"
-      "--set" "HEAP_DOCK_DEFAULT_STYLE" "${pkgs.nwg-dock-hyprland}/share/nwg-dock-hyprland/style.css"
+      "--set" "HEAP_WALLPAPER_DIR" "${photos}"
     ];
   };
 
@@ -36,7 +32,10 @@ let
     name = "heap-settings";
     src = ../apps/settings;
     runtimeDeps = [ theme pkgs.pulseaudio ]; # pactl, for the sound page
-    wrapperArgs = [ "--set" "HEAP_XKB_RULES" "${pkgs.xkeyboard-config}/share/X11/xkb/rules/evdev.lst" ];
+    wrapperArgs = [
+      "--set" "HEAP_XKB_RULES" "${pkgs.xkeyboard-config}/share/X11/xkb/rules/evdev.lst"
+      "--set" "HEAP_WALLPAPER_DIR" "${photos}"
+    ];
   }).overrideAttrs (_: {
     postInstall = ''
       mkdir -p $out/share/applications $out/share/icons/hicolor/scalable/apps
@@ -45,6 +44,19 @@ let
     '';
   });
 in {
+  # moves to the next photo when Settings says to (checked hourly; "never" changes nothing)
+  systemd.user.services.heap-wallpaper = {
+    description = "Change the wallpaper when it is due";
+    serviceConfig.Type = "oneshot";
+    path = [ "/run/current-system/sw" ];
+    script = "heap-theme apply";
+  };
+  systemd.user.timers.heap-wallpaper = {
+    wantedBy = [ "graphical-session.target" ];
+    partOf = [ "graphical-session.target" ];
+    timerConfig = { OnActiveSec = "1h"; OnUnitActiveSec = "1h"; };
+  };
+
   environment.systemPackages = [
     theme
     settings

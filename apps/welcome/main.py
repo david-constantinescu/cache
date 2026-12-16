@@ -286,7 +286,7 @@ class Guide(Adw.ApplicationWindow):
         points = Adw.PreferencesGroup()
         for icon, title, text in (
                 ("network-wireless-signal-excellent-symbolic", "Get online", "Join your Wi-Fi"),
-                ("applications-graphics-symbolic", "Make it yours", "Your colour, dark or light"),
+                ("applications-graphics-symbolic", "Make it yours", "Your accent colour"),
                 ("input-keyboard-symbolic", "Get around", "The keyboard shortcuts"),
                 ("list-add-symbolic", "Add apps and updates", "Choose what you need")):
             item = row(title, text)
@@ -481,18 +481,6 @@ button.swatch:checked { box-shadow: 0 0 0 3px alpha(currentColor, 0.45); }
 """ % {"accent": accent, "on": on_accent} + swatches)
 
     def look_page(self):
-        modes = Gtk.Box(halign=Gtk.Align.CENTER, homogeneous=True)
-        modes.add_css_class("linked")
-        first = None
-        for mode, title in (("dark", "Dark"), ("light", "Light")):
-            toggle = Gtk.ToggleButton(label=title, width_request=120)
-            if first:
-                toggle.set_group(first)
-            first = first or toggle
-            toggle.set_active(mode == self.mode)
-            toggle.connect("toggled", self.on_mode, mode)
-            modes.append(toggle)
-
         swatches = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER)
         self.swatches, first = [], None
         for number, (value, name) in enumerate(logic.ACCENTS):
@@ -522,13 +510,7 @@ button.swatch:checked { box-shadow: 0 0 0 3px alpha(currentColor, 0.45); }
         group.add(custom)
 
         return self.page("Make it yours", "You can change these later in Settings (Super + ,).",
-                         modes, swatches, group)
-
-    def on_mode(self, toggle, mode):
-        if toggle.get_active() and mode != self.mode:
-            self.mode = mode
-            self.apply_look()
-            self.set_theme("mode", mode)
+                         swatches, group)
 
     def on_swatch(self, toggle, value):
         if toggle.get_active() and value.lower() != self.accent.lower():

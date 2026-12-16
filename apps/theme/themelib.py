@@ -8,14 +8,16 @@ import os
 import re
 import tempfile
 
-DEFAULT_THEME = {"accent": "#7ddb3b", "mode": "dark", "wallpaper": None}
+DEFAULT_THEME = {"accent": "#0a84ff", "mode": "dark", "wallpaper": None, "rotate": "never",
+                 "natural_touchpad": True, "natural_mouse": False}
+ROTATIONS = ("never", "daily", "weekly", "monthly")
 MODES = ("dark", "light")
 SYSTEM_THEME = "/etc/xdg/heap/theme.json"
 PICTURE_TYPES = (".png", ".jpg", ".jpeg")
 
 PALETTES = {
-    "dark": {"bg": "#101312", "surface": "#1a1e1c", "fg": "#e8ece9", "muted": "#9aa39e",
-             "border": "#3a3f3c", "urgent": "#ff6b63"},
+    "dark": {"bg": "#1e1e20", "surface": "#2a2a2d", "fg": "#f2f2f7", "muted": "#a1a1a8",
+             "border": "#47474c", "urgent": "#ff453a"},
     "light": {"bg": "#f4f6f4", "surface": "#ffffff", "fg": "#1c211e", "muted": "#5f6863",
               "border": "#d5dbd7", "urgent": "#c4302b"},
 }
@@ -56,7 +58,7 @@ def normalize_mode(value):
 
 
 def normalize_wallpaper(value, base_dir=None):
-    """None = HeapOS wallpaper, 'none' = theme background, '#rrggbb' = colour, else a picture path."""
+    """None = a national park photo, 'none' = theme background, '#rrggbb' = colour, else a picture path."""
     if value is None:
         return None
     text = str(value)
@@ -74,7 +76,25 @@ def normalize_wallpaper(value, base_dir=None):
     return path
 
 
-_NORMALIZERS = {"accent": normalize_color, "mode": normalize_mode, "wallpaper": normalize_wallpaper}
+def normalize_rotate(value):
+    text = str(value).strip().lower()
+    if text not in ROTATIONS:
+        raise ThemeError("Change the photo never, daily, weekly or monthly, not %s" % value)
+    return text
+
+
+def normalize_switch(value):
+    if isinstance(value, bool):
+        return value
+    text = str(value).strip().lower()
+    if text not in ("true", "false", "on", "off"):
+        raise ThemeError("Use on or off, not %s" % value)
+    return text in ("true", "on")
+
+
+_NORMALIZERS = {"accent": normalize_color, "mode": normalize_mode, "wallpaper": normalize_wallpaper,
+                "rotate": normalize_rotate, "natural_touchpad": normalize_switch,
+                "natural_mouse": normalize_switch}
 
 
 def normalize(key, value):
@@ -334,7 +354,9 @@ def waybar_css(theme, base="/etc/xdg/waybar/style.css"):
 def hypr_lua(theme):
     c = _view(theme)
     return ('-- %s\n'
-            'return { accent = "rgba(%s)", background = "%s" }\n') % (OWNER_NOTE, hexa(c["accent"]), c["bg"])
+            'return { accent = "rgba(%s)", background = "%s", natural_touchpad = %s, natural_mouse = %s }\n') % (
+                OWNER_NOTE, hexa(c["accent"]), c["bg"], str(theme["natural_touchpad"]).lower(),
+                str(theme["natural_mouse"]).lower())
 
 
 def hyprlock_conf(theme):
@@ -386,18 +408,18 @@ def mako_config(theme):
                                       hexa(c["accent"], "55"), c["urgent"])
 
 
-def dock_css(theme):
+def drawer_css(theme):
+    """The app grid (Super on its own)."""
     c = _view(theme)
     return ("/* %s */\n"
-            "window {\n  background: %s;\n  border: 1px solid %s;\n  border-radius: 16px;\n}\n"
-            "#box {\n  padding: 6px;\n}\n"
-            "#active {\n  border-bottom: 2px solid %s;\n}\n"
-            "button, image {\n  background: none;\n  border-style: none;\n  box-shadow: none;\n  color: %s;\n}\n"
-            "button {\n  padding: 4px;\n  margin-left: 4px;\n  margin-right: 4px;\n  font-size: 12px;\n}\n"
-            "button:hover {\n  background-color: %s;\n  border-radius: 10px;\n}\n"
-            "button:focus {\n  box-shadow: none;\n}\n") % (
-                OWNER_NOTE, rgba_css(c["surface"], 0.86), c["border"], c["accent"], c["fg"],
-                rgba_css(c["fg"], 0.12))
+            "window { background-color: %s; color: %s; }\n"
+            "button, image { background: none; border: none; box-shadow: none; }\n"
+            "button { padding: 14px; border-radius: 18px; color: %s; }\n"
+            "button:hover, button:focus { background-color: %s; }\n"
+            "entry { border-radius: 12px; border: 1px solid %s; background-color: %s; }\n"
+            "entry:focus { border-color: %s; }\n") % (
+                OWNER_NOTE, rgba_css(c["bg"], 0.88), c["fg"], c["fg"], rgba_css(c["fg"], 0.12),
+                c["border"], rgba_css(c["surface"], 0.9), c["accent"])
 
 
 # ---------------------------------------------------------------- the whole set
@@ -407,7 +429,7 @@ def _short(path):
     return "~" + path[len(home):] if path.startswith(home + os.sep) else path
 
 
-def write_all(theme, config_home, dock_default=None):
+def write_all(theme, config_home):
     """Write every themed file below config_home.
 
     Returns (changed, notes, errors): the names of the surfaces whose files changed, plain
@@ -445,7 +467,7 @@ def write_all(theme, config_home, dock_default=None):
     for surface, path, render, default in (
             ("fuzzel", at("fuzzel", "fuzzel.ini"), fuzzel_ini, None),
             ("mako", at("mako", "config"), mako_config, None),
-            ("dock", at("nwg-dock-hyprland", "style.css"), dock_css, dock_default)):
+            ("drawer", at("nwg-drawer", "drawer.css"), drawer_css, None)):
         try:
             ours = is_ours(path, default)
         except OSError as error:

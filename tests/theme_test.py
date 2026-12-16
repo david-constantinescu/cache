@@ -16,9 +16,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "apps", "theme"
 import live  # noqa: E402
 import main  # noqa: E402
 import themelib  # noqa: E402
-import wallpaper  # noqa: E402
+import photos  # noqa: E402
 
-DARK = {"accent": "#7ddb3b", "mode": "dark", "wallpaper": None}
+DARK = dict(themelib.DEFAULT_THEME)
 
 
 class FakeDesktop(live.Desktop):
@@ -145,15 +145,15 @@ class Apply(Base):
         changed, notes, errors = themelib.write_all(DARK, self.config)
         self.assertEqual(errors, [])
         self.assertEqual(notes, [])
-        self.assertEqual(changed, {"hyprland", "lock", "gtk3", "gtk4", "waybar", "fuzzel", "mako", "dock"})
+        self.assertEqual(changed, {"hyprland", "lock", "gtk3", "gtk4", "waybar", "fuzzel", "mako", "drawer"})
         self.assertEqual(themelib.write_all(DARK, self.config)[0], set())
-        self.assertIn('accent = "rgba(7ddb3bff)", background = "#101312"', self.read("heap", "hypr-colors.lua"))
-        self.assertIn("--accent-bg-color: #7ddb3b", self.read("gtk-4.0", "heap-theme.css"))
+        self.assertIn('accent = "rgba(0a84ffff)", background = "#1e1e20"', self.read("heap", "hypr-colors.lua"))
+        self.assertIn("--accent-bg-color: #0a84ff", self.read("gtk-4.0", "heap-theme.css"))
         self.assertIn('file:///etc/xdg/waybar/style.css', self.read("waybar", "heap-theme.css"))
-        self.assertIn("$accent = rgba(7ddb3bff)", self.read("heap", "hyprlock-colors.conf"))
+        self.assertIn("$accent = rgba(0a84ffff)", self.read("heap", "hyprlock-colors.conf"))
 
     def test_own_files_are_never_replaced(self):
-        for parts in (("fuzzel", "fuzzel.ini"), ("mako", "config"), ("nwg-dock-hyprland", "style.css")):
+        for parts in (("fuzzel", "fuzzel.ini"), ("mako", "config"), ("nwg-drawer", "drawer.css")):
             self.put("mine\n", *parts)
         self.put("window { color: red; }\n", "gtk-4.0", "gtk.css")
         _, notes, errors = themelib.write_all(DARK, self.config)
@@ -162,14 +162,6 @@ class Apply(Base):
         self.assertEqual(self.read("fuzzel", "fuzzel.ini"), "mine\n")
         self.assertEqual(self.read("mako", "config"), "mine\n")
         self.assertTrue(self.read("gtk-4.0", "gtk.css").endswith("window { color: red; }\n"))
-
-    def test_untouched_dock_default_is_replaced(self):
-        default = os.path.join(self.home, "default.css")
-        with open(default, "w") as handle:
-            handle.write("window { background: blue; }\n")
-        self.put("window { background: blue; }\n", "nwg-dock-hyprland", "style.css")
-        themelib.write_all(DARK, self.config, default)
-        self.assertIn(themelib.OWNER_MARK, self.read("nwg-dock-hyprland", "style.css"))
 
     def test_symlinked_user_css_stays_a_link(self):
         real = os.path.join(self.home, "dotfiles.css")
@@ -204,7 +196,7 @@ class CommandLine(Base):
             json.dump({"accent": "#112233", "mode": "dark", "wallpaper": None}, handle)
         self.assertEqual(self.cli("get", "accent")[1], "#112233\n")
         self.assertEqual(self.cli("set", "mode", "light")[0], 0)
-        self.assertEqual(json.loads(self.cli("get")[1]), {"accent": "#112233", "mode": "light", "wallpaper": None})
+        self.assertEqual(json.loads(self.cli("get")[1]), dict(themelib.DEFAULT_THEME, accent="#112233", mode="light"))
 
     def test_set_accent(self):
         status, _, err = self.cli("set", "accent", "#FF0000")
@@ -228,7 +220,8 @@ class CommandLine(Base):
 
     def test_picture_is_copied_and_checked(self):
         picture = os.path.join(self.home, "photo.png")
-        wallpaper.write(picture, "#336699", width=8, height=6)
+        with open(picture, "wb") as handle:
+            handle.write(b"\x89PNG\r\n\x1a\n" + b"test")
         self.assertEqual(self.cli("set", "wallpaper", picture)[0], 0)
         kept = json.loads(self.cli("get")[1])["wallpaper"]
         self.assertTrue(kept.startswith(self.path("heap", "wallpaper-")))
@@ -242,22 +235,25 @@ class CommandLine(Base):
         self.assertIn("not a PNG or JPEG", err)
         self.assertEqual(self.cli("set", "wallpaper", "/nowhere.png")[0], 1)
 
+    def shipped(self, *names):
+        folder = os.path.join(self.home, "shipped")
+        os.makedirs(folder, exist_ok=True)
+        for name in names:
+            open(os.path.join(folder, name), "w").close()
+        return folder
+
     def test_live_apply_is_harmless_twice(self):
-        desktop = FakeDesktop(running={"waybar": [(7, ["waybar"])], "mako": [(8, ["mako"])],
-                                       "nwg-dock-hyprland": [(9, ["nwg-dock-hyprland", "-i", "44"])]})
-        shipped = os.path.join(self.home, "shipped")
-        wallpaper.write(os.path.join(shipped, wallpaper.file_name("#7ddb3b", "dark")), "#7ddb3b",
-                        width=8, height=6)
+        desktop = FakeDesktop(running={"waybar": [(7, ["waybar"])], "mako": [(8, ["mako"])]})
+        shipped = self.shipped("lake.jpg")
         extra = {"HEAP_WALLPAPER_DIR": shipped}
         self.assertEqual(self.cli("apply", "--startup", desktop=desktop, extra=extra)[0], 0)
-        self.assertEqual([a[0] for a in desktop.spawned], ["swaybg", "nwg-dock-hyprland"])
-        self.assertEqual(desktop.spawned[0][2], os.path.join(shipped, "default-7ddb3b-dark.png"))
-        self.assertEqual(desktop.spawned[1], ["nwg-dock-hyprland", "-i", "44"])
+        self.assertEqual([a[0] for a in desktop.spawned], ["swaybg"])
+        self.assertEqual(desktop.spawned[0][2], os.path.join(shipped, "lake.jpg"))
         self.assertEqual(desktop.signals, [(7, signal.SIGUSR2)])
         self.assertIn(["hyprctl", "reload"], desktop.commands)
         self.assertIn(["makoctl", "reload"], desktop.commands)
         self.assertEqual(desktop.settings, {"color-scheme": "prefer-dark", "gtk-theme": "adw-gtk3-dark",
-                                            "accent-color": "green"})
+                                            "accent-color": "blue"})
         desktop.commands, desktop.spawned, desktop.signals, desktop.stopped = [], [], [], []
         self.assertEqual(self.cli("apply", desktop=desktop, extra=extra)[0], 0)
         self.assertEqual((desktop.spawned, desktop.signals, desktop.stopped), ([], [], []))
@@ -272,29 +268,52 @@ class CommandLine(Base):
 
 
 class Wallpaper(Base):
-    def test_png_is_valid(self):
-        path = os.path.join(self.home, "w.png")
-        wallpaper.write(path, "#7ddb3b", "light", width=40, height=25)
-        with open(path, "rb") as handle:
-            data = handle.read()
-        self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
-        self.assertEqual(struct.unpack(">II", data[16:24]), (40, 25))
-        length = struct.unpack(">I", data[33:37])[0]
-        self.assertEqual(len(zlib.decompress(data[41:41 + length])), 25 * (1 + 40 * 3))
+    def folder(self):
+        folder = os.path.join(self.home, "shipped")
+        os.makedirs(folder, exist_ok=True)
+        for name in ("a.jpg", "b.jpg", "c.jpg", "CREDITS.md"):
+            open(os.path.join(folder, name), "w").close()
+        return folder
 
-    def test_missing_picture_falls_back(self):
+    def shown(self, rotate, now):
+        state = os.path.join(self.home, "photo.json")
+        return os.path.basename(photos.pick(self.folder(), state, rotate, now, choose=lambda names: names[1]))
+
+    def test_one_is_picked_and_kept_until_asked_to_change(self):
+        self.assertEqual(self.shown("never", 0), "b.jpg")
+        self.assertEqual(self.shown("never", 10**9), "b.jpg")
+
+    def test_rotation_goes_through_all_of_them(self):
+        week = 7 * 86400
+        self.assertEqual(self.shown("weekly", 0), "b.jpg")
+        self.assertEqual(self.shown("weekly", week - 1), "b.jpg")
+        self.assertEqual(self.shown("weekly", week), "c.jpg")
+        self.assertEqual(self.shown("weekly", 2 * week), "a.jpg")
+
+    def test_missing_picture_falls_back_to_a_photo(self):
         theme = dict(DARK, wallpaper="/gone.png")
-        args, warnings = live.resolve_wallpaper(theme, self.cache, draw=lambda p, a, m: (
-            os.makedirs(os.path.dirname(p), exist_ok=True), open(p, "w").close()))
+        args, warnings = live.resolve_wallpaper(theme, self.home, self.folder())
         self.assertEqual(args[0], "-i")
-        self.assertIn("default-7ddb3b-dark.png", args[1])
+        self.assertTrue(args[1].endswith(".jpg"))
         self.assertEqual(len(warnings), 1)
 
-    def test_bad_build_accent_still_builds(self):
-        out = os.path.join(self.home, "out")
-        with contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(wallpaper.main(["--out", out, "--accent", "nonsense", "--mode", "dark"]), 0)
-        self.assertEqual(os.listdir(out), ["default-7ddb3b-dark.png"])
+    def test_no_photos_gives_the_plain_background(self):
+        self.assertEqual(live.resolve_wallpaper(DARK, self.home, None)[0][0], "-c")
+
+    def test_shipped_photos_are_there(self):
+        folder = os.path.join(os.path.dirname(__file__), "..", "assets", "wallpapers")
+        names = photos.available(folder)
+        self.assertGreaterEqual(len(names), 8)
+        with open(os.path.join(folder, "CREDITS.md"), encoding="utf-8") as handle:
+            credits = handle.read()
+        for name in names:
+            self.assertIn(name, credits)
+
+    def test_switches(self):
+        self.assertEqual(self.cli("set", "natural_mouse", "on")[0], 0)
+        self.assertEqual(self.cli("set", "rotate", "weekly")[0], 0)
+        self.assertIn("natural_mouse = true", self.read("heap", "hypr-colors.lua"))
+        self.assertEqual(self.cli("set", "rotate", "yearly")[0], 2)
 
 
 class Processes(Base):

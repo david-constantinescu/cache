@@ -26,11 +26,10 @@ _ALIASES = {
     "info": "about",
 }
 
-# the HeapOS green first
+# blue first, as on macOS
 ACCENTS = (
-    ("Green", "#7ddb3b"), ("Teal", "#33c7b5"), ("Blue", "#4c9aff"), ("Purple", "#a875ff"),
-    ("Pink", "#ff6fae"), ("Red", "#ff5f57"), ("Orange", "#ff9f43"), ("Yellow", "#f5c542"),
-    ("Graphite", "#8e9a93"),
+    ("Blue", "#0a84ff"), ("Purple", "#bf5af2"), ("Pink", "#ff375f"), ("Red", "#ff453a"),
+    ("Orange", "#ff9f0a"), ("Yellow", "#ffd60a"), ("Green", "#32d74b"), ("Graphite", "#8e8e93"),
 )
 
 # what heap-helper accepts for "set"

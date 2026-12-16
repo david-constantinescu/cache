@@ -160,7 +160,7 @@ class Wizard:
     # -- actions -----------------------------------------------------------------------------
 
     def apply_accent(self):
-        accent = self.choices.accent if model.valid_accent(self.choices.accent) else "#7DDB3B"
+        accent = self.choices.accent if model.valid_accent(self.choices.accent) else "#0A84FF"
         foreground = model.accent_foreground(accent)
         swatches = "".join(
             f"button.swatch-{index} {{ background-image: none; background-color: {colour}; }}\n"

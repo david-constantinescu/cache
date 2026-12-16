@@ -6,6 +6,18 @@ search, settings and automatic updates. The ISO is a live desktop with the insta
 Parked for later: a server edition without a GUI (`heap-server` still in the flake, not offered by
 the installer) and a Fedora-based version.
 
+## The desktop
+
+- One bar on top with the pinned apps (change them with `heap-bar pin APP` and `heap-bar unpin APP`).
+  One desktop, no numbered workspaces, no title bars added to windows.
+- Super on its own shows every app, Super+Space searches, Super+Q or Alt+F4 closes, Alt+Tab switches,
+  Super+F or Fn+F is full screen (Fn+F needs a keyboard whose Fn key the system can see, as Apple's).
+- On Apple keyboards F1 to F12 are ordinary keys and Fn gives their special jobs. On other laptops
+  that is the "Fn lock" option in the firmware setup.
+- Trackpad scrolls as on a Mac, a mouse the usual way. Both can be changed in Settings, Keyboard.
+- Dark, with a blue accent (change it in Settings, Appearance). The wallpaper is one of the national
+  park photos, picked at random; Settings can change it every day, week or month, or use your own.
+
 ## Install
 
 1. Write the ISO to a USB stick (balenaEtcher, or `dd`). Everything on the stick is erased.
@@ -24,7 +36,7 @@ A text installer is on Ctrl+Alt+F2: `heap-install`.
 
 ## Updates
 
-Packages update on their own. For HeapOS's own changes to arrive too, run `heap connect` once on the
+Packages update on their own. For HeapOS's own changes to arrive too, run `heap connect git@github.com:OWNER/NAME.git` once on the
 installed computer and add the key it prints to this repository (Settings > Deploy keys, read-only).
 Whatever is pushed to `main` is then installed with administrator rights, so guard the GitHub account.
 
