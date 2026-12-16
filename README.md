@@ -20,6 +20,13 @@ A text installer is on Ctrl+Alt+F2: `cache-install`.
 
 - Super+Space: search. Super+S: store. Super+,: settings. Super+T: terminal. Super+Q: close.
 - `cache install NAME`, `cache remove NAME`, `cache update`, `cache rollback`.
+- The computer sleeps after 15 idle minutes or when the lid closes, and asks for your password on wake.
+
+## Updates
+
+Packages update on their own. For CACHE's own changes to arrive too, run `cache connect` once on the
+installed computer and add the key it prints to this repository (Settings > Deploy keys, read-only).
+Whatever is pushed to `main` is then installed with administrator rights, so guard the GitHub account.
 
 ## Develop
 

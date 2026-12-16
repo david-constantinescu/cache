@@ -1,0 +1,96 @@
+"""The update and rollback paths of scripts/helper.sh, against real git repositories and fake nix."""
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def git(folder, *args):
+    return subprocess.run(["git", "-C", folder, "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                          check=True, capture_output=True, text=True).stdout
+
+
+def write(folder, name, text):
+    path = os.path.join(folder, name)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(text)
+
+
+@unittest.skipUnless(shutil.which("jq") and shutil.which("git"), "needs jq and git")
+class UpdateAndRollback(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.upstream = os.path.join(self.tmp, "upstream")
+        self.installed = os.path.join(self.tmp, "installed")
+        keys = os.path.join(self.tmp, "keys")
+        bin_dir = os.path.join(self.tmp, "bin")
+        for name, body in {"id": "echo 0", "flock": "exit 0", "nix": "echo /nowhere",
+                           "nixos-rebuild": "exit 0", "readlink": "echo /nowhere"}.items():
+            write(bin_dir, name, f"#!/bin/sh\n{body}\n")
+            os.chmod(os.path.join(bin_dir, name), 0o755)
+        write(keys, "id_ed25519", "not a real key\n")
+
+        os.makedirs(self.upstream)
+        git(self.upstream, "init", "-q", "-b", "main")
+        write(self.upstream, "modules/a.nix", "new\n")
+        write(self.upstream, "modules/added.nix", "added\n")
+        write(self.upstream, "flake.nix", "new\n")
+        write(self.upstream, "packages.json", "[]\n")
+        git(self.upstream, "add", "-A")
+        git(self.upstream, "commit", "-qm", "upstream")
+
+        os.makedirs(self.installed)
+        git(self.installed, "init", "-q", "-b", "main")
+        for name, text in {"modules/a.nix": "old\n", "modules/gone.nix": "gone\n", "flake.nix": "old\n",
+                           "packages.json": '["mine"]\n', "local/config-name": "cache-desktop\n",
+                           "local/machine.json": "{}\n"}.items():
+            write(self.installed, name, text)
+        git(self.installed, "add", "-A")
+        git(self.installed, "commit", "-qm", "installed")
+
+        with open(os.path.join(ROOT, "scripts", "helper.sh"), encoding="utf-8") as handle:
+            script = handle.read().replace("dir=/etc/cache\n", f"dir={self.installed}\n")
+        script = script.replace("/run/lock/cache.lock", os.path.join(self.tmp, "lock"))
+        write(self.tmp, "helper.sh", script)
+        self.env = dict(os.environ, PATH=bin_dir + os.pathsep + os.environ["PATH"],
+                        CACHE_REPO=self.upstream, CACHE_KEYS=keys)
+
+    def helper(self, *args):
+        done = subprocess.run(["bash", "-euo", "pipefail", os.path.join(self.tmp, "helper.sh"), *args],
+                              env=self.env, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return done.stdout
+
+    def read(self, name):
+        with open(os.path.join(self.installed, name), encoding="utf-8") as handle:
+            return handle.read()
+
+    def exists(self, name):
+        return os.path.exists(os.path.join(self.installed, name))
+
+    def test_update_brings_new_code_and_keeps_this_computers_files(self):
+        self.helper("update")
+        self.assertEqual(self.read("modules/a.nix"), "new\n")
+        self.assertTrue(self.exists("modules/added.nix"))
+        self.assertFalse(self.exists("modules/gone.nix"))
+        self.assertEqual(self.read("packages.json"), '["mine"]\n')
+        self.assertTrue(self.exists("local/machine.json"))
+
+        self.helper("rollback")
+        self.assertEqual(self.read("modules/a.nix"), "old\n")
+        self.assertTrue(self.exists("modules/gone.nix"))
+        self.assertFalse(self.exists("modules/added.nix"))
+
+    def test_without_a_key_only_packages_update(self):
+        self.env["CACHE_KEYS"] = os.path.join(self.tmp, "nothing")
+        self.assertIn("cache connect", self.helper("update"))
+        self.assertEqual(self.read("modules/a.nix"), "old\n")
+
+
+if __name__ == "__main__":
+    unittest.main()

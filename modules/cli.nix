@@ -4,7 +4,7 @@ let
   wanted = builtins.fromJSON (builtins.readFile ../packages.json);
   helper = pkgs.writeShellApplication {
     name = "cache-helper";
-    runtimeInputs = [ pkgs.jq pkgs.git pkgs.util-linux pkgs.coreutils config.nix.package config.system.build.nixos-rebuild pkgs.flatpak ];
+    runtimeInputs = [ pkgs.jq pkgs.git pkgs.util-linux pkgs.coreutils config.nix.package config.system.build.nixos-rebuild pkgs.flatpak pkgs.openssh ];
     text = builtins.readFile ../scripts/helper.sh;
   };
   cache = pkgs.writeShellApplication {
