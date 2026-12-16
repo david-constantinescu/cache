@@ -1,11 +1,11 @@
-# cache-setup: the text setup menu of CACHE's server edition.
-#   cache-setup           open the menu
-#   cache-setup --login   what runs at sign-in: the menu until it has been finished once
+# heap-setup: the text setup menu of HeapOS's server edition.
+#   heap-setup           open the menu
+#   heap-setup --login   what runs at sign-in: the menu until it has been finished once
 # Built with writeShellApplication (errexit, nounset, pipefail).
 
-marker="$HOME/.config/cache/welcome-done"
-machine=/etc/cache/local/machine.json
-status_file=/var/lib/cache-update/status.json
+marker="$HOME/.config/heap/welcome-done"
+machine=/etc/heap/local/machine.json
+status_file=/var/lib/heap-update/status.json
 me=$(id -un)
 
 say() { printf '%s\n' "$*"; }
@@ -63,7 +63,7 @@ last_update() {
     updated) text="Updates were installed on $when." ;;
     current) text="Already up to date when checked on $when." ;;
     partial) text="Updates were installed on $when, but something did not restart cleanly." ;;
-    failed) text="The update on $when failed. Details: journalctl -u cache-update" ;;
+    failed) text="The update on $when failed. Details: journalctl -u heap-update" ;;
     *) text="No automatic update has run yet." ;;
   esac
   if [ "$restart" = true ]; then text="$text Restart to finish: sudo reboot"; fi
@@ -102,7 +102,7 @@ set_timezone() {
   if ! [[ "$number" =~ ^[1-9][0-9]?$ ]] || [ "$number" -gt "${#matches[@]}" ]; then return 0; fi
   zone=${matches[$((number - 1))]}
   say "Setting the timezone to $zone. This takes a few minutes and asks for your password."
-  if sudo cache-helper set timeZone "$zone"; then
+  if sudo heap-helper set timeZone "$zone"; then
     say "Timezone set to $zone."
   else
     say "The timezone was not changed. Check that you're online, then try again."
@@ -200,7 +200,7 @@ updates() {
   if [ "$now" = on ]; then new=off; value=false; else new=on; value=true; fi
   say "Automatic updates are $now. They install security and bug fixes once a day."
   say "$(last_update)"
-  say "If an update causes trouble, run \"cache rollback\" or pick the previous version in the boot menu."
+  say "If an update causes trouble, run \"heap rollback\" or pick the previous version in the boot menu."
   say ""
   say "  1) Turn automatic updates $new"
   say "  2) Update now"
@@ -209,30 +209,30 @@ updates() {
   case "$choice" in
     1)
       say "This takes a few minutes and asks for your password."
-      if sudo cache-helper set autoUpdate "$value"; then
+      if sudo heap-helper set autoUpdate "$value"; then
         say "Automatic updates are now $new."
       else
         say "Nothing was changed. Check that you're online, then try again."
       fi
       pause ;;
     2)
-      if sudo cache-helper update; then say "Up to date."; else say "The update did not finish. See the messages above."; fi
+      if sudo heap-helper update; then say "Up to date."; else say "The update did not finish. See the messages above."; fi
       pause ;;
   esac
 }
 
 commands() {
   cat <<'EOF'
-The cache command:
-  cache search WORD     find software
-  cache info NAME       what a package is
-  cache install NAME    add software
-  cache remove NAME     take it away again
-  cache list            what you have added
-  cache update          install updates now
-  cache rebuild         apply changes made in /etc/cache
-  cache rollback        go back to the previous version
-  cache-setup           this menu
+The heap command:
+  heap search WORD     find software
+  heap info NAME       what a package is
+  heap install NAME    add software
+  heap remove NAME     take it away again
+  heap list            what you have added
+  heap update          install updates now
+  heap rebuild         apply changes made in /etc/heap
+  heap rollback        go back to the previous version
+  heap-setup           this menu
 EOF
   pause
 }
@@ -247,14 +247,14 @@ menu() {
       *) ts="not signed in" ;;
     esac
     say ""
-    say "CACHE server setup"
+    say "HeapOS server setup"
     say ""
     say "  1) Network             ${ip:-not connected}"
     say "  2) Timezone            $(timezone)"
     say "  3) Tailscale           $ts"
     say "  4) SSH keys            $(key_count) can sign in"
     say "  5) Automatic updates   $(auto_updates)"
-    say "  6) The cache commands"
+    say "  6) The heap commands"
     say ""
     say "  d) Done, stop showing this when I sign in"
     say "  q) Close for now"
@@ -268,7 +268,7 @@ menu() {
       6) commands ;;
       d|D)
         mkdir -p "${marker%/*}"; touch "$marker"
-        say "Done. Type cache-setup whenever you want this menu again."
+        say "Done. Type heap-setup whenever you want this menu again."
         return 0 ;;
       q|Q) return 0 ;;
       *) say "Type a number from 1 to 6, or d or q." ;;
@@ -289,5 +289,5 @@ case "${1:-}" in
       menu
     fi ;;
   "") menu ;;
-  *) say "usage: cache-setup"; exit 2 ;;
+  *) say "usage: heap-setup"; exit 2 ;;
 esac

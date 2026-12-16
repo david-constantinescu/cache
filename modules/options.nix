@@ -9,11 +9,11 @@ let
 in {
   imports = lib.optional (builtins.pathExists hw) hw;
 
-  options.cache = {
+  options.heap = {
     user = str (m.user or "user") "The main user";
     fullName = str (m.fullName or "") "Their display name";
     # no real device as a default: formatting must always name one
-    disk = str (m.disk or "/dev/disk/by-id/CACHE-NO-DISK-CHOSEN") "Disk the installer erases";
+    disk = str (m.disk or "/dev/disk/by-id/HEAP-NO-DISK-CHOSEN") "Disk the installer erases";
     encrypt = bool (m.encrypt or false) "Encrypt the disk with LUKS";
     timeZone = str (m.timeZone or "Europe/Bucharest") "";
     locale = str (m.locale or "en_US.UTF-8") "";
@@ -33,8 +33,8 @@ in {
   config = {
     # what was chosen for this computer wins over a preset machine's lib.mkDefault
     networking.hostName = lib.mkIf (m ? hostName) (lib.mkForce m.hostName);
-    cache.autoLogin = lib.mkIf (m ? autoLogin) m.autoLogin;
-    environment.etc."xdg/cache/theme.json".text = builtins.toJSON { accent = config.cache.accent; mode = "dark"; wallpaper = null; };
-    environment.etc."cache-keyboard".text = config.cache.keyboard;
+    heap.autoLogin = lib.mkIf (m ? autoLogin) m.autoLogin;
+    environment.etc."xdg/heap/theme.json".text = builtins.toJSON { accent = config.heap.accent; mode = "dark"; wallpaper = null; };
+    environment.etc."heap-keyboard".text = config.heap.keyboard;
   };
 }

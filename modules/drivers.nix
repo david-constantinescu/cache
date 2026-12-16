@@ -16,7 +16,7 @@ in {
   # wl is marked insecure (flaws reachable over Wi-Fi). It is shipped everywhere but only
   # loaded on machines that have one of the chips above; all others use kernel drivers.
   boot.extraModulePackages = [ config.boot.kernelPackages.broadcom_sta ];
-  boot.blacklistedKernelModules = lib.mkIf (!config.cache.broadcomStatic) [ "wl" ];
+  boot.blacklistedKernelModules = lib.mkIf (!config.heap.broadcomStatic) [ "wl" ];
   nixpkgs.config.allowInsecurePredicate = pkg: lib.getName pkg == "broadcom-sta";
   systemd.services.broadcom-wl = {
     description = "Use the Broadcom wl driver on chips that need it";
@@ -33,7 +33,7 @@ in {
     '';
   };
 
-  systemd.services.broadcom-wl.enable = !config.cache.broadcomStatic;
+  systemd.services.broadcom-wl.enable = !config.heap.broadcomStatic;
 
   # MacBooks: without this the fans barely react to heat
   services.mbpfan.enable = true;

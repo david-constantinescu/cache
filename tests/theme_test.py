@@ -80,7 +80,7 @@ class Base(unittest.TestCase):
             handle.write(text)
 
     def cli(self, *argv, desktop=None, extra=None):
-        env = {"HOME": self.home, "CACHE_SYSTEM_THEME": os.path.join(self.home, "system.json")}
+        env = {"HOME": self.home, "HEAP_SYSTEM_THEME": os.path.join(self.home, "system.json")}
         env.update(extra or {})
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
@@ -122,16 +122,16 @@ class Values(unittest.TestCase):
 class ImportBlock(unittest.TestCase):
     def test_new_file_and_twice(self):
         once = themelib.with_import_block(None)
-        self.assertIn('@import url("cache-theme.css");', once)
+        self.assertIn('@import url("heap-theme.css");', once)
         self.assertEqual(themelib.with_import_block(once), once)
 
     def test_user_content_is_kept_after_their_imports(self):
         user = '/* mine */\n@import url("a;b.css");\nwindow { color: red; }\n'
         result = themelib.with_import_block(user)
-        self.assertLess(result.index('a;b.css'), result.index('cache-theme.css'))
-        self.assertLess(result.index('cache-theme.css'), result.index('window {'))
+        self.assertLess(result.index('a;b.css'), result.index('heap-theme.css'))
+        self.assertLess(result.index('heap-theme.css'), result.index('window {'))
         self.assertEqual(themelib.with_import_block(result), result)
-        without = result.replace(themelib.BLOCK_BEGIN + '\n@import url("cache-theme.css");\n'
+        without = result.replace(themelib.BLOCK_BEGIN + '\n@import url("heap-theme.css");\n'
                                  + themelib.BLOCK_END + "\n", "")
         self.assertEqual(without, user)
 
@@ -147,10 +147,10 @@ class Apply(Base):
         self.assertEqual(notes, [])
         self.assertEqual(changed, {"hyprland", "lock", "gtk3", "gtk4", "waybar", "fuzzel", "mako", "dock"})
         self.assertEqual(themelib.write_all(DARK, self.config)[0], set())
-        self.assertIn('accent = "rgba(7ddb3bff)", background = "#101312"', self.read("cache", "hypr-colors.lua"))
-        self.assertIn("--accent-bg-color: #7ddb3b", self.read("gtk-4.0", "cache-theme.css"))
-        self.assertIn('file:///etc/xdg/waybar/style.css', self.read("waybar", "cache-theme.css"))
-        self.assertIn("$accent = rgba(7ddb3bff)", self.read("cache", "hyprlock-colors.conf"))
+        self.assertIn('accent = "rgba(7ddb3bff)", background = "#101312"', self.read("heap", "hypr-colors.lua"))
+        self.assertIn("--accent-bg-color: #7ddb3b", self.read("gtk-4.0", "heap-theme.css"))
+        self.assertIn('file:///etc/xdg/waybar/style.css', self.read("waybar", "heap-theme.css"))
+        self.assertIn("$accent = rgba(7ddb3bff)", self.read("heap", "hyprlock-colors.conf"))
 
     def test_own_files_are_never_replaced(self):
         for parts in (("fuzzel", "fuzzel.ini"), ("mako", "config"), ("nwg-dock-hyprland", "style.css")):
@@ -180,13 +180,13 @@ class Apply(Base):
         themelib.write_all(DARK, self.config)
         self.assertTrue(os.path.islink(self.path("gtk-3.0", "gtk.css")))
         with open(real) as handle:
-            self.assertIn("cache-theme.css", handle.read())
+            self.assertIn("heap-theme.css", handle.read())
 
     def test_display_layout_block(self):
-        self.put("hl.monitor({})\n", "cache", "hyprland.lua")
+        self.put("hl.monitor({})\n", "heap", "hyprland.lua")
         self.assertTrue(themelib.ensure_display_layout(self.config))
         self.assertFalse(themelib.ensure_display_layout(self.config))
-        text = self.read("cache", "hyprland.lua")
+        text = self.read("heap", "hyprland.lua")
         self.assertTrue(text.startswith(themelib.DISPLAYS_BEGIN))
         self.assertTrue(text.endswith("hl.monitor({})\n"))
         self.assertTrue(os.path.isdir(self.path("hypr")))
@@ -209,7 +209,7 @@ class CommandLine(Base):
     def test_set_accent(self):
         status, _, err = self.cli("set", "accent", "#FF0000")
         self.assertEqual(status, 0, err)
-        self.assertEqual(json.loads(self.read("cache", "theme.json"))["accent"], "#ff0000")
+        self.assertEqual(json.loads(self.read("heap", "theme.json"))["accent"], "#ff0000")
         self.assertIn("#ff0000", self.read("mako", "config"))
 
     def test_bad_values_change_nothing(self):
@@ -217,10 +217,10 @@ class CommandLine(Base):
             status, _, err = self.cli(*argv)
             self.assertEqual(status, 2, argv)
             self.assertTrue(err)
-        self.assertFalse(os.path.exists(self.path("cache", "theme.json")))
+        self.assertFalse(os.path.exists(self.path("heap", "theme.json")))
 
     def test_broken_settings_file(self):
-        self.put("{ nope", "cache", "theme.json")
+        self.put("{ nope", "heap", "theme.json")
         status, out, err = self.cli("get")
         self.assertEqual(status, 0)
         self.assertIn("warning:", err)
@@ -231,7 +231,7 @@ class CommandLine(Base):
         wallpaper.write(picture, "#336699", width=8, height=6)
         self.assertEqual(self.cli("set", "wallpaper", picture)[0], 0)
         kept = json.loads(self.cli("get")[1])["wallpaper"]
-        self.assertTrue(kept.startswith(self.path("cache", "wallpaper-")))
+        self.assertTrue(kept.startswith(self.path("heap", "wallpaper-")))
         os.unlink(picture)
         self.assertTrue(os.path.isfile(kept))
         fake = os.path.join(self.home, "fake.png")
@@ -248,7 +248,7 @@ class CommandLine(Base):
         shipped = os.path.join(self.home, "shipped")
         wallpaper.write(os.path.join(shipped, wallpaper.file_name("#7ddb3b", "dark")), "#7ddb3b",
                         width=8, height=6)
-        extra = {"CACHE_WALLPAPER_DIR": shipped}
+        extra = {"HEAP_WALLPAPER_DIR": shipped}
         self.assertEqual(self.cli("apply", "--startup", desktop=desktop, extra=extra)[0], 0)
         self.assertEqual([a[0] for a in desktop.spawned], ["swaybg", "nwg-dock-hyprland"])
         self.assertEqual(desktop.spawned[0][2], os.path.join(shipped, "default-7ddb3b-dark.png"))

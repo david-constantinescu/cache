@@ -1,4 +1,4 @@
-"""cache-settings [--page NAME]
+"""heap-settings [--page NAME]
 
 Pages: appearance, displays, network, bluetooth, sound, keyboard, timezone, updates, about.
 """
@@ -14,7 +14,7 @@ from gi.repository import Adw, Gio, GLib  # noqa: E402
 
 from window import SettingsWindow  # noqa: E402
 
-APP_ID = "com.softhoarders.cache.Settings"
+APP_ID = "org.heapos.Settings"
 
 
 class SettingsApp(Adw.Application):
@@ -25,7 +25,7 @@ class SettingsApp(Adw.Application):
                              "Open one page", "NAME")
 
     def do_command_line(self, command_line):
-        # runs in the first instance, also for later "cache-settings --page x" calls
+        # runs in the first instance, also for later "heap-settings --page x" calls
         options = command_line.get_options_dict().end().unpack()
         if self.window is None:
             self.window = SettingsWindow(self)

@@ -27,16 +27,16 @@ def device(path, type="disk", size=500_000_000_000, mounts=None, children=None, 
     return node
 
 
-FREE = "/dev/cachetest0"
-STICK = "/dev/cachetest1"
-BUSY = "/dev/cachetest2"
+FREE = "/dev/heaptest0"
+STICK = "/dev/heaptest1"
+BUSY = "/dev/heaptest2"
 
 
 def usual_machine():
     return [
         device(FREE, children=[device(FREE + "p1", "part", fstype="ntfs")]),
         device(STICK, rm=True, tran="usb",
-               children=[device(STICK + "p1", "part", label="CACHE_INSTALL", fstype="iso9660", mounts=["/iso"])]),
+               children=[device(STICK + "p1", "part", label="HEAP_INSTALL", fstype="iso9660", mounts=["/iso"])]),
         device(BUSY, children=[device(BUSY + "p1", "part", fstype="ext4", mounts=["/data"])]),
     ]
 

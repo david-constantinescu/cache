@@ -27,7 +27,7 @@ CONTRACT_KEYS = {"user", "fullName", "hostName", "disk", "encrypt", "timeZone", 
 
 @unittest.skipUnless(shutil.which("jq"), "jq is not installed")
 class Disks(unittest.TestCase):
-    def listing(self, disks, config="cache-desktop", boot=STICK + "p1"):
+    def listing(self, disks, config="heap-desktop", boot=STICK + "p1"):
         with tempfile.TemporaryDirectory() as folder:
             env = environment(fake_bin(folder, disks, boot))
             result = run_engine(["--list-disks", "--config", config], env)
@@ -44,30 +44,30 @@ class Disks(unittest.TestCase):
 
     def test_installer_stick_is_refused_even_when_not_mounted(self):
         # the image was copied to memory: nothing is mounted from the stick
-        for label, fstype in (("CACHE_INSTALL", "iso9660"), ("nixos-minimal-26.11-x86_64", "iso9660")):
+        for label, fstype in (("HEAP_INSTALL", "iso9660"), ("nixos-minimal-26.11-x86_64", "iso9660")):
             disks = self.listing([device(STICK, label=label, fstype=fstype)], boot="")
             self.assertIn("installer", disks[STICK]["reason"])
 
     def test_swap_read_only_small_and_virtual_devices(self):
         disks = self.listing([
-            device("/dev/cachetest3", children=[device("/dev/cachetest3p1", "part", mounts=["[SWAP]"])]),
-            device("/dev/cachetest4", ro=True),
-            device("/dev/cachetest5", size=20_000_000_000),
+            device("/dev/heaptest3", children=[device("/dev/heaptest3p1", "part", mounts=["[SWAP]"])]),
+            device("/dev/heaptest4", ro=True),
+            device("/dev/heaptest5", size=20_000_000_000),
             device("/dev/loop0"), device("/dev/zram0"), device("/dev/mmcblk0boot0"),
-            device("/dev/sr0", "rom"), device("/dev/cachetest6", size=0),
+            device("/dev/sr0", "rom"), device("/dev/heaptest6", size=0),
         ])
-        self.assertEqual(sorted(disks), ["/dev/cachetest3", "/dev/cachetest4", "/dev/cachetest5"])
-        self.assertIn("in use", disks["/dev/cachetest3"]["reason"])
-        self.assertIn("read-only", disks["/dev/cachetest4"]["reason"])
-        self.assertIn("too small", disks["/dev/cachetest5"]["reason"])
-        server = self.listing([device("/dev/cachetest5", size=20_000_000_000)], "cache-server")
-        self.assertIsNone(server["/dev/cachetest5"]["reason"])
+        self.assertEqual(sorted(disks), ["/dev/heaptest3", "/dev/heaptest4", "/dev/heaptest5"])
+        self.assertIn("in use", disks["/dev/heaptest3"]["reason"])
+        self.assertIn("read-only", disks["/dev/heaptest4"]["reason"])
+        self.assertIn("too small", disks["/dev/heaptest5"]["reason"])
+        server = self.listing([device("/dev/heaptest5", size=20_000_000_000)], "heap-server")
+        self.assertIsNone(server["/dev/heaptest5"]["reason"])
 
-    def test_a_second_cache_installation_blocks_other_drives(self):
-        old = device("/dev/cachetest7", children=[device("/dev/cachetest7p2", "part", partlabel="disk-main-root")])
+    def test_a_second_heap_installation_blocks_other_drives(self):
+        old = device("/dev/heaptest7", children=[device("/dev/heaptest7p2", "part", partlabel="disk-main-root")])
         disks = self.listing([device(FREE), old])
-        self.assertIn("/dev/cachetest7", disks[FREE]["reason"])
-        self.assertIsNone(disks["/dev/cachetest7"]["reason"])
+        self.assertIn("/dev/heaptest7", disks[FREE]["reason"])
+        self.assertIsNone(disks["/dev/heaptest7"]["reason"])
 
 
 @unittest.skipUnless(shutil.which("jq"), "jq is not installed")
@@ -76,7 +76,7 @@ class Check(unittest.TestCase):
         self.folder = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.folder)
         self.env = environment(fake_bin(self.folder, helpers.usual_machine()),
-                               CACHE_ZONEINFO=os.path.join(self.folder, "no-zoneinfo"))
+                               HEAP_ZONEINFO=os.path.join(self.folder, "no-zoneinfo"))
 
     def secret(self, name, value):
         path = os.path.join(self.folder, name)
@@ -122,9 +122,9 @@ class Check(unittest.TestCase):
     def test_defaults_and_short_names(self):
         head, settings = self.settings(run_engine(
             ["server", "--disk", FREE, "--user", "ana", "--check"], self.env))
-        self.assertEqual(head, "CONFIG cache-server")
+        self.assertEqual(head, "CONFIG heap-server")
         self.assertEqual((settings["hostName"], settings["keyboard"], settings["accent"], settings["autoUpdate"]),
-                         ("cache-server", "us", "#7DDB3B", True))
+                         ("heap-server", "us", "#7DDB3B", True))
 
     def refused(self, args, words):
         result = run_engine(args + ["--check"], self.env)
@@ -146,7 +146,7 @@ class Check(unittest.TestCase):
         self.refused(good + ["--accent", "green"], "accent")
         self.refused(good + ["--locale", "english"], "language")
         self.refused(good + ["--timezone", "../etc/passwd"], "time zone")
-        self.refused(["--config", "cache-nas", "--user", "ana", "--disk", FREE], "Choose what to install")
+        self.refused(["--config", "heap-nas", "--user", "ana", "--disk", FREE], "Choose what to install")
         self.refused(["--user", "root", "--config", "desktop", "--disk", FREE], "user name")
 
     def test_short_password(self):
@@ -175,10 +175,10 @@ class SimulatedInstall(unittest.TestCase):
         with open(ENGINE, encoding="utf-8") as handle:
             script = handle.read()
         for old, new in (("mnt=/mnt\n", f"mnt={self.mnt}\n"),
-                         ("luks_key=/tmp/cache-luks-key ", f"luks_key={self.key} "),
-                         ("marker=/run/cache-install.mounted", f"marker={self.marker}"),
+                         ("luks_key=/tmp/heap-luks-key ", f"luks_key={self.key} "),
+                         ("marker=/run/heap-install.mounted", f"marker={self.marker}"),
                          ("/sys/firmware/efi", join("efi")),
-                         ("/run/cache-install.lock", join("run", "lock"))):
+                         ("/run/heap-install.lock", join("run", "lock"))):
             self.assertIn(old, script)
             script = script.replace(old, new)
         self.script = join("install.sh")
@@ -210,8 +210,8 @@ case "$*" in
   *) echo /nix/store/fake ;;
 esac""")
         self.write("device", FREE)
-        self.env = environment(self.bin, CACHE_SOURCE=join("source"),
-                               CACHE_ZONEINFO=join("no-zoneinfo"))
+        self.env = environment(self.bin, HEAP_SOURCE=join("source"),
+                               HEAP_ZONEINFO=join("no-zoneinfo"))
 
     def write(self, name, value):
         path = os.path.join(self.folder, name)
@@ -253,8 +253,8 @@ esac""")
         self.assertEqual(self.read("key-seen"), "correct horse")
         self.assertEqual(self.read("key-mode").strip(), "-rw-------")
 
-        etc = os.path.join(self.mnt, "etc", "cache")
-        self.assertEqual(self.read(etc, "local", "config-name"), "cache-desktop\n")
+        etc = os.path.join(self.mnt, "etc", "heap")
+        self.assertEqual(self.read(etc, "local", "config-name"), "heap-desktop\n")
         settings = json.loads(self.read(etc, "local", "machine.json"))
         self.assertEqual(set(settings), CONTRACT_KEYS)
         self.assertEqual((settings["disk"], settings["encrypt"], settings["keyboard"]), (FREE, True, "ro"))
@@ -277,7 +277,7 @@ esac""")
         self.write("fail-install", "")
         result = self.install()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn('ERROR "Installing CACHE" did not finish.', result.stdout)
+        self.assertIn('ERROR "Installing HeapOS" did not finish.', result.stdout)
         self.assertIn("umount -R " + self.mnt, self.read("calls"))
 
     def type_into(self, answers):
@@ -336,12 +336,12 @@ esac""")
                  ("Install updates", ""), ("Sign in automatically", "y"), ("NVIDIA", "")]
 
     def test_text_installer(self):
-        status, output = self.type_into(self.QUESTIONS + [("to erase it, or anything else", "cachetest0")])
+        status, output = self.type_into(self.QUESTIONS + [("to erase it, or anything else", "heaptest0")])
         self.assertEqual(status, 0, output)
         self.assertNotIn("s3cret-pw", output)
-        settings = json.loads(self.read("mnt", "etc", "cache", "local", "machine.json"))
+        settings = json.loads(self.read("mnt", "etc", "heap", "local", "machine.json"))
         self.assertEqual((settings["user"], settings["hostName"], settings["autoLogin"], settings["autoUpdate"]),
-                         ("ana", "cache-desktop", True, True))
+                         ("ana", "heap-desktop", True, True))
 
     def test_text_installer_stops_without_the_drive_name(self):
         status, output = self.type_into(self.QUESTIONS + [("to erase it, or anything else", "yes")])

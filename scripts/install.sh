@@ -1,25 +1,25 @@
-# cache-install: the one install engine. The graphical installer calls it with every option;
-# run by hand (sudo cache-install) it asks for whatever is missing.
+# heap-install: the one install engine. The graphical installer calls it with every option;
+# run by hand (sudo heap-install) it asks for whatever is missing.
 # It ERASES the chosen drive, so: no default drive, the drive is checked twice, and every
 # download and configuration check happens before anything is touched.
 # Output: "STEP n/N text" marks progress, "ERROR text" explains a failure in plain words.
 set -euo pipefail
 
-source_dir=${CACHE_SOURCE:-/etc/cache}
-zoneinfo=${CACHE_ZONEINFO:-/etc/zoneinfo}
-iso_label=CACHE_INSTALL          # volume label of the installer image (installer/default.nix)
+source_dir=${HEAP_SOURCE:-/etc/heap}
+zoneinfo=${HEAP_ZONEINFO:-/etc/zoneinfo}
+iso_label=HEAP_INSTALL          # volume label of the installer image (installer/default.nix)
 mnt=/mnt
-luks_key=/tmp/cache-luks-key     # path fixed by modules/disk.nix
-marker=/run/cache-install.mounted
+luks_key=/tmp/heap-luks-key     # path fixed by modules/disk.nix
+marker=/run/heap-install.mounted
 total=7
 
 usage() {
   cat <<'EOF'
-usage: cache-install [options] [cache-desktop|cache-server]
+usage: heap-install [options] [heap-desktop|heap-server]
 
-Installs CACHE and ERASES the chosen drive. Anything not given is asked for.
+Installs HeapOS and ERASES the chosen drive. Anything not given is asked for.
 
-  --config NAME          cache-desktop (or desktop), cache-server (or server)
+  --config NAME          heap-desktop (or desktop), heap-server (or server)
   --disk PATH            the drive to erase, for example /dev/nvme0n1
   --user NAME            your user name
   --full-name TEXT       your name
@@ -85,7 +85,7 @@ parse_args() {
     esac
     shift
   done
-  case "$config" in desktop) config=cache-desktop ;; server) config=cache-server ;; esac
+  case "$config" in desktop) config=heap-desktop ;; server) config=heap-server ;; esac
 }
 
 # ---- drives -----------------------------------------------------------------
@@ -103,7 +103,7 @@ disk_filter='
         transport: (.tran // ""),
         removable: (.rm == true or .rm == "1"),
         contents: ([$all[] | .fstype // empty] | unique),
-        cache: any($all[]; (.partlabel // "") | startswith("disk-main-")),
+        heap: any($all[]; (.partlabel // "") | startswith("disk-main-")),
         installer: any($all[];
           .path == $boot or .label == $iso
           or (.fstype == "iso9660" and ((.label // "") | startswith("nixos-")))
@@ -112,20 +112,20 @@ disk_filter='
         readonly: (.ro == true or .ro == "1") } ]
   | . as $list
   | map(. as $x
-      | [ $list[] | select(.cache and .path != $x.path) | .path ] as $others
+      | [ $list[] | select(.heap and .path != $x.path) | .path ] as $others
       | .reason = (
           if .installer then "This is the drive the installer is running from."
           elif .busy then "This drive is in use right now."
           elif .readonly then "This drive is read-only."
           elif .size < $min then "This drive is too small. At least \($min / 1000000000) GB are needed."
-          elif ($others | length) > 0 then "Another drive (\($others | join(", "))) already holds a CACHE installation. Unplug it first, or install on that one."
+          elif ($others | length) > 0 then "Another drive (\($others | join(", "))) already holds a HeapOS installation. Unplug it first, or install on that one."
           else null end)
-      | del(.installer, .busy, .readonly, .cache))
+      | del(.installer, .busy, .readonly, .heap))
 '
 
 list_disks() {
   local boot min=30000000000
-  [ "$config" = cache-server ] && min=16000000000
+  [ "$config" = heap-server ] && min=16000000000
   boot=$(findmnt -n -o SOURCE /iso 2>/dev/null || true)
   if [ -n "$boot" ] && [ -e "$boot" ]; then boot=$(readlink -f "$boot"); fi
   lsblk -J -b -o NAME,PATH,TYPE,SIZE,MODEL,TRAN,RM,RO,LABEL,PARTLABEL,FSTYPE,MOUNTPOINTS |
@@ -161,8 +161,8 @@ check_disk() {
 release_disk() {
   [ -e "$marker" ] || return 0
   umount -R "$mnt" >/dev/null 2>&1 || true
-  if [ -e /dev/mapper/cacheroot ]; then cryptsetup close cacheroot >/dev/null 2>&1 || true; fi
-  if ! mountpoint -q "$mnt" && [ ! -e /dev/mapper/cacheroot ]; then rm -f "$marker"; fi
+  if [ -e /dev/mapper/heaproot ]; then cryptsetup close heaproot >/dev/null 2>&1 || true; fi
+  if ! mountpoint -q "$mnt" && [ ! -e /dev/mapper/heaproot ]; then rm -f "$marker"; fi
 }
 
 # ---- checking values --------------------------------------------------------
@@ -174,7 +174,7 @@ locale_re='^[a-z]{2,3}_[A-Z]{2}\.UTF-8$'
 keyboard_re='^[a-z]{2,8}(,[a-z]{2,8})*$'
 accent_re='^#[0-9a-fA-F]{6}$'
 
-valid_config() { case "$1" in cache-desktop|cache-server) ;; *) return 1 ;; esac; }
+valid_config() { case "$1" in heap-desktop|heap-server) ;; *) return 1 ;; esac; }
 valid_user() {
   [[ $1 =~ $user_re ]] || return 1
   case "$1" in
@@ -190,7 +190,7 @@ valid_keyboard() { [[ $1 =~ $keyboard_re ]]; }
 valid_accent() { [[ $1 =~ $accent_re ]]; }
 
 check_values() {
-  valid_config "$config" || die "Choose what to install: cache-desktop or cache-server."
+  valid_config "$config" || die "Choose what to install: heap-desktop or heap-server."
   valid_user "$username" || die "The user name '$username' cannot be used. Use lower case letters, digits, - and _, starting with a letter."
   valid_full_name "$full_name" || die "The full name must not be empty or contain a colon."
   valid_host "$host_name" || die "The computer name '$host_name' cannot be used. Use letters, digits and hyphens."
@@ -212,7 +212,7 @@ apply_defaults() {
   [ -n "$auto_update" ] || auto_update=true
   [ -n "$nvidia" ] || nvidia=false
   [ -n "$auto_login" ] || auto_login=false
-  if [ "$config" = cache-server ]; then auto_login=false; nvidia=false; fi
+  if [ "$config" = heap-server ]; then auto_login=false; nvidia=false; fi
 }
 
 machine_json() {
@@ -228,13 +228,13 @@ machine_json() {
 # local/hardware.nix: the detected hardware and the choices that follow from it.
 hardware_module() {
   cat <<'EOF'
-# Written by the CACHE installer. hardware-scan.nix is what was detected on this computer.
+# Written by the HeapOS installer. hardware-scan.nix is what was detected on this computer.
 { lib, ... }:
 let m = builtins.fromJSON (builtins.readFile ./machine.json); in {
   imports = [ ./hardware-scan.nix ];
   # What was chosen for this computer.
-  cache.disk = lib.mkForce m.disk;
-  cache.autoLogin = lib.mkForce (m.autoLogin or false);
+  heap.disk = lib.mkForce m.disk;
+  heap.autoLogin = lib.mkForce (m.autoLogin or false);
   # The passphrase of an encrypted disk is typed at start-up: load the keyboard layout early, and
   # for layouts other than US use the text prompt, because the start-up picture may assume US.
   console.earlySetup = lib.mkIf (m.encrypt or false) true;
@@ -318,9 +318,9 @@ online() {
 
 ask_missing() {
   local choice disks count default_accent='#7DDB3B'
-  [ -t 0 ] || die "Something is missing and there is no keyboard to ask. Run cache-install --help."
-  [ -n "$config" ] || config=cache-desktop
-  valid_config "$config" || die "Choose what to install: cache-desktop or cache-server."
+  [ -t 0 ] || die "Something is missing and there is no keyboard to ask. Run heap-install --help."
+  [ -n "$config" ] || config=heap-desktop
+  valid_config "$config" || die "Choose what to install: heap-desktop or heap-server."
   [ -n "$keyboard" ] || ask_valid keyboard "Keyboard layout (us, gb, ro, de, fr, ...)" us valid_keyboard
   load_keyboard
   [ -n "$timezone" ] || ask_valid timezone "Time zone" Europe/Bucharest valid_zone
@@ -338,7 +338,7 @@ ask_missing() {
     say "Drives in this computer:"
     printf '%s' "$disks" | jq -r '.[] | "  \(.path)  \(.size / 1000000000 | floor) GB  \(.model)\(if .reason then "  (cannot be used: \(.reason))" else "" end)"'
     count=$(printf '%s' "$disks" | jq '[.[] | select(.reason == null)] | length')
-    [ "$count" -gt 0 ] || die "There is no drive that CACHE can be installed on."
+    [ "$count" -gt 0 ] || die "There is no drive that HeapOS can be installed on."
     while true; do
       ask disk "Drive to erase (type the full path)" ""
       choice=$disk
@@ -355,16 +355,16 @@ ask_missing() {
   [ -n "$full_name" ] || ask_valid full_name "Your name" "$username" valid_full_name
   [ -n "$password" ] || ask_secret password "Password for $username" 6
   [ -n "$host_name" ] || ask_valid host_name "Computer name" "$config" valid_host
-  if [ "$config" != cache-server ] && [ -z "$accent" ]; then
+  if [ "$config" != heap-server ] && [ -z "$accent" ]; then
     ask_valid accent "Accent colour" "$default_accent" valid_accent
   fi
   [ -n "$encrypt" ] || ask_yes_no encrypt "Encrypt the drive" false
   if [ "$encrypt" = true ] && [ -z "$passphrase" ]; then
-    [ "$config" != cache-server ] || say "An encrypted server waits for the passphrase at its own keyboard every time it starts."
+    [ "$config" != heap-server ] || say "An encrypted server waits for the passphrase at its own keyboard every time it starts."
     ask_secret passphrase "Disk passphrase" 8
   fi
   [ -n "$auto_update" ] || ask_yes_no auto_update "Install updates automatically" true
-  if [ "$config" != cache-server ]; then
+  if [ "$config" != heap-server ]; then
     if [ -z "$auto_login" ]; then
       ask_yes_no auto_login "Sign in automatically after start-up" false
     fi
@@ -390,7 +390,7 @@ nix_() { nix --extra-experimental-features 'nix-command flakes' "$@"; }
 commit_work() {
   git -C "$work" add -A
   if ! git -C "$work" rev-parse -q --verify HEAD >/dev/null || ! git -C "$work" diff --cached --quiet; then
-    git -C "$work" -c user.name=CACHE -c user.email=cache@localhost commit -q -m "$1"
+    git -C "$work" -c user.name=HeapOS -c user.email=heap@localhost commit -q -m "$1"
   fi
 }
 
@@ -416,7 +416,7 @@ install_system() {
 
   step 1 "Checking this computer"
   [ -d /sys/firmware/efi ] || die "This computer started in legacy BIOS mode. Turn on UEFI in its start-up settings and start the installer again."
-  [ -f "$source_dir/flake.nix" ] || die "The CACHE files are missing from this installer ($source_dir)."
+  [ -f "$source_dir/flake.nix" ] || die "The HeapOS files are missing from this installer ($source_dir)."
   online || die "There is no internet connection. Connect and try again."
   memory=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo 2>/dev/null || true)
   if [ "${memory:-9999999}" -lt 3500000 ]; then
@@ -425,7 +425,7 @@ install_system() {
   check_disk
 
   step 2 "Writing your settings"
-  work=$(mktemp -d /tmp/cache-install.XXXXXX)
+  work=$(mktemp -d /tmp/heap-install.XXXXXX)
   cp -rL "$source_dir/." "$work/"
   chmod -R u+rwX,go+rX,go-w "$work"
   rm -rf "$work/local" "$work/.git"
@@ -435,7 +435,7 @@ install_system() {
   nixos-generate-config --no-filesystems --show-hardware-config > "$work/local/hardware-scan.nix"
   hardware_module > "$work/local/hardware.nix"
   git -C "$work" init -q -b main
-  commit_work "Install CACHE"
+  commit_work "Install HeapOS"
 
   step 3 "Downloading and checking the system"
   attr="$work#nixosConfigurations.$config.config"
@@ -456,7 +456,7 @@ install_system() {
   rm -f "$luks_key"
   { mountpoint -q "$mnt" && mountpoint -q "$mnt/boot"; } || die "The drive was not prepared correctly."
 
-  step 5 "Installing CACHE"
+  step 5 "Installing HeapOS"
   nixos-install --root "$mnt" --flake "$work#$config" --no-root-passwd --no-channel-copy </dev/null
 
   step 6 "Setting up your account"
@@ -467,10 +467,10 @@ install_system() {
 
   step 7 "Finishing up"
   commit_work "Installed"
-  install -d -m 755 "$mnt/etc/cache"
-  cp -a "$work/." "$mnt/etc/cache/"
-  chown -R root:root "$mnt/etc/cache"
-  chmod 755 "$mnt/etc/cache"
+  install -d -m 755 "$mnt/etc/heap"
+  cp -a "$work/." "$mnt/etc/heap/"
+  chown -R root:root "$mnt/etc/heap"
+  chmod 755 "$mnt/etc/heap"
   # keep the Wi-Fi networks joined here, so the new system is online from the start
   for f in /etc/NetworkManager/system-connections/*.nmconnection; do
     [ -f "$f" ] || continue
@@ -480,7 +480,7 @@ install_system() {
   done
   sync
   release_disk
-  say "DONE CACHE is installed."
+  say "DONE HeapOS is installed."
 }
 
 main() {
@@ -502,7 +502,7 @@ main() {
   [ "$(id -u)" = 0 ] || exec sudo -- "$0" "$@"
   trap on_exit EXIT
   trap 'exit 130' INT TERM HUP
-  exec 9>/run/cache-install.lock
+  exec 9>/run/heap-install.lock
   flock -n 9 || die "Another installation is already running."
   release_disk
   read_secrets

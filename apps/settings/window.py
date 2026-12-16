@@ -10,7 +10,7 @@ import pages
 import settingslib
 from window_tools import last_line, run_command
 
-CACHE_DIR = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "cache")
+CACHE_DIR = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "heap")
 
 
 class SettingsWindow(Adw.ApplicationWindow):
@@ -215,7 +215,7 @@ class SettingsWindow(Adw.ApplicationWindow):
         return self.job is not None
 
     def change_system(self, arguments, title, success, done=None):
-        """Run `pkexec cache-helper ...` with live progress. done(ok) is always called."""
+        """Run `pkexec heap-helper ...` with live progress. done(ok) is always called."""
         if self.busy:
             self.toast("Please wait until the current change has finished")
             if done:
@@ -229,7 +229,7 @@ class SettingsWindow(Adw.ApplicationWindow):
         try:
             os.makedirs(CACHE_DIR, exist_ok=True)
             with open(log_path, "wb") as log:
-                process = subprocess.Popen([pkexec, "cache-helper"] + arguments, stdin=subprocess.DEVNULL,
+                process = subprocess.Popen([pkexec, "heap-helper"] + arguments, stdin=subprocess.DEVNULL,
                                            stdout=log, stderr=subprocess.STDOUT)
         except OSError as error:
             self.alert("Nothing changed", "Could not ask for permission: %s" % (error.strerror or error))
@@ -304,8 +304,8 @@ class SettingsWindow(Adw.ApplicationWindow):
         def work():
             results = []
             if change:
-                results.append(run_command(["cache-theme", "set"] + change, timeout=90))
-            results.append(run_command(["cache-theme", "get"]))
+                results.append(run_command(["heap-theme", "set"] + change, timeout=90))
+            results.append(run_command(["heap-theme", "get"]))
             return results
 
         def done(results):

@@ -10,8 +10,8 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 import settingslib
 from window_tools import last_line, read_file, run_command
 
-MACHINE_FILE = "/etc/cache/local/machine.json"
-STATUS_FILE = "/var/lib/cache-update/status.json"
+MACHINE_FILE = "/etc/heap/local/machine.json"
+STATUS_FILE = "/var/lib/heap-update/status.json"
 
 
 def date_words(timestamp):
@@ -120,7 +120,7 @@ class AppearancePage(Page):
         self.picture_row = row("Your own picture", "PNG or JPEG", self.marks["picture"],
                                button("Choose…", self.choose_picture))
         self.plain = self.color_button("Choose a background color", self.on_plain_color)
-        wallpaper.add(row("CACHE wallpaper", "Follows your accent color", self.marks["default"],
+        wallpaper.add(row("HeapOS wallpaper", "Follows your accent color", self.marks["default"],
                           button("Use", lambda: self.set_wallpaper("default"))))
         wallpaper.add(self.picture_row)
         wallpaper.add(row("Plain color", "One color, no picture", self.marks["color"], self.plain,
@@ -260,7 +260,7 @@ class DisplaysPage(Page):
 
     def open_tool(self):
         if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
-            self.window.toast("The screen layout tool only works in the CACHE desktop")
+            self.window.toast("The screen layout tool only works in the HeapOS desktop")
             return
         try:
             os.makedirs(os.path.expanduser("~/.config/hypr"), exist_ok=True)
@@ -588,7 +588,7 @@ class SoundPage(Page):
 # ---------------------------------------------------------------- keyboard and time zone
 
 class ChoicePage(Page):
-    """A searchable list with an Apply button that goes through cache-helper."""
+    """A searchable list with an Apply button that goes through heap-helper."""
     title = key = group_title = description = ""
 
     def build(self):
@@ -660,8 +660,8 @@ class KeyboardPage(ChoicePage):
     success = "Keyboard layout changed"
 
     def load(self):
-        rules = os.environ.get("CACHE_XKB_RULES") or "/run/current-system/sw/share/X11/xkb/rules/evdev.lst"
-        current = (read_file("/etc/cache-keyboard") or "us").strip()
+        rules = os.environ.get("HEAP_XKB_RULES") or "/run/current-system/sw/share/X11/xkb/rules/evdev.lst"
+        current = (read_file("/etc/heap-keyboard") or "us").strip()
         choices = [(code, "%s (%s)" % (name, code))
                    for code, name in settingslib.parse_layouts(read_file(rules) or "")]
         if choices and current not in [code for code, _ in choices]:
@@ -772,7 +772,7 @@ class UpdatesPage(Page):
                                   "Automatic updates are %s" % ("on" if wanted else "off"), done)
 
     def on_update(self):
-        self.window.change_system(["update"], "Updating CACHE", "CACHE is up to date",
+        self.window.change_system(["update"], "Updating HeapOS", "HeapOS is up to date",
                                   lambda ok: self.refresh())
 
     def on_rollback(self):
@@ -792,7 +792,7 @@ class UpdatesPage(Page):
 
 class AboutPage(Page):
     def build(self):
-        system = self.group("CACHE")
+        system = self.group("HeapOS")
         computer = self.group("This computer")
         self.rows = {}
         for group, key, title in (
@@ -817,7 +817,7 @@ class AboutPage(Page):
             except OSError:
                 storage = None
             return {
-                "version": release.get("PRETTY_NAME") or "CACHE",
+                "version": release.get("PRETTY_NAME") or "HeapOS",
                 "kernel": platform.release(),
                 "name": platform.node(),
                 "model": " ".join(part for part in (vendor, product) if part),

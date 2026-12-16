@@ -26,7 +26,7 @@ import os, stat, sys
 sys.path.insert(0, sys.argv[1])
 import model, system
 choices = model.Choices()
-choices.disk, choices.user, choices.full_name = {"path": "/dev/cachetest0"}, "ana", "Ana"
+choices.disk, choices.user, choices.full_name = {"path": "/dev/heaptest0"}, "ana", "Ana"
 choices.password, choices.encrypt, choices.passphrase = "secret-1", True, "correct horse"
 job = system.Install(choices)
 assert [stat.S_IMODE(os.stat(p).st_mode) for p in job.secrets] == [0o600, 0o600]

@@ -30,16 +30,16 @@ app org.gnome.Loupe "Image viewer"
 app org.gnome.Shotwell "Photos"
 app org.gnome.Nautilus "Files"
 app org.gnome.Ptyxis "Terminal"
-app com.softhoarders.cache.store "CACHE Store"
-app com.softhoarders.cache.Settings "Settings"
-app com.softhoarders.CacheWelcome "First-boot guide"
+app org.heapos.Store "HeapOS Store"
+app org.heapos.Settings "Settings"
+app org.heapos.Welcome "First-boot guide"
 bin claude "Claude Code"
 bin opencode "OpenCode"
 bin Hyprland "Hyprland"
-bin cache-launcher "Search (Super+Space)"
-bin cache "cache command"
+bin heap-launcher "Search (Super+Space)"
+bin heap "heap command"
 bin ydotool "Agent control of mouse and keyboard"
-for t in cache-update.timer; do
+for t in heap-update.timer; do
   if [ -e "$sys/etc/systemd/system/$t" ] || [ -e "$sys/etc/systemd/system/timers.target.wants/$t" ]; then ok "Automatic updates"; else no "Automatic updates ($t)"; fi
 done
 if [ -e "$sys/etc/systemd/system/broadcom-wl.service" ]; then ok "Wi-Fi driver service for this Mac"; else no "broadcom-wl.service"; fi

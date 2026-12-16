@@ -1,4 +1,4 @@
-# Builds one of CACHE's Python GTK4 apps from apps/<dir>/main.py
+# Builds one of HeapOS's Python GTK4 apps from apps/<dir>/main.py
 { pkgs }:
 { name, src, extraInputs ? [ ], pythonDeps ? (p: [ ]), runtimeDeps ? [ ], wrapperArgs ? [ ]
 , desktopName ? null, comment ? "", icon ? "application-x-executable", categories ? [ "System" ], exec ? name

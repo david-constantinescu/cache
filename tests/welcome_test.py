@@ -36,7 +36,7 @@ class FirstRun(Temp):
         self.assertFalse(logic.is_done(self.tmp))
         self.assertIsNone(logic.mark_done(self.tmp))
         self.assertTrue(logic.is_done(self.tmp))
-        self.assertEqual(logic.marker(self.tmp), self.tmp / ".config/cache/welcome-done")
+        self.assertEqual(logic.marker(self.tmp), self.tmp / ".config/heap/welcome-done")
 
     def test_if_first_run_exits_silently_before_loading_gtk(self):
         logic.mark_done(self.tmp)
@@ -52,7 +52,7 @@ class Look(Temp):
         self.assertEqual(logic.read_theme(self.tmp, system), ("#7DDB3B", "dark"))
         system.write_text(json.dumps({"accent": "#112233", "mode": "light", "wallpaper": None}))
         self.assertEqual(logic.read_theme(self.tmp, system), ("#112233", "light"))
-        user = self.tmp / ".config/cache/theme.json"
+        user = self.tmp / ".config/heap/theme.json"
         user.parent.mkdir(parents=True)
         user.write_text(json.dumps({"accent": "nonsense", "mode": "dark"}))
         self.assertEqual(logic.read_theme(self.tmp, system), ("#112233", "dark"))
@@ -107,7 +107,7 @@ class Changes(Temp):
 
     def test_helper_command_and_errors(self):
         argv = logic.helper_argv(["install", "gimp"], which=lambda _n: None, exists=lambda _p: True)
-        self.assertEqual(argv, ["/run/wrappers/bin/pkexec", "cache-helper", "install", "gimp"])
+        self.assertEqual(argv, ["/run/wrappers/bin/pkexec", "heap-helper", "install", "gimp"])
         self.assertIn("closed", logic.helper_error(126, ""))
         self.assertIn("password", logic.helper_error(127, ""))
         self.assertIn("No package called x", logic.helper_error(2, "No package called x"))
@@ -154,11 +154,11 @@ class Shortcuts(unittest.TestCase):
         self.assertIn("fingers = 3", self.lua)
 
     def test_commands_behind_the_keys(self):
-        for combo, program in (("SPACE", "cache-launcher"), ("A", "cache-launcher"),
+        for combo, program in (("SPACE", "heap-launcher"), ("A", "heap-launcher"),
                                ("T", "uwsm app -- ptyxis"), ("E", "uwsm app -- nautilus"),
-                               ("S", "uwsm app -- cache-store"), ("comma", "uwsm app -- cache-settings"),
-                               ("Escape", "cache-power"), ("SHIFT + V", "cache-clipboard"),
-                               ("SHIFT + S", "cache-screenshot area")):
+                               ("S", "uwsm app -- heap-store"), ("comma", "uwsm app -- heap-settings"),
+                               ("Escape", "heap-power"), ("SHIFT + V", "heap-clipboard"),
+                               ("SHIFT + S", "heap-screenshot area")):
             self.assertIn('run(m .. " + %s", "%s")' % (combo, program), self.lua)
 
 
@@ -266,7 +266,7 @@ class UpdateRun(Temp):
         self.assertIn("last_success", status)
         self.assertEqual(told, ["Updates installed"])
         self.assertEqual(ran[0][0], "systemd-inhibit")
-        self.assertEqual(ran[0][-2:], ["/run/current-system/sw/bin/cache-helper", "update"])
+        self.assertEqual(ran[0][-2:], ["/run/current-system/sw/bin/heap-helper", "update"])
         self.assertIn("Updates were installed", logic.update_summary(status))
 
     def test_failure_is_reported_once_a_day(self):
@@ -324,7 +324,7 @@ class ServerMenu(Temp):
         return done.stdout
 
     def marker(self):
-        return self.home / ".config/cache/welcome-done"
+        return self.home / ".config/heap/welcome-done"
 
     def test_status_and_close_for_now(self):
         out = self.menu("q\n", "--login")
@@ -346,13 +346,13 @@ class ServerMenu(Temp):
     def test_timezone(self):
         out = self.menu("2\nnew york\n1\n\nq\n")
         self.assertIn("America/New_York", out)
-        self.assertEqual(self.log.read_text(), "sudo cache-helper set timeZone America/New_York\n")
+        self.assertEqual(self.log.read_text(), "sudo heap-helper set timeZone America/New_York\n")
         self.assertIn("No timezone matches", self.menu("2\nnowhere\n\nq\n"))
 
     def test_updates_and_tailscale(self):
         self.menu("5\n1\n\n3\n\nq\n")
         self.assertEqual(self.log.read_text(),
-                         "sudo cache-helper set autoUpdate false\nsudo tailscale up --qr\n")
+                         "sudo heap-helper set autoUpdate false\nsudo tailscale up --qr\n")
 
     def test_paste_ssh_key_once(self):
         key = self.tmp / "key"

@@ -10,7 +10,7 @@ import tempfile
 
 DEFAULT_THEME = {"accent": "#7ddb3b", "mode": "dark", "wallpaper": None}
 MODES = ("dark", "light")
-SYSTEM_THEME = "/etc/xdg/cache/theme.json"
+SYSTEM_THEME = "/etc/xdg/heap/theme.json"
 PICTURE_TYPES = (".png", ".jpg", ".jpeg")
 
 PALETTES = {
@@ -27,11 +27,11 @@ NAMED_ACCENTS = {
     "slate": "#6f8396",
 }
 
-OWNER_MARK = "Managed by cache-theme"
+OWNER_MARK = "Managed by heap-theme"
 OWNER_NOTE = OWNER_MARK + ". Delete this line to keep your own edits."
-BLOCK_BEGIN = "/* >>> cache-theme: colours (this block is rewritten automatically) */"
-BLOCK_END = "/* <<< cache-theme */"
-IMPORT_NAME = "cache-theme.css"
+BLOCK_BEGIN = "/* >>> heap-theme: colours (this block is rewritten automatically) */"
+BLOCK_END = "/* <<< heap-theme */"
+IMPORT_NAME = "heap-theme.css"
 
 
 class ThemeError(ValueError):
@@ -56,7 +56,7 @@ def normalize_mode(value):
 
 
 def normalize_wallpaper(value, base_dir=None):
-    """None = CACHE wallpaper, 'none' = theme background, '#rrggbb' = colour, else a picture path."""
+    """None = HeapOS wallpaper, 'none' = theme background, '#rrggbb' = colour, else a picture path."""
     if value is None:
         return None
     text = str(value)
@@ -140,7 +140,7 @@ def write_file(path, content):
         mode = os.stat(target).st_mode & 0o777
     except OSError:
         mode = 0o644
-    handle, partial = tempfile.mkstemp(dir=folder, prefix=".cache-theme-")
+    handle, partial = tempfile.mkstemp(dir=folder, prefix=".heap-theme-")
     try:
         with os.fdopen(handle, "w", encoding="utf-8", errors="surrogateescape", newline="") as out:
             out.write(content)
@@ -153,7 +153,7 @@ def write_file(path, content):
 
 
 def is_ours(path, default_copy=None):
-    """May cache-theme replace this whole file? Yes if it is missing, ours, or an untouched default."""
+    """May heap-theme replace this whole file? Yes if it is missing, ours, or an untouched default."""
     text = read_text(path)
     if text is None or not text.strip():
         return True
@@ -194,8 +194,8 @@ def with_import_block(text):
     return head + block + tail
 
 
-DISPLAYS_BEGIN = "-- >>> cache-theme: your screen layout from Settings, Displays (keep this block)"
-DISPLAYS_END = "-- <<< cache-theme"
+DISPLAYS_BEGIN = "-- >>> heap-theme: your screen layout from Settings, Displays (keep this block)"
+DISPLAYS_END = "-- <<< heap-theme"
 DISPLAYS_BLOCK = DISPLAYS_BEGIN + """
 do
   local layout = (os.getenv("HOME") or "") .. "/.config/hypr/monitors.lua"
@@ -212,11 +212,11 @@ def ensure_display_layout(config_home):
     """Let the display tool work and make Hyprland load what it saves. True if something changed.
 
     The display tool needs ~/.config/hypr to exist, and writes monitors.lua there. The system's
-    Hyprland config only reads ~/.config/cache/hyprland.lua, so a marked block at the top of that
+    Hyprland config only reads ~/.config/heap/hyprland.lua, so a marked block at the top of that
     file (the user's own lines stay below it, and win) loads the layout.
     """
     os.makedirs(os.path.join(config_home, "hypr"), exist_ok=True)
-    path = os.path.join(config_home, "cache", "hyprland.lua")
+    path = os.path.join(config_home, "heap", "hyprland.lua")
     text = read_text(path) or ""
     if DISPLAYS_BEGIN in text:
         return False
@@ -426,8 +426,8 @@ def write_all(theme, config_home, dock_default=None):
         return os.path.join(config_home, *parts)
 
     # files of our own that carry only colours
-    put("hyprland", at("cache", "hypr-colors.lua"), hypr_lua(theme))
-    put("lock", at("cache", "hyprlock-colors.conf"), hyprlock_conf(theme))
+    put("hyprland", at("heap", "hypr-colors.lua"), hypr_lua(theme))
+    put("lock", at("heap", "hyprlock-colors.conf"), hyprlock_conf(theme))
 
     # stylesheets the user may also edit: we only keep one import line in them
     for surface, folder, render in (("gtk3", "gtk-3.0", gtk3_css), ("gtk4", "gtk-4.0", gtk4_css),

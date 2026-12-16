@@ -167,7 +167,7 @@ class JobQueue:
             try:
                 execute(job, self._runner)
             except Exception as error:  # keep the queue alive whatever happens
-                job.errors.append("CACHE Store hit a problem: %s" % error)
+                job.errors.append("HeapOS Store hit a problem: %s" % error)
                 job.state = "failed"
             with self._lock:
                 self._current = None

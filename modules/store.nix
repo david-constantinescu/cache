@@ -1,20 +1,20 @@
-# CACHE Store: the app, and the list it needs to tell included apps from added ones.
+# HeapOS Store: the app, and the list it needs to tell included apps from added ones.
 { config, pkgs, lib, ... }:
 let
   pyapp = import ../lib/pyapp.nix { inherit pkgs; };
-  id = "com.softhoarders.cache.store";
+  id = "org.heapos.Store";
   store = (pyapp {
-    name = "cache-store";
+    name = "heap-store";
     src = ../apps/store;
     runtimeDeps = [ pkgs.flatpak ]; # pkexec must stay the setuid one from /run/wrappers
     desktopName = "Store";
-    appId = "com.softhoarders.cache.store";
+    appId = "org.heapos.Store";
     comment = "Install, remove and update apps";
-    icon = "cache-store";
+    icon = "heap-store";
     categories = [ "System" "PackageManager" ];
   }).overrideAttrs (_: {
     postInstall = ''
-      install -Dm644 data/cache-store.svg $out/share/icons/hicolor/scalable/apps/cache-store.svg
+      install -Dm644 data/heap-store.svg $out/share/icons/hicolor/scalable/apps/heap-store.svg
     '';
   });
 
@@ -44,7 +44,7 @@ let
 in {
   environment.systemPackages = [ store ];
 
-  environment.etc."xdg/cache/store.json".text = builtins.toJSON {
+  environment.etc."xdg/heap/store.json".text = builtins.toJSON {
     inherit included;
     added = builtins.listToAttrs (map
       (attr: { name = attr; value = "${lib.getAttrFromPath (pathOf attr) pkgs}"; })

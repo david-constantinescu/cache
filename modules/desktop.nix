@@ -1,8 +1,8 @@
 { config, pkgs, lib, ... }:
 let
-  user = config.cache.user;
+  user = config.heap.user;
   power = pkgs.writeShellApplication {
-    name = "cache-power";
+    name = "heap-power";
     runtimeInputs = [ pkgs.fuzzel pkgs.systemd ];
     text = ''
       choice=$(printf 'Lock\nLog out\nRestart\nShut down\n' | fuzzel --dmenu --prompt 'Power  ' --lines 4) || exit 0
@@ -15,7 +15,7 @@ let
     '';
   };
   screenshot = pkgs.writeShellApplication {
-    name = "cache-screenshot";
+    name = "heap-screenshot";
     runtimeInputs = [ pkgs.grim pkgs.slurp pkgs.wl-clipboard pkgs.libnotify pkgs.coreutils ];
     text = ''
       mkdir -p "$HOME/Pictures/Screenshots"
@@ -26,7 +26,7 @@ let
     '';
   };
   clipboard = pkgs.writeShellApplication {
-    name = "cache-clipboard";
+    name = "heap-clipboard";
     runtimeInputs = [ pkgs.cliphist pkgs.fuzzel pkgs.wl-clipboard ];
     text = "cliphist list | fuzzel --dmenu --prompt 'Clipboard  ' | cliphist decode | wl-copy";
   };
@@ -49,13 +49,13 @@ in {
   boot.plymouth.enable = true;
   boot.kernelParams = [ "quiet" ];
 
-  # login screen; machines with cache.autoLogin go straight to the desktop once
+  # login screen; machines with heap.autoLogin go straight to the desktop once
   services.displayManager.regreet = {
     enable = true;
     theme = { name = "adw-gtk3-dark"; package = pkgs.adw-gtk3; };
     settings.GTK.application_prefer_dark_theme = true;
   };
-  services.greetd.settings.initial_session = lib.mkIf config.cache.autoLogin {
+  services.greetd.settings.initial_session = lib.mkIf config.heap.autoLogin {
     command = "uwsm start -e -D Hyprland hyprland-uwsm.desktop";
     inherit user;
   };

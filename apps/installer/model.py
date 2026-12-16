@@ -10,13 +10,13 @@ ENGINE_STEPS = [
     "Writing your settings",
     "Downloading and checking the system",
     "Erasing and preparing the drive",
-    "Installing CACHE",
+    "Installing HeapOS",
     "Setting up your account",
     "Finishing up",
 ]
 
-DESKTOP = "cache-desktop"
-SERVER = "cache-server"
+DESKTOP = "heap-desktop"
+SERVER = "heap-server"
 
 EDITIONS = {
     DESKTOP: ("Desktop", "A full computer with windows, apps, a store and settings, for everyday use."),
@@ -95,7 +95,7 @@ KEYBOARDS = [
 ]
 
 ACCENTS = [
-    ("#7DDB3B", "CACHE green"),
+    ("#7DDB3B", "HeapOS green"),
     ("#3B9EFF", "Blue"),
     ("#A875FF", "Purple"),
     ("#FF6FB5", "Pink"),
@@ -185,7 +185,7 @@ def parse_step(line):
 class InstallProgress:
     """How far the installation is (0 to 1), read from the engine's output.
 
-    Every step has a share of the bar. Inside "Installing CACHE" nix says how many parts it will
+    Every step has a share of the bar. Inside "Installing HeapOS" nix says how many parts it will
     fetch and build, then names each one, so that step moves with the real work.
     """
     SHARES = (2, 2, 14, 5, 71, 2, 4)  # per ENGINE_STEPS, percent
@@ -357,7 +357,7 @@ class Choices:
 
     def __init__(self):
         self.config = DESKTOP
-        self.disk = None            # a dict from cache-install --list-disks; never preselected
+        self.disk = None            # a dict from heap-install --list-disks; never preselected
         self.user = ""
         self.full_name = ""
         self.hostname = default_host(DESKTOP)

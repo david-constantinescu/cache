@@ -103,27 +103,27 @@ class Page:
 class Welcome(Page):
     name = "welcome"
     nav_label = "Welcome"
-    next_label = "Install CACHE"
+    next_label = "Install HeapOS"
 
     def build(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         if not self.wizard.kiosk:
-            box.append(button("Try CACHE first", self.try_it, "pill"))
+            box.append(button("Try HeapOS first", self.try_it, "pill"))
             box.append(text("Check that Wi-Fi, sound and the screen work. Nothing on this computer changes.",
                             "dim-label"))
-        box.append(text("Prefer a text installer? Press Ctrl+Alt+F2 and type cache-install.", "dim-label"))
+        box.append(text("Prefer a text installer? Press Ctrl+Alt+F2 and type heap-install.", "dim-label"))
         self.error = text("", "error")
         box.append(self.error)
         box.append(button("Shut down", self.shut_down, "pill"))
         return Adw.StatusPage(
             icon_name="computer-symbolic",
-            title="Welcome to CACHE",
-            description="This installs CACHE on this computer. It needs an internet connection.\n"
+            title="Welcome to HeapOS",
+            description="This installs HeapOS on this computer. It needs an internet connection.\n"
                         "Nothing on the computer is changed until you confirm on the review screen.",
             child=box, vexpand=True, hexpand=True)
 
     def try_it(self):
-        system.run(["notify-send", "You are trying CACHE",
+        system.run(["notify-send", "You are trying HeapOS",
                     "To install it, press Super (Command on a Mac) and Space, then type Install."])
         self.wizard.window.close()
 
@@ -361,7 +361,7 @@ class Network(Page):
 class Disk(Page):
     name = "disk"
     nav_label = "Drive"
-    title = "Where should CACHE be installed?"
+    title = "Where should HeapOS be installed?"
     hint = "The whole drive is used. Everything on it will be erased."
 
     def build(self):
@@ -722,7 +722,7 @@ class Review(Page):
 class Progress(Page):
     name = "progress"
     nav_label = "Install"
-    title = "Installing CACHE"
+    title = "Installing HeapOS"
     hint = "This can take a while. Do not turn the computer off or remove the USB stick."
     LOG_LINES = 4000
 
@@ -878,7 +878,7 @@ class Done(Page):
         self.error = text("", "error")
         box.append(button("Restart now", self.restart, "pill", "suggested-action"))
         box.append(self.error)
-        self.page = Adw.StatusPage(icon_name="emblem-ok-symbolic", title="CACHE is installed",
+        self.page = Adw.StatusPage(icon_name="emblem-ok-symbolic", title="HeapOS is installed",
                                    child=box, vexpand=True, hexpand=True)
         return self.page
 
@@ -891,7 +891,7 @@ class Done(Page):
             if not c.auto_login:
                 lines.append(f"Then sign in as {c.user}.")
         else:
-            lines.append(f"Sign in at the console as {c.user}. Remote sign-in works with the SSH key saved in CACHE.")
+            lines.append(f"Sign in at the console as {c.user}. Remote sign-in works with the SSH key saved in HeapOS.")
         self.page.set_description(GLib.markup_escape_text("\n".join(lines)))
 
     def restart(self):

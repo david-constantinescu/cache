@@ -113,7 +113,7 @@ def parse_updates(text):
 def check_runtime(lines):
     """A plain message if the app would pull in KDE libraries, else None."""
     if any(line.strip().startswith("org.kde.") for line in lines):
-        return "This app needs KDE libraries, which CACHE leaves out, so it was not installed."
+        return "This app needs KDE libraries, which HeapOS leaves out, so it was not installed."
     return None
 
 

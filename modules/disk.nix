@@ -1,7 +1,7 @@
 # The whole disk is erased and laid out from this file
 { config, ... }: {
   disko.devices.disk.main = {
-    device = config.cache.disk;
+    device = config.heap.disk;
     type = "disk";
     content = {
       type = "gpt";
@@ -21,8 +21,8 @@
                 "/nix" = { mountpoint = "/nix"; mountOptions = [ "compress=zstd" "noatime" ]; };
               };
             };
-            in if config.cache.encrypt then {
-              type = "luks"; name = "cacheroot"; passwordFile = "/tmp/cache-luks-key";
+            in if config.heap.encrypt then {
+              type = "luks"; name = "heaproot"; passwordFile = "/tmp/heap-luks-key";
               settings.allowDiscards = true; content = fs;
             } else fs;
         };

@@ -1,4 +1,4 @@
-"""CACHE Store."""
+"""HeapOS Store."""
 import os
 import shutil
 import subprocess
@@ -22,7 +22,7 @@ import widgets  # noqa: E402
 from catalog import App, Catalog  # noqa: E402
 from jobs import JobQueue  # noqa: E402
 
-APP_ID = "com.softhoarders.cache.store"
+APP_ID = "org.heapos.Store"
 
 
 def in_background(work, done):
@@ -328,7 +328,7 @@ class StoreWindow(Adw.ApplicationWindow):
     def confirm_remove(self, app, source):
         text = "It will be removed from this computer. Your own files stay."
         if source.kind == "nix":
-            text += " CACHE will ask for your password and rebuild the system."
+            text += " HeapOS will ask for your password and rebuild the system."
         dialog = Adw.AlertDialog(heading="Remove %s?" % app.name, body=text)
         dialog.add_response("cancel", "Cancel")
         dialog.add_response("remove", "Remove")

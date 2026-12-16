@@ -5,13 +5,13 @@
   nix.gc = { automatic = true; dates = "weekly"; options = "--delete-older-than 30d"; };
   nixpkgs.config.allowUnfree = true;
   system.stateVersion = lib.mkDefault "26.11";
-  system.nixos.distroName = "CACHE";
+  system.nixos.distroName = "HeapOS";
 
   # Compatibility: run ordinary Linux binaries, Flatpaks, AppImages, other distros
   programs.nix-ld.enable = true;
   services.envfs.enable = true;
   services.flatpak.enable = true;
-  systemd.services.cache-flathub = {
+  systemd.services.heap-flathub = {
     description = "Add the Flathub app repository";
     wantedBy = [ "multi-user.target" ];
     after = [ "network-online.target" ];
@@ -24,18 +24,18 @@
   programs.appimage = { enable = true; binfmt = true; };
   virtualisation.podman = { enable = true; dockerCompat = true; };
 
-  users.users.${config.cache.user} = {
+  users.users.${config.heap.user} = {
     isNormalUser = true;
-    description = config.cache.fullName;
+    description = config.heap.fullName;
     extraGroups = [ "wheel" "networkmanager" "dialout" "video" "audio" "podman" ];
     linger = true; # user services run without a login
-    openssh.authorizedKeys.keys = config.cache.sshKeys;
+    openssh.authorizedKeys.keys = config.heap.sshKeys;
   };
 
   networking.networkmanager.enable = true;
-  time.timeZone = config.cache.timeZone;
-  i18n.defaultLocale = config.cache.locale;
-  services.xserver.xkb.layout = config.cache.keyboard;
+  time.timeZone = config.heap.timeZone;
+  i18n.defaultLocale = config.heap.locale;
+  services.xserver.xkb.layout = config.heap.keyboard;
   console.useXkbConfig = true;
   environment.systemPackages = with pkgs; [ git curl rsync htop btop distrobox tmux ffmpeg nodejs python3 uv jq ];
 }

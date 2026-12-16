@@ -14,7 +14,7 @@ class ProgressTest(unittest.TestCase):
     def test_follows_the_real_work_and_never_goes_back(self):
         progress = model.InstallProgress()
         self.assertEqual(progress.feed("STEP 1/7 Checking this computer"), 0.0)
-        progress.feed("STEP 5/7 Installing CACHE")
+        progress.feed("STEP 5/7 Installing HeapOS")
         start = progress.fraction
         progress.feed("these 4 paths will be fetched (1.0 MiB download, 2.0 MiB unpacked):")
         for _ in range(2):
@@ -30,16 +30,16 @@ class ProgressTest(unittest.TestCase):
 
 class Validation(unittest.TestCase):
     def test_user_names(self):
-        self.assertEqual(model.user_error("david"), "")
+        self.assertEqual(model.user_error("alex"), "")
         self.assertEqual(model.user_error("a_b-2"), "")
-        for bad in ("", "David", "2cool", "root", "nixos", "systemd-x", "a b", "x" * 40, "a:b"):
+        for bad in ("", "Alex", "2cool", "root", "nixos", "systemd-x", "a b", "x" * 40, "a:b"):
             self.assertNotEqual(model.user_error(bad), "", bad)
 
     def test_names_and_hosts(self):
         self.assertEqual(model.full_name_error("Ana Pop"), "")
         self.assertNotEqual(model.full_name_error("a:b"), "")
         self.assertNotEqual(model.full_name_error("   "), "")
-        self.assertEqual(model.host_error("cache-desktop"), "")
+        self.assertEqual(model.host_error("heap-desktop"), "")
         for bad in ("", "-a", "a-", "a.b", "a b"):
             self.assertNotEqual(model.host_error(bad), "", bad)
 
@@ -50,7 +50,7 @@ class Validation(unittest.TestCase):
 
     def test_username_suggestion(self):
         self.assertEqual(model.suggest_username("Ștefan Popescu"), "stefan")
-        self.assertEqual(model.suggest_username("David"), "david")
+        self.assertEqual(model.suggest_username("Alex"), "alex")
         self.assertEqual(model.suggest_username("42 Ana"), "")
         self.assertEqual(model.suggest_username(""), "")
 
@@ -121,9 +121,9 @@ class ChoicesTests(unittest.TestCase):
     def test_edition_changes_follow_through(self):
         choices = model.Choices()
         choices.set_config(model.SERVER)
-        self.assertEqual(choices.hostname, "cache-server")
+        self.assertEqual(choices.hostname, "heap-server")
         choices.set_config(model.DESKTOP)
-        self.assertEqual((choices.hostname, choices.auto_login), ("cache-desktop", False))
+        self.assertEqual((choices.hostname, choices.auto_login), ("heap-desktop", False))
         choices.hostname = "mybox"
         choices.set_config(model.SERVER)
         self.assertEqual(choices.hostname, "mybox")

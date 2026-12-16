@@ -8,12 +8,12 @@ import subprocess
 import model
 
 SUDO = "/run/wrappers/bin/sudo"
-ENGINE = "/run/current-system/sw/bin/cache-install"
+ENGINE = "/run/current-system/sw/bin/heap-install"
 
 
 def state_dir():
-    path = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/cache-installer-{os.getuid()}",
-                        "cache-installer")
+    path = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/heap-installer-{os.getuid()}",
+                        "heap-installer")
     os.makedirs(path, mode=0o700, exist_ok=True)
     return path
 
@@ -33,7 +33,7 @@ def run(command, timeout=60):
 
 
 def engine_command(args):
-    engine = ENGINE if os.path.exists(ENGINE) else shutil.which("cache-install") or "cache-install"
+    engine = ENGINE if os.path.exists(ENGINE) else shutil.which("heap-install") or "heap-install"
     if os.getuid() == 0:
         return [engine] + args
     sudo = SUDO if os.path.exists(SUDO) else "sudo"

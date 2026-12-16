@@ -1,4 +1,4 @@
-"""Everything cache-welcome knows that needs no display."""
+"""Everything heap-welcome knows that needs no display."""
 import json
 import os
 import re
@@ -44,7 +44,7 @@ SHORTCUTS = [
     ]),
 ]
 
-# (nixpkgs attribute, name, what it is). Nothing here ships with CACHE already.
+# (nixpkgs attribute, name, what it is). Nothing here ships with HeapOS already.
 APPS = [
     ("celluloid", "Celluloid", "Video player"),
     ("thunderbird", "Thunderbird", "Email"),
@@ -62,7 +62,7 @@ APPS = [
 # ---- first run ----
 
 def marker(home=None):
-    return Path(home or Path.home()) / ".config" / "cache" / "welcome-done"
+    return Path(home or Path.home()) / ".config" / "heap" / "welcome-done"
 
 
 def is_done(home=None):
@@ -94,10 +94,10 @@ def read_json(path):
     return data
 
 
-def read_theme(home=None, system="/etc/xdg/cache/theme.json"):
-    """(accent, mode) as cache-theme would see them."""
+def read_theme(home=None, system="/etc/xdg/heap/theme.json"):
+    """(accent, mode) as heap-theme would see them."""
     theme = {"accent": DEFAULT_ACCENT, "mode": "dark"}
-    user = Path(home or Path.home()) / ".config" / "cache" / "theme.json"
+    user = Path(home or Path.home()) / ".config" / "heap" / "theme.json"
     for path in (system, user):
         data = read_json(path)
         if not isinstance(data, dict):
@@ -191,25 +191,25 @@ def wifi_error(text):
 
 # ---- system changes ----
 
-def installed_packages(path="/etc/cache/packages.json"):
+def installed_packages(path="/etc/heap/packages.json"):
     data = read_json(path)
     return {name for name in data if isinstance(name, str)} if isinstance(data, list) else set()
 
 
-def auto_update_enabled(path="/etc/cache/local/machine.json"):
+def auto_update_enabled(path="/etc/heap/local/machine.json"):
     data = read_json(path)
     return bool(data.get("autoUpdate", True)) if isinstance(data, dict) else True
 
 
 def helper_argv(args, which=shutil.which, exists=os.path.exists):
-    """pkexec must be the setuid wrapper; the real helper path selects CACHE's password prompt."""
+    """pkexec must be the setuid wrapper; the real helper path selects HeapOS's password prompt."""
     pkexec = "/run/wrappers/bin/pkexec" if exists("/run/wrappers/bin/pkexec") else "pkexec"
-    helper = which("cache-helper")
-    return [pkexec, os.path.realpath(helper) if helper else "cache-helper", *args]
+    helper = which("heap-helper")
+    return [pkexec, os.path.realpath(helper) if helper else "heap-helper", *args]
 
 
 def helper_error(code, last_line):
-    """Plain words for a failed `pkexec cache-helper` run."""
+    """Plain words for a failed `pkexec heap-helper` run."""
     if code == 126:
         return "The password prompt was closed, so nothing changed."
     if code == 127:

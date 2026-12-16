@@ -1,20 +1,20 @@
-# cache-helper: the only program that changes the system. Runs as root (sudo or pkexec).
+# heap-helper: the only program that changes the system. Runs as root (sudo or pkexec).
 # Prints progress lines; exit status says whether the change was applied.
-# Every applied change is committed in /etc/cache, which is what "rollback" goes back through.
-dir=/etc/cache
+# Every applied change is committed in /etc/heap, which is what "rollback" goes back through.
+dir=/etc/heap
 list="$dir/packages.json"
 machine="$dir/local/machine.json"
 hold="$dir/local/hold-updates"
 
 die() { echo "$1" >&2; exit "${2:-1}"; }
-usage() { die "usage: cache-helper install NAME... | remove NAME... | update | rebuild | rollback | connect | set KEY VALUE" 2; }
+usage() { die "usage: heap-helper install NAME... | remove NAME... | update | rebuild | rollback | connect | set KEY VALUE" 2; }
 
-[ "$(id -u)" = 0 ] || die "cache-helper must run as root"
+[ "$(id -u)" = 0 ] || die "heap-helper must run as root"
 name=$(cat "$dir/local/config-name" 2>/dev/null) ||
-  die "$dir/local/config-name is missing, so CACHE does not know which system to build."
+  die "$dir/local/config-name is missing, so HeapOS does not know which system to build."
 
-exec 9>/run/lock/cache.lock
-if ! flock -n 9; then echo "Waiting for another CACHE change to finish..."; flock 9; fi
+exec 9>/run/lock/heap.lock
+if ! flock -n 9; then echo "Waiting for another HeapOS change to finish..."; flock 9; fi
 
 saved=$(mktemp -d)
 trap 'rm -rf "$saved"' EXIT
@@ -24,11 +24,11 @@ commit() {
   track
   [ -d "$dir/.git" ] || return 0
   git -C "$dir" diff --cached --quiet && return 0
-  git -C "$dir" -c user.name=CACHE -c user.email=cache@localhost commit -qm "$1"
+  git -C "$dir" -c user.name=HeapOS -c user.email=heap@localhost commit -qm "$1"
 }
 current() { readlink -f /run/current-system; }
 
-# Build what /etc/cache says now and switch to it. Fails only if nothing was switched.
+# Build what /etc/heap says now and switch to it. Fails only if nothing was switched.
 apply() {
   local out
   track
@@ -43,30 +43,35 @@ restore() { # file-in-saved destination
   track
 }
 
-# CACHE itself comes from its private GitHub repository, read with a key that never leaves this
-# computer. These are the parts an update may replace; local/ and packages.json are never touched.
-repo=${CACHE_REPO:-git@github.com:david-constantinescu/cache.git}
-keys=${CACHE_KEYS:-/var/lib/cache-update}
+# HeapOS itself can come from a private GitHub repository, set per computer with `heap connect` and
+# read with a key that never leaves it. These are the parts an update may replace; local/ and packages.json are never touched.
+keys=${HEAP_KEYS:-/var/lib/heap-update}
+repo=${HEAP_REPO:-}
+[ -n "$repo" ] || { [ -f "$keys/repo" ] && repo=$(<"$keys/repo"); } || true
 code=(apps desktop docs hosts installer lib modules scripts flake.nix README.md)
 
 fetch_code() {
-  if [ ! -f "$keys/id_ed25519" ]; then
-    echo "CACHE's own updates are not set up on this computer (run: cache connect). Updating packages only."
+  if [ -z "$repo" ] || [ ! -f "$keys/id_ed25519" ]; then
+    echo "HeapOS's own updates are not set up on this computer (run: heap connect). Updating packages only."
     return 1
   fi
   GIT_SSH_COMMAND="ssh -i $keys/id_ed25519 -o IdentitiesOnly=yes -o UserKnownHostsFile=$keys/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=15" \
     git -C "$dir" fetch -q --no-tags "$repo" main || {
-    echo "Could not read the CACHE repository (is this computer's key added to it? cache connect shows it). Updating packages only."
+    echo "Could not read the HeapOS repository (is this computer's key added to it? heap connect shows it). Updating packages only."
     return 1
   }
 }
 
-connect() {
+connect() { # [git@github.com:OWNER/NAME.git]
+  local url=${1:-$repo}
+  [[ "$url" =~ ^git@github\.com:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] ||
+    die "Usage: heap connect git@github.com:OWNER/NAME.git" 2
   mkdir -p "$keys"
   chmod 755 "$keys"
-  [ -f "$keys/id_ed25519" ] || ssh-keygen -q -t ed25519 -N "" -C "cache@$(uname -n)" -f "$keys/id_ed25519"
+  echo "$url" > "$keys/repo"
+  [ -f "$keys/id_ed25519" ] || ssh-keygen -q -t ed25519 -N "" -C "heap@$(uname -n)" -f "$keys/id_ed25519"
   echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$keys/known_hosts"
-  echo "Add this key to the CACHE repository on GitHub (Settings > Deploy keys, without write access):"
+  echo "Add this key to that repository on GitHub (Settings > Deploy keys, without write access):"
   echo
   cat "$keys/id_ed25519.pub"
 }
@@ -126,12 +131,12 @@ case "$action" in
     commit "Update"
     if command -v flatpak >/dev/null; then flatpak update --system -y --noninteractive || true; fi ;;
   connect)
-    connect ;;
+    connect "${2:-}" ;;
   rebuild)
     apply || exit 1
     commit "Rebuild" ;;
   rollback)
-    # undo the last change CACHE made: versions, added apps and settings
+    # undo the last change HeapOS made: versions, added apps and settings
     files=()
     for f in flake.lock packages.json local/machine.json "${code[@]}"; do
       if git -C "$dir" cat-file -e "HEAD~1:$f" 2>/dev/null && ! git -C "$dir" diff --quiet HEAD~1 HEAD -- "$f"; then

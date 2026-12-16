@@ -1,4 +1,4 @@
-"""Tests for the parts of CACHE Store that need no display.
+"""Tests for the parts of HeapOS Store that need no display.
 
 Run from the repository root:  python3 -m unittest tests/store_test.py
 """
@@ -51,7 +51,7 @@ class CatalogTest(unittest.TestCase):
             if app.flathub:
                 self.assertRegex(app.flathub, flatpak.APP_ID)
             if app.nix:
-                # the same rule cache-helper applies
+                # the same rule heap-helper applies
                 self.assertRegex(app.nix, r"^[A-Za-z0-9_][A-Za-z0-9_.+-]*$")
 
     def test_no_duplicates(self):

@@ -3,7 +3,7 @@ import shutil
 from dataclasses import dataclass, field
 
 LOCK_CONFIG = "/etc/xdg/hypr/hyprlock.conf"
-SETTINGS_APP = "com.softhoarders.cache.Settings.desktop"
+SETTINGS_APP = "org.heapos.Settings.desktop"
 
 
 @dataclass
@@ -23,7 +23,7 @@ class Action:
 
 def _page(key, title, subtitle, icon, page, keywords):
     """One page of the Settings app."""
-    return Action(key, title, subtitle, icon, ["cache-settings", "--page", page], "setting", keywords)
+    return Action(key, title, subtitle, icon, ["heap-settings", "--page", page], "setting", keywords)
 
 
 ACTIONS = [
@@ -50,24 +50,24 @@ ACTIONS = [
           ["updates", "upgrade", "check for updates", "software update", "automatic updates"]),
     _page("about", "About this computer", "Versions and hardware", "help-about-symbolic", "about",
           ["about", "system information", "version"]),
-    Action("settings", "Settings", "Change how CACHE works", "preferences-system-symbolic",
-           ["cache-settings"], "setting", ["preferences", "options", "control panel"],
+    Action("settings", "Settings", "Change how HeapOS works", "preferences-system-symbolic",
+           ["heap-settings"], "setting", ["preferences", "options", "control panel"],
            app_id=SETTINGS_APP),
     Action("dark", "Switch to dark mode", "Appearance", "weather-clear-night-symbolic",
-           ["cache-theme", "set", "mode", "dark"], keywords=["dark mode", "theme", "night"]),
+           ["heap-theme", "set", "mode", "dark"], keywords=["dark mode", "theme", "night"]),
     Action("light", "Switch to light mode", "Appearance", "weather-clear-symbolic",
-           ["cache-theme", "set", "mode", "light"], keywords=["light mode", "theme", "day"]),
+           ["heap-theme", "set", "mode", "light"], keywords=["light mode", "theme", "day"]),
     Action("store", "Software store", "Install and remove apps", "system-software-install-symbolic",
-           ["cache-store"], keywords=["store", "install apps", "software", "packages"],
-           app_id="com.softhoarders.cache.store.desktop"),
+           ["heap-store"], keywords=["store", "install apps", "software", "packages"],
+           app_id="org.heapos.Store.desktop"),
     Action("screenshot", "Screenshot", "Capture the whole screen", "camera-photo-symbolic",
-           ["cache-screenshot"], keywords=["screenshot", "capture screen", "print screen"],
+           ["heap-screenshot"], keywords=["screenshot", "capture screen", "print screen"],
            delay_ms=350),
     Action("screenshot-area", "Screenshot of an area", "Drag to choose what to capture",
-           "camera-photo-symbolic", ["cache-screenshot", "area"],
+           "camera-photo-symbolic", ["heap-screenshot", "area"],
            keywords=["screenshot", "capture area", "snip"], delay_ms=350),
     Action("clipboard", "Clipboard history", "Copy something you copied earlier",
-           "edit-paste-symbolic", ["cache-clipboard"], keywords=["clipboard", "paste", "copied"],
+           "edit-paste-symbolic", ["heap-clipboard"], keywords=["clipboard", "paste", "copied"],
            delay_ms=150),
     Action("lock", "Lock screen", "Keeps everything running", "system-lock-screen-symbolic",
            ["hyprlock", "-c", LOCK_CONFIG], keywords=["lock"]),

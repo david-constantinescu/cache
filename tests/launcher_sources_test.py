@@ -9,7 +9,7 @@ import unittest
 APP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "apps", "launcher")
 sys.path.insert(0, APP)
 
-from cachelauncher import desktop_entries, files, recent, style  # noqa: E402
+from heaplauncher import desktop_entries, files, recent, style  # noqa: E402
 
 
 def write(path, text=""):
@@ -118,7 +118,7 @@ class FileList(unittest.TestCase):
         self.assertEqual(files.fresh(self.root, tree), [("Downloads/just arrived.zip", False)])
 
     def test_background_indexer(self):
-        output = os.path.join(self.root, ".cache", "cache-launcher", "files.json")
+        output = os.path.join(self.root, ".cache", "heap-launcher", "files.json")
         subprocess.run([sys.executable, "-B", os.path.join(APP, "main.py"), "--index",
                         self.root, output], check=True)
         tree = files.load_tree(output, self.root)
@@ -150,7 +150,7 @@ class Theme(unittest.TestCase):
             system = os.path.join(home, "system.json")
             write(system, json.dumps({"accent": "#112233", "mode": "light"}))
             self.assertEqual(style.load_theme(home, system), {"accent": "#112233", "mode": "light"})
-            mine = os.path.join(home, ".config/cache/theme.json")
+            mine = os.path.join(home, ".config/heap/theme.json")
             write(mine, json.dumps({"accent": "#AABBCC", "mode": "dark", "wallpaper": None}))
             self.assertEqual(style.load_theme(home, system), {"accent": "#AABBCC", "mode": "dark"})
             write(mine, json.dumps({"accent": "red; } *{", "mode": 3}))

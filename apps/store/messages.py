@@ -30,7 +30,7 @@ class Progress:
             self._phase("Preparing")
         elif text.startswith("activating the configuration"):
             self._phase("Applying changes")
-        elif text.startswith("Waiting for another CACHE change"):
+        elif text.startswith("Waiting for another HeapOS change"):
             self._phase("Waiting for another change to finish")
         else:
             ref = _REF.match(text)
@@ -63,11 +63,11 @@ _RULES = [
     (("no such remote", 'remote "flathub" not found'),
      "Flathub isn't set up yet. Connect to the internet, restart the computer and try again."),
     (("no package called",),
-     "Nix has no package by this name on this version of CACHE."),
+     "Nix has no package by this name on this version of HeapOS."),
     (("nothing matches", "no remote refs found", "can't find ref"),
      "Flathub doesn't have this app any more."),
     (("not allowed", "permission denied", "not authorized"),
-     "CACHE didn't get permission to make this change."),
+     "HeapOS didn't get permission to make this change."),
 ]
 
 
@@ -79,11 +79,11 @@ def is_permission_error(lines):
 def explain(code, lines, elevated=False):
     """Why a command failed, in words a person can act on."""
     if code is None:
-        return "A program CACHE Store needs could not be started."
+        return "A program HeapOS Store needs could not be started."
     if elevated and code == 126:
         return "You closed the password prompt, so nothing was changed."
     if elevated and code == 127:
-        return "CACHE couldn't get your permission to make this change."
+        return "HeapOS couldn't get your permission to make this change."
     recent = [line.strip() for line in lines[-120:] if line.strip()]
     text = "\n".join(recent).lower()
     for needles, message in _RULES:

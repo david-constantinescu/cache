@@ -179,13 +179,13 @@ def reload_surfaces(theme, changed, desktop):
 # ---------------------------------------------------------------- wallpaper
 
 def default_wallpaper(theme, cache_home, shipped_dir=None, draw=wallpaper.write):
-    """Path of the CACHE wallpaper for this accent and mode, drawing it if necessary."""
+    """Path of the HeapOS wallpaper for this accent and mode, drawing it if necessary."""
     name = wallpaper.file_name(theme["accent"], theme["mode"])
     if shipped_dir:
         shipped = os.path.join(shipped_dir, name)
         if os.path.isfile(shipped):
             return shipped
-    folder = os.path.join(cache_home, "cache", "wallpapers")
+    folder = os.path.join(cache_home, "heap", "wallpapers")
     path = os.path.join(folder, name)
     if not os.path.isfile(path):
         draw(path, theme["accent"], theme["mode"])
@@ -210,7 +210,7 @@ def resolve_wallpaper(theme, cache_home, shipped_dir=None, draw=wallpaper.write)
     if choice:
         if os.path.isfile(choice):
             return ["-i", choice, "-m", "fill"], warnings
-        warnings.append("The picture %s is gone, showing the CACHE wallpaper instead" % choice)
+        warnings.append("The picture %s is gone, showing the HeapOS wallpaper instead" % choice)
     try:
         return ["-i", default_wallpaper(theme, cache_home, shipped_dir, draw), "-m", "fill"], warnings
     except OSError as error:
@@ -239,7 +239,7 @@ def keep_picture(path, config_home):
         data = handle.read()
     if not (data.startswith(b"\x89PNG\r\n\x1a\n") or data.startswith(b"\xff\xd8\xff")):
         raise themelib.ThemeError("%s is not a PNG or JPEG picture" % os.path.basename(path))
-    folder = os.path.join(config_home, "cache")
+    folder = os.path.join(config_home, "heap")
     suffix = ".png" if data.startswith(b"\x89PNG") else ".jpg"
     kept = os.path.join(folder, "wallpaper-%s%s" % (hashlib.sha1(data).hexdigest()[:12], suffix))
     os.makedirs(folder, exist_ok=True)

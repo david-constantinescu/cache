@@ -177,7 +177,7 @@ class DetailPage(Page):
 
         group = Adw.PreferencesGroup(title="Details")
         if source:
-            names = {"included": "Included with CACHE", "nix": "Nix (nixpkgs)",
+            names = {"included": "Included with HeapOS", "nix": "Nix (nixpkgs)",
                      "flathub": "Flathub"}
             group.add(widgets.row("Source", names[source.kind]))
             if source.kind == "flathub":
@@ -251,7 +251,7 @@ class DetailPage(Page):
             note = ("Installing with Nix asks for your password, rebuilds the system "
                     "and can take a few minutes.")
         elif source.kind == "included":
-            note = "This app is part of CACHE, so it can't be removed here."
+            note = "This app is part of HeapOS, so it can't be removed here."
         if note:
             box.append(widgets.label(note, "caption", "dim-label", wrap=True))
         return source
@@ -285,7 +285,7 @@ class InstalledPage(Page):
             group.add(self._added_row(app, source))
         box.append(group)
 
-        included = Adw.PreferencesGroup(title="Included with CACHE",
+        included = Adw.PreferencesGroup(title="Included with HeapOS",
                                         description="These come with the system.")
         for entry in win.state.included_entries():
             item = widgets.row(entry.name, entry.comment)
@@ -335,7 +335,7 @@ class UpdatesPage(Page):
 
         everything = Adw.PreferencesGroup()
         date = system.versions_date(win.paths)
-        subtitle = "CACHE, apps installed with Nix and Flathub apps."
+        subtitle = "HeapOS, apps installed with Nix and Flathub apps."
         if date:
             subtitle += " Your system software is dated %d %s." % (date.day,
                                                                    date.strftime("%B %Y"))
@@ -359,7 +359,7 @@ class UpdatesPage(Page):
             everything.add(result)
         everything.add(widgets.row(
             "Automatic upgrades",
-            "On. CACHE also upgrades itself in the background."
+            "On. HeapOS also upgrades itself in the background."
             if system.auto_update(win.paths) else
             "Off. Nothing is upgraded unless you ask."))
         box.append(everything)

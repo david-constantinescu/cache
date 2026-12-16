@@ -1,4 +1,4 @@
-"""CACHE installer: a full-screen wizard around scripts/install.sh."""
+"""HeapOS installer: a full-screen wizard around scripts/install.sh."""
 import sys
 
 import gi
@@ -44,11 +44,11 @@ class Wizard:
             Gdk.Display.get_default(), self.css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self.apply_accent()
 
-        self.window = Adw.ApplicationWindow(application=app, title="Install CACHE")
+        self.window = Adw.ApplicationWindow(application=app, title="Install HeapOS")
         self.window.set_default_size(1100, 720)
         self.window.connect("close-request", self.close_request)
 
-        self.heading = Adw.WindowTitle(title="Install CACHE", subtitle="")
+        self.heading = Adw.WindowTitle(title="Install HeapOS", subtitle="")
         header = Adw.HeaderBar(show_start_title_buttons=False, show_end_title_buttons=False)
         header.set_title_widget(self.heading)
 
@@ -74,7 +74,7 @@ class Wizard:
         self.sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         self.sidebar.add_css_class("sidebar")
         self.sidebar.set_size_request(236, -1)
-        brand = Gtk.Label(label="CACHE", xalign=0, margin_start=10, margin_bottom=18)
+        brand = Gtk.Label(label="HeapOS", xalign=0, margin_start=10, margin_bottom=18)
         brand.add_css_class("brand")
         self.sidebar.append(brand)
         self.step_rows = []
@@ -188,7 +188,7 @@ class Wizard:
 class InstallerApp(Adw.Application):
     def __init__(self, kiosk):
         # NON_UNIQUE: the live system has no reason to look for another copy on the session bus
-        super().__init__(application_id="com.softhoarders.CacheInstaller", flags=Gio.ApplicationFlags.NON_UNIQUE)
+        super().__init__(application_id="org.heapos.Installer", flags=Gio.ApplicationFlags.NON_UNIQUE)
         self.kiosk = kiosk
         self.wizard = None
 

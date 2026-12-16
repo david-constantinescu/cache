@@ -84,7 +84,7 @@ class Installed:
         return sorted(items, key=lambda item: item[0].name.lower())
 
     def included_entries(self):
-        """Desktop entries that came with CACHE rather than from the user."""
+        """Desktop entries that came with HeapOS rather than from the user."""
         theirs = set()
         for attr, folder in self.added_paths.items():
             if attr in self.added:

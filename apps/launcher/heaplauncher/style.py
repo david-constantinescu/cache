@@ -1,15 +1,15 @@
-"""The panel's colours, taken from the CACHE theme."""
+"""The panel's colours, taken from the HeapOS theme."""
 import json
 import os
 import re
 
 DEFAULT_ACCENT = "#7DDB3B"  # only used when no theme file says otherwise
-SYSTEM_THEME = "/etc/xdg/cache/theme.json"
+SYSTEM_THEME = "/etc/xdg/heap/theme.json"
 
 
 def load_theme(home, system=SYSTEM_THEME):
     theme = {"accent": DEFAULT_ACCENT, "mode": "dark"}
-    for path in (system, os.path.join(home, ".config/cache/theme.json")):
+    for path in (system, os.path.join(home, ".config/heap/theme.json")):
         try:
             with open(path, encoding="utf-8") as f:
                 data = json.load(f)
@@ -41,7 +41,7 @@ def css(theme):
     }[theme["mode"]]
     colors.update(accent=accent, on=text_on(accent))
     return """
-window.cache-launcher { background: %(shade)s; }
+window.heap-launcher { background: %(shade)s; }
 .cl-panel {
   background: %(bg)s; color: %(fg)s; border: 1px solid %(line)s; border-radius: 16px;
   padding: 8px; box-shadow: 0 16px 40px rgba(0,0,0,0.45);

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""cache-welcome: the short first-boot guide."""
+"""heap-welcome: the short first-boot guide."""
 import sys
 
 import logic
@@ -84,9 +84,9 @@ class Queue:
 
 
 def run_helper(args, progress):
-    """pkexec cache-helper ARGS. Output goes to a file, not a pipe, so that the change
+    """pkexec heap-helper ARGS. Output goes to a file, not a pipe, so that the change
     carries on safely even if this window is gone."""
-    folder = Path.home() / ".cache" / "cache"
+    folder = Path.home() / ".cache" / "heap"
     folder.mkdir(parents=True, exist_ok=True)
     handle, path = tempfile.mkstemp(prefix="welcome-", suffix=".log", dir=folder)
     last = ""
@@ -135,11 +135,11 @@ def row(title, subtitle=""):
 
 class Guide(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title="Welcome to CACHE")
+        super().__init__(application=app, title="Welcome to HeapOS")
         self.set_default_size(820, 700)
         self.accent, self.mode = logic.read_theme()
-        self.changes = Queue()      # cache-helper: installs and settings
-        self.looks = Queue()        # cache-theme
+        self.changes = Queue()      # heap-helper: installs and settings
+        self.looks = Queue()        # heap-theme
         self.failures = []
         self.index = 0
 
@@ -211,7 +211,7 @@ class Guide(Adw.ApplicationWindow):
         self.heading.set_subtitle("Step %d of %d" % (number + 1, len(self.pages)))
         self.back.set_sensitive(number > 0)
         last = number == len(self.pages) - 1
-        self.forward.set_label("Start using CACHE" if last else "Next")
+        self.forward.set_label("Start using HeapOS" if last else "Next")
         for position, dot in enumerate(self.dots):
             if position == number:
                 dot.add_css_class("current")
@@ -292,7 +292,7 @@ class Guide(Adw.ApplicationWindow):
             item = row(title, text)
             item.add_prefix(Gtk.Image.new_from_icon_name(icon))
             points.add(item)
-        return self.page("Welcome to CACHE",
+        return self.page("Welcome to HeapOS",
                          "A few short steps. It takes about two minutes, and you can skip any of them.",
                          points)
 
@@ -558,9 +558,9 @@ button.swatch:checked { box-shadow: 0 0 0 3px alpha(currentColor, 0.45); }
                 self.failures.append("Your colours")
                 text = result[2].strip().splitlines()
                 self.alert("Could not change the look",
-                           text[-1].removeprefix("warning: ") if text else "cache-theme failed.")
+                           text[-1].removeprefix("warning: ") if text else "heap-theme failed.")
 
-        self.looks.add(lambda: command(["cache-theme", "set", key, value], 60), done)
+        self.looks.add(lambda: command(["heap-theme", "set", key, value], 60), done)
 
     # ---- 4. shortcuts ----
 
@@ -576,7 +576,7 @@ button.swatch:checked { box-shadow: 0 0 0 3px alpha(currentColor, 0.45); }
                 item.add_suffix(caps)
                 group.add(item)
             groups.append(group)
-        tips = centered("With the mouse: click CACHE in the top left to search. Settings and Power "
+        tips = centered("With the mouse: click HeapOS in the top left to search. Settings and Power "
                         "are in the top right, and your apps are in the dock at the bottom.")
         return self.page("Get around",
                          "Super is the Windows key, or ⌘ on a Mac keyboard.", *groups, tips)
@@ -598,7 +598,7 @@ button.swatch:checked { box-shadow: 0 0 0 3px alpha(currentColor, 0.45); }
         self.app_progress = centered("", "dim-label", "caption")
         self.app_progress.set_visible(False)
         store = button("Open the software store",
-                       lambda: self.spawn(["cache-store"], "the software store"),
+                       lambda: self.spawn(["heap-store"], "the software store"),
                        "pill", halign=Gtk.Align.CENTER)
         return self.page("Add apps",
                          "Firefox, Chromium, LibreOffice, Discord and VS Code are already here. "
@@ -672,7 +672,7 @@ button.swatch:checked { box-shadow: 0 0 0 3px alpha(currentColor, 0.45); }
         undo = centered("If an update ever causes trouble, restart and pick the previous version "
                         "in the boot menu that appears first.")
         return self.page("Automatic updates",
-                         "CACHE can keep itself patched with security and bug fixes. "
+                         "HeapOS can keep itself patched with security and bug fixes. "
                          "Changing this asks for your password and takes a few minutes.",
                          group, self.auto_progress, undo)
 
@@ -726,7 +726,7 @@ button.swatch:checked { box-shadow: 0 0 0 3px alpha(currentColor, 0.45); }
 
 class App(Adw.Application):
     def __init__(self):
-        super().__init__(application_id="com.softhoarders.CacheWelcome")
+        super().__init__(application_id="org.heapos.Welcome")
         self.window = None
 
     def do_activate(self):

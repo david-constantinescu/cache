@@ -1,9 +1,9 @@
 {
   "layer": "top", "position": "top", "height": 30,
-  "modules-left": ["custom/cache", "hyprland/workspaces", "hyprland/window"],
+  "modules-left": ["custom/heap", "hyprland/workspaces", "hyprland/window"],
   "modules-center": ["clock"],
   "modules-right": ["tray", "bluetooth", "network", "pulseaudio", "backlight", "battery", "custom/settings", "custom/power"],
-  "custom/cache": { "format": "CACHE", "on-click": "cache-launcher", "tooltip-format": "Search (Super+Space)" },
+  "custom/heap": { "format": "HeapOS", "on-click": "heap-launcher", "tooltip-format": "Search (Super+Space)" },
   "hyprland/window": { "max-length": 50 },
   "clock": { "format": "{:%a %d %b  %H:%M}", "tooltip-format": "<tt>{calendar}</tt>" },
   "bluetooth": { "format": "BT", "format-connected": "BT {num_connections}", "format-disabled": "BT off", "on-click": "blueman-manager" },
@@ -11,6 +11,6 @@
   "pulseaudio": { "format": "Vol {volume}%", "format-muted": "Muted", "on-click": "pavucontrol" },
   "backlight": { "format": "Sun {percent}%" },
   "battery": { "format": "Bat {capacity}%" },
-  "custom/settings": { "format": "Settings", "on-click": "cache-settings", "tooltip": false },
-  "custom/power": { "format": "Power", "on-click": "cache-power", "tooltip": false }
+  "custom/settings": { "format": "Settings", "on-click": "heap-settings", "tooltip": false },
+  "custom/power": { "format": "Power", "on-click": "heap-power", "tooltip": false }
 }

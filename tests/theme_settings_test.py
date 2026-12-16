@@ -123,13 +123,13 @@ class Updates(unittest.TestCase):
     def test_failures_are_plain_words(self):
         self.assertIn("closed", settingslib.helper_failure(126, "")[1])
         self.assertIn("password", settingslib.helper_failure(127, "Error: Not authorized")[1])
-        self.assertIn("missing", settingslib.helper_failure(127, "cache-helper: No such file or directory")[1])
+        self.assertIn("missing", settingslib.helper_failure(127, "heap-helper: No such file or directory")[1])
         self.assertIn("boom", settingslib.helper_failure(1, "building\n\x1b[31merror: boom\x1b[0m\nmore\n")[1])
 
 
 class Small(unittest.TestCase):
     def test_about(self):
-        self.assertEqual(settingslib.parse_os_release('PRETTY_NAME="CACHE 26.11"\n')["PRETTY_NAME"], "CACHE 26.11")
+        self.assertEqual(settingslib.parse_os_release('PRETTY_NAME="HeapOS 26.11"\n')["PRETTY_NAME"], "HeapOS 26.11")
         self.assertEqual(settingslib.processor_name("model name\t: Intel  i5\n"), "Intel i5")
         self.assertEqual(settingslib.memory_bytes("MemTotal:  2048 kB\n"), 2097152)
         self.assertEqual(settingslib.size_words(8 * 1024 ** 3), "8.0 GB")

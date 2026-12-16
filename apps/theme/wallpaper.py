@@ -1,4 +1,4 @@
-"""Draws the default CACHE wallpaper: soft layered hills tinted with the accent colour.
+"""Draws the default HeapOS wallpaper: soft layered hills tinted with the accent colour.
 
 Standard library only, no display needed. Used at build time (modules/theme.nix) and at run
 time when the accent changes, so it must stay a single self-contained file.
@@ -124,7 +124,7 @@ def write(path, accent, mode="dark", width=WIDTH, height=HEIGHT):
 
 
 def main(argv):
-    parser = argparse.ArgumentParser(description="Draw the default CACHE wallpaper")
+    parser = argparse.ArgumentParser(description="Draw the default HeapOS wallpaper")
     parser.add_argument("--out", required=True, help="folder to write into")
     parser.add_argument("--accent", default=DEFAULT_ACCENT)
     parser.add_argument("--mode", choices=("dark", "light"), action="append")

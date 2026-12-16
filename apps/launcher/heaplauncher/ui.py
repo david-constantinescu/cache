@@ -11,7 +11,7 @@ import traceback
 # linking.md). Loading it here, and not with LD_PRELOAD, leaves nothing in the
 # environment for the programs started from the panel to inherit.
 try:
-    ctypes.CDLL(os.environ.get("CACHE_LAYER_SHELL_LIB") or "libgtk4-layer-shell.so",
+    ctypes.CDLL(os.environ.get("HEAP_LAYER_SHELL_LIB") or "libgtk4-layer-shell.so",
                 mode=ctypes.RTLD_GLOBAL)
 except OSError:
     pass  # an ordinary window is used instead
@@ -31,7 +31,7 @@ except (ValueError, ImportError):
 
 from . import actions, desktop_entries, files, launch, providers, recent, style, usage  # noqa: E402
 
-APP_ID = "com.softhoarders.CacheLauncher"
+APP_ID = "org.heapos.Launcher"
 INDEX_MAX_AGE = 600  # seconds
 MAIN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "main.py")
 KINDS = {"app": "App", "setting": "Setting", "action": "Action", "file": "File",
@@ -50,8 +50,8 @@ class Launcher(Adw.Application):
         self.home = home_folder()
         cache = os.environ.get("XDG_CACHE_HOME") or os.path.join(self.home, ".cache")
         state = os.environ.get("XDG_STATE_HOME") or os.path.join(self.home, ".local/state")
-        self.index_path = os.path.join(cache, "cache-launcher", "files.json")
-        self.usage = usage.Usage(os.path.join(state, "cache-launcher", "usage.json"))
+        self.index_path = os.path.join(cache, "heap-launcher", "files.json")
+        self.usage = usage.Usage(os.path.join(state, "heap-launcher", "usage.json"))
         self.engine = providers.Engine(self.home, self.usage)
         self.results = []
         self.confirming = None
@@ -63,7 +63,7 @@ class Launcher(Adw.Application):
         self.tree = {}
         self.theme = None
         self.window = None
-        # "cache-launcher" calls these over D-Bus
+        # "heap-launcher" calls these over D-Bus
         for name, callback in (("toggle", self.toggle), ("show", self.show_panel),
                                ("hide", self.hide_panel)):
             action = Gio.SimpleAction.new(name, None)
@@ -91,12 +91,12 @@ class Launcher(Adw.Application):
 
     def build_window(self):
         window = Gtk.ApplicationWindow(application=self, title="Search")
-        window.add_css_class("cache-launcher")
+        window.add_css_class("heap-launcher")
         window.set_decorated(False)
         if LayerShell is not None and LayerShell.is_supported():
             # covers the whole screen, so a click beside the panel can close it
             LayerShell.init_for_window(window)
-            LayerShell.set_namespace(window, "cache-launcher")
+            LayerShell.set_namespace(window, "heap-launcher")
             LayerShell.set_layer(window, LayerShell.Layer.OVERLAY)
             for edge in (LayerShell.Edge.TOP, LayerShell.Edge.BOTTOM,
                          LayerShell.Edge.LEFT, LayerShell.Edge.RIGHT):
@@ -104,7 +104,7 @@ class Launcher(Adw.Application):
             LayerShell.set_exclusive_zone(window, -1)
             LayerShell.set_keyboard_mode(window, LayerShell.KeyboardMode.EXCLUSIVE)
         else:
-            print("cache-launcher: layer shell is not available, using a normal window",
+            print("heap-launcher: layer shell is not available, using a normal window",
                   file=sys.stderr)
             window.set_default_size(720, 640)
         window.connect("close-request", self.on_close_request)
@@ -409,7 +409,7 @@ class Launcher(Adw.Application):
         try:
             _ok, _out, errors = process.communicate_utf8_finish(result)
         except GLib.Error as error:
-            print(f"cache-launcher: {error.message}", file=sys.stderr)
+            print(f"heap-launcher: {error.message}", file=sys.stderr)
             return
         if process.get_successful():
             return
@@ -417,14 +417,14 @@ class Launcher(Adw.Application):
         self.notify_problem(title, lines[-1][:300] if lines else "The program reported a problem.")
 
     def notify_problem(self, title, message):
-        print(f"cache-launcher: {title}: {message}", file=sys.stderr)
+        print(f"heap-launcher: {title}: {message}", file=sys.stderr)
         try:
             process = Gio.Subprocess.new(
-                ["notify-send", "--app-name=CACHE search", "--",
+                ["notify-send", "--app-name=HeapOS search", "--",
                  f"{title}: that did not work", message], Gio.SubprocessFlags.NONE)
             process.wait_async(None, None)
         except GLib.Error as error:
-            print(f"cache-launcher: {error.message}", file=sys.stderr)
+            print(f"heap-launcher: {error.message}", file=sys.stderr)
 
     # reading apps, documents and files --------------------------------------
 
@@ -500,7 +500,7 @@ class Launcher(Adw.Application):
         try:
             process = Gio.Subprocess.new(argv, Gio.SubprocessFlags.NONE)
         except GLib.Error as error:
-            print(f"cache-launcher: cannot read the files: {error.message}", file=sys.stderr)
+            print(f"heap-launcher: cannot read the files: {error.message}", file=sys.stderr)
             return False
         self.indexing = True
         process.wait_async(None, self.on_indexed)
@@ -510,7 +510,7 @@ class Launcher(Adw.Application):
         process.wait_finish(result)
         self.indexing = False
         if not process.get_successful():
-            print("cache-launcher: reading the file list failed", file=sys.stderr)
+            print("heap-launcher: reading the file list failed", file=sys.stderr)
             if self.window.get_visible():
                 self.show_problem("Your files could not be read, so they may be missing here.")
             return
@@ -519,12 +519,12 @@ class Launcher(Adw.Application):
 
 def run(show):
     os.chdir(home_folder())  # programs started from the panel begin here
-    GLib.set_prgname("cache-launcher")
+    GLib.set_prgname("heap-launcher")
     app = Launcher(show)
     try:
         app.register(None)
     except GLib.Error as error:
-        print(f"cache-launcher: {error.message}", file=sys.stderr)
+        print(f"heap-launcher: {error.message}", file=sys.stderr)
         return 1
     if app.get_is_remote():  # already running
         if show:

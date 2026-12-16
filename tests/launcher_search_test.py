@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "apps", "launcher"))
 
-from cachelauncher import calculator, ranking, usage, web  # noqa: E402
+from heaplauncher import calculator, ranking, usage, web  # noqa: E402
 
 
 class Ranking(unittest.TestCase):
@@ -119,10 +119,10 @@ class Web(unittest.TestCase):
     def test_addresses(self):
         self.assertEqual(web.detect_url("https://x.org/a?b=1"), ("https://x.org/a?b=1", True))
         self.assertEqual(web.detect_url("www.example.com"), ("https://www.example.com", True))
-        self.assertEqual(web.detect_url("syn.management"), ("https://syn.management", False))
-        self.assertEqual(web.detect_url("soft-hoarders.com/x"), ("https://soft-hoarders.com/x", False))
+        self.assertEqual(web.detect_url("example.org"), ("https://example.org", False))
+        self.assertEqual(web.detect_url("example.org/x"), ("https://example.org/x", False))
         self.assertEqual(web.detect_url("localhost:3000"), ("http://localhost:3000", True))
-        self.assertEqual(web.detect_url("192.168.100.10"), ("http://192.168.100.10", True))
+        self.assertEqual(web.detect_url("192.168.1.10"), ("http://192.168.1.10", True))
 
     def test_not_addresses(self):
         for text in ("main.py", "notes.md", "report.pdf", "photo.zip", "3.14", "hello",

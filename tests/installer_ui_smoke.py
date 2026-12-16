@@ -116,8 +116,8 @@ import model  # noqa: E402
 import pages  # noqa: E402
 import system  # noqa: E402
 
-DISK = {"path": "/dev/cachetest0", "name": "cachetest0", "size": 500_000_000_000, "model": "Test", "reason": None}
-USED = {"path": "/dev/cachetest1", "name": "cachetest1", "size": 64_000_000_000, "model": "Stick",
+DISK = {"path": "/dev/heaptest0", "name": "heaptest0", "size": 500_000_000_000, "model": "Test", "reason": None}
+USED = {"path": "/dev/heaptest1", "name": "heaptest1", "size": 64_000_000_000, "model": "Stick",
         "reason": "This is the drive the installer is running from."}
 system.list_disks = lambda config: ([dict(DISK), dict(USED)], "")
 system.is_online = lambda: True
@@ -227,12 +227,12 @@ check(not screen["progress"].running, "still marked as running")
 screen["progress"].back()
 check(wizard.current == "review", "cannot go back after a failure")
 
-FakeInstall.lines, FakeInstall.status = ["STEP 7/7 Finishing up", "DONE CACHE is installed."], 0
+FakeInstall.lines, FakeInstall.status = ["STEP 7/7 Finishing up", "DONE HeapOS is installed."], 0
 screen["review"].confirm.set_active(True)
 wizard.start_install()
 drains.pop()()
 check(wizard.current == "done", "did not reach the last screen")
-for wanted in ("--disk", "/dev/cachetest0", "--accent", "#112233", "--encrypt", "--yes"):
+for wanted in ("--disk", "/dev/heaptest0", "--accent", "#112233", "--encrypt", "--yes"):
     check(wanted in FakeInstall.args, f"{wanted} missing from the engine call")
 
 # server: no colour page, no desktop-only switches

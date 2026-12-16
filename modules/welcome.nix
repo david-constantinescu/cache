@@ -5,16 +5,16 @@ let
 in {
   environment.systemPackages = [
     ((pyApp {
-      name = "cache-welcome";
+      name = "heap-welcome";
       src = ../apps/welcome;
       desktopName = "Welcome guide";
-      comment = "Set up CACHE and learn your way around";
+      comment = "Set up HeapOS and learn your way around";
       categories = [ "System" ];
-      appId = "com.softhoarders.CacheWelcome";
-      icon = "cache-welcome";
+      appId = "org.heapos.Welcome";
+      icon = "heap-welcome";
     }).overrideAttrs (old: {
       installPhase = old.installPhase + ''
-        install -Dm644 ${../apps/welcome/icon.svg} $out/share/icons/hicolor/scalable/apps/cache-welcome.svg
+        install -Dm644 ${../apps/welcome/icon.svg} $out/share/icons/hicolor/scalable/apps/heap-welcome.svg
       '';
     }))
   ];

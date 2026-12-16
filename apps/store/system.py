@@ -7,13 +7,13 @@ import os
 class Paths:
     def __init__(self, **overrides):
         home = os.path.expanduser("~")
-        self.packages = "/etc/cache/packages.json"
-        self.flake_lock = "/etc/cache/flake.lock"
-        self.machine = "/etc/cache/local/machine.json"
-        self.manifest = "/etc/xdg/cache/store.json"
+        self.packages = "/etc/heap/packages.json"
+        self.flake_lock = "/etc/heap/flake.lock"
+        self.machine = "/etc/heap/local/machine.json"
+        self.manifest = "/etc/xdg/heap/store.json"
         self.apps_dir = "/run/current-system/sw/share/applications"
-        self.theme_user = os.path.join(home, ".config/cache/theme.json")
-        self.theme_default = "/etc/xdg/cache/theme.json"
+        self.theme_user = os.path.join(home, ".config/heap/theme.json")
+        self.theme_default = "/etc/xdg/heap/theme.json"
         self.appstream = "/var/lib/flatpak/appstream/flathub/x86_64/active"
         for key, value in overrides.items():
             if not hasattr(self, key):
@@ -31,7 +31,7 @@ def read_json(path, default):
     except (OSError, ValueError) as error:
         return default, "Couldn't read %s: %s" % (path, error)
     if not isinstance(value, type(default)):
-        return default, "%s doesn't contain what CACHE expects." % path
+        return default, "%s doesn't contain what HeapOS expects." % path
     return value, None
 
 

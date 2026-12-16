@@ -47,18 +47,18 @@ class UpdateAndRollback(unittest.TestCase):
         os.makedirs(self.installed)
         git(self.installed, "init", "-q", "-b", "main")
         for name, text in {"modules/a.nix": "old\n", "modules/gone.nix": "gone\n", "flake.nix": "old\n",
-                           "packages.json": '["mine"]\n', "local/config-name": "cache-desktop\n",
+                           "packages.json": '["mine"]\n', "local/config-name": "heap-desktop\n",
                            "local/machine.json": "{}\n"}.items():
             write(self.installed, name, text)
         git(self.installed, "add", "-A")
         git(self.installed, "commit", "-qm", "installed")
 
         with open(os.path.join(ROOT, "scripts", "helper.sh"), encoding="utf-8") as handle:
-            script = handle.read().replace("dir=/etc/cache\n", f"dir={self.installed}\n")
-        script = script.replace("/run/lock/cache.lock", os.path.join(self.tmp, "lock"))
+            script = handle.read().replace("dir=/etc/heap\n", f"dir={self.installed}\n")
+        script = script.replace("/run/lock/heap.lock", os.path.join(self.tmp, "lock"))
         write(self.tmp, "helper.sh", script)
         self.env = dict(os.environ, PATH=bin_dir + os.pathsep + os.environ["PATH"],
-                        CACHE_REPO=self.upstream, CACHE_KEYS=keys)
+                        HEAP_REPO=self.upstream, HEAP_KEYS=keys)
 
     def helper(self, *args):
         done = subprocess.run(["bash", "-euo", "pipefail", os.path.join(self.tmp, "helper.sh"), *args],
@@ -87,8 +87,13 @@ class UpdateAndRollback(unittest.TestCase):
         self.assertFalse(self.exists("modules/added.nix"))
 
     def test_without_a_key_only_packages_update(self):
-        self.env["CACHE_KEYS"] = os.path.join(self.tmp, "nothing")
-        self.assertIn("cache connect", self.helper("update"))
+        self.env["HEAP_KEYS"] = os.path.join(self.tmp, "nothing")
+        self.assertIn("heap connect", self.helper("update"))
+        self.assertEqual(self.read("modules/a.nix"), "old\n")
+
+    def test_without_an_address_only_packages_update(self):
+        del self.env["HEAP_REPO"]
+        self.assertIn("heap connect", self.helper("update"))
         self.assertEqual(self.read("modules/a.nix"), "old\n")
 
 

@@ -1,7 +1,7 @@
-"""CACHE's automatic updates. cache-update.service runs this as root.
+"""HeapOS's automatic updates. heap-update.service runs this as root.
 
 A timer starts it every hour. It installs updates at most once a day, waits for a
-better moment when the computer is offline or on battery, runs `cache-helper update`
+better moment when the computer is offline or on battery, runs `heap-helper update`
 and records what happened. No gi imports: it also runs on servers.
 """
 import json
@@ -20,7 +20,7 @@ OVERDUE = 7 * 24 * HOUR       # this old, updating on battery is better than not
 MIN_BATTERY = 40
 MIN_UPTIME = 10 * 60          # leave a freshly started computer alone for a moment
 PROBE_URL = "https://cache.nixos.org/nix-cache-info"
-STATUS_PATH = "/var/lib/cache-update/status.json"
+STATUS_PATH = "/var/lib/heap-update/status.json"
 CA_FILE = "/etc/ssl/certs/ca-certificates.crt"   # where NixOS keeps the certificates
 
 
@@ -128,14 +128,14 @@ def message(result, restart):
                 "pick the previous version in the boot menu.")
     if result == "failed":
         return ("Updates could not be installed",
-                "Nothing was changed. CACHE will try again later.")
+                "Nothing was changed. HeapOS will try again later.")
     return None
 
 
 def notify(title, body, urgent=False, run=subprocess.run):
     """Tell the desktop user. Does nothing on servers and never fails."""
-    user = os.environ.get("CACHE_NOTIFY_USER")
-    program = os.environ.get("CACHE_NOTIFY_SEND")
+    user = os.environ.get("HEAP_NOTIFY_USER")
+    program = os.environ.get("HEAP_NOTIFY_SEND")
     if not user or not program:
         return
     try:
@@ -144,7 +144,7 @@ def notify(title, body, urgent=False, run=subprocess.run):
         if not os.path.exists(bus):
             return
         run(["runuser", "-u", user, "--", "env", "DBUS_SESSION_BUS_ADDRESS=unix:path=" + bus,
-             program, "-a", "CACHE", "-u", "critical" if urgent else "normal", title, body],
+             program, "-a", "HeapOS", "-u", "critical" if urgent else "normal", title, body],
             timeout=15, check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except Exception as error:  # a notification must never turn a good update into a failed one
         print("Could not show a notification:", error, flush=True)
@@ -174,7 +174,7 @@ def uptime_seconds():
 
 
 def main():
-    if os.path.exists(os.environ.get("CACHE_HOLD", "/etc/cache/local/hold-updates")):
+    if os.path.exists(os.environ.get("HEAP_HOLD", "/etc/heap/local/hold-updates")):
         print("Not updating now: paused after a rollback, update by hand to resume.", flush=True)
         return 0
     status = load_status()
@@ -196,8 +196,8 @@ def main():
     status.update(last_attempt=now, result="running")
     save_status(status)
     before = os.path.realpath("/run/current-system")
-    helper = os.environ.get("CACHE_HELPER", "/run/current-system/sw/bin/cache-helper")
-    code, last = stream(["systemd-inhibit", "--what=sleep", "--who=CACHE",
+    helper = os.environ.get("HEAP_HELPER", "/run/current-system/sw/bin/heap-helper")
+    code, last = stream(["systemd-inhibit", "--what=sleep", "--who=HeapOS",
                          "--why=Installing updates", helper, "update"])
     result = outcome(code, before, os.path.realpath("/run/current-system"))
 

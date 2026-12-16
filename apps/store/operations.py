@@ -11,8 +11,8 @@ def pkexec():
 
 
 def helper():
-    installed = "/run/current-system/sw/bin/cache-helper"
-    return installed if os.path.exists(installed) else "cache-helper"
+    installed = "/run/current-system/sw/bin/heap-helper"
+    return installed if os.path.exists(installed) else "heap-helper"
 
 
 def as_root(argv):

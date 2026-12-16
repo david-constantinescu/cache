@@ -1,4 +1,4 @@
-"""cache-launcher-daemon: the resident search panel.
+"""heap-launcher-daemon: the resident search panel.
 
   (no option)          start and show the panel (or show the running one)
   --daemon             start hidden, ready for the first key press
@@ -9,9 +9,9 @@ import sys
 
 def main(argv):
     if argv[:1] == ["--index"] and len(argv) == 3:
-        from cachelauncher import files
+        from heaplauncher import files
         return files.build(argv[1], argv[2])
-    from cachelauncher import ui  # loads GTK, so only when a panel is needed
+    from heaplauncher import ui  # loads GTK, so only when a panel is needed
     return ui.run(show="--daemon" not in argv)
 
 

@@ -6,8 +6,8 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "apps", "launcher"))
 
-from cachelauncher import actions, files, launch, providers, usage  # noqa: E402
-from cachelauncher.desktop_entries import App  # noqa: E402
+from heaplauncher import actions, files, launch, providers, usage  # noqa: E402
+from heaplauncher.desktop_entries import App  # noqa: E402
 
 HOME = "/home/u"
 
@@ -26,7 +26,7 @@ class Engine(unittest.TestCase):
             App("firefox-devedition.desktop", "/a/firefox-devedition.desktop",
                 "Firefox Developer Edition", "Web Browser", "firefox-devedition"),
             App("org.gnome.Nautilus.desktop", "/a/org.gnome.Nautilus.desktop", "Files"),
-            App("com.softhoarders.cache.store.desktop", "/a/com.softhoarders.cache.store.desktop", "Store"),
+            App("org.heapos.Store.desktop", "/a/org.heapos.Store.desktop", "Store"),
             App("fileroller.desktop", "/a/fileroller.desktop", "File Roller"),
         ]
         self.engine.actions = actions.available(which=which)
@@ -136,7 +136,7 @@ class Commands(unittest.TestCase):
         engine = providers.Engine(HOME, usage.Usage("/nonexistent/usage.json"))
         wifi = next(a for a in actions.available(which=which) if a.key == "wifi")
         self.assertEqual(self.command(engine._action(wifi)),
-                         self.PREFIX + ["/bin/cache-settings", "--page", "network"])
+                         self.PREFIX + ["/bin/heap-settings", "--page", "network"])
 
     def test_calculator_copies(self):
         argv, is_copy = launch.command_for(self.result("calc", text="-5"), which=which)

@@ -26,20 +26,20 @@ _ALIASES = {
     "info": "about",
 }
 
-# the CACHE green first
+# the HeapOS green first
 ACCENTS = (
     ("Green", "#7ddb3b"), ("Teal", "#33c7b5"), ("Blue", "#4c9aff"), ("Purple", "#a875ff"),
     ("Pink", "#ff6fae"), ("Red", "#ff5f57"), ("Orange", "#ff9f43"), ("Yellow", "#f5c542"),
     ("Graphite", "#8e9a93"),
 )
 
-# what cache-helper accepts for "set"
+# what heap-helper accepts for "set"
 _HELPER_VALUE = re.compile(r"^[A-Za-z0-9_+,/-]+$")
 _ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 
 
 def text_on(color):
-    """Black or white text for a '#rrggbb' background, whichever reads better (same as cache-theme)."""
+    """Black or white text for a '#rrggbb' background, whichever reads better (same as heap-theme)."""
     channels = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
     r, g, b = (v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in channels)
     luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
@@ -209,7 +209,7 @@ def automatic_updates(path):
 def last_update(path, now_text):
     """A sentence about the last automatic update, or None if there has been none.
 
-    now_text turns a timestamp into words. The file is written by cache-update.service.
+    now_text turns a timestamp into words. The file is written by heap-update.service.
     """
     try:
         with open(path, encoding="utf-8") as handle:
@@ -244,12 +244,12 @@ def system_versions(profiles="/nix/var/nix/profiles"):
 
 
 def helper_failure(status, output):
-    """What to tell the user when cache-helper did not succeed: (heading, sentence)."""
+    """What to tell the user when heap-helper did not succeed: (heading, sentence)."""
     if status == 126:
         return "Nothing changed", "The password window was closed."
     if status == 127:
         if "not found" in output.lower() or "no such file" in output.lower():
-            return "Nothing changed", "The CACHE system helper is missing from this computer."
+            return "Nothing changed", "The HeapOS system helper is missing from this computer."
         return "Nothing changed", "The password was not accepted."
     lines = [clean_line(line).strip() for line in output.splitlines()]
     lines = [line for line in lines if line]

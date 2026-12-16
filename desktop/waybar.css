@@ -1,10 +1,10 @@
-/* cache-theme overrides these colours in ~/.config/waybar/style.css */
+/* heap-theme overrides these colours in ~/.config/waybar/style.css */
 @define-color accent #7DDB3B;
 @define-color bar_bg rgba(16, 19, 18, 0.88);
 @define-color bar_fg #e8ece9;
 * { font-family: Inter, sans-serif; font-size: 13px; border: none; border-radius: 0; min-height: 0; }
 window#waybar { background: @bar_bg; color: @bar_fg; }
-#custom-cache { color: @accent; font-weight: bold; padding: 0 12px; }
+#custom-heap { color: @accent; font-weight: bold; padding: 0 12px; }
 #workspaces button { color: alpha(@bar_fg, 0.6); padding: 0 6px; }
 #workspaces button.active { color: @accent; }
 #window, #clock, #tray, #bluetooth, #network, #pulseaudio, #backlight, #battery, #custom-settings, #custom-power { padding: 0 9px; }

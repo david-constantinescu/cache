@@ -1,10 +1,10 @@
-"""cache-theme: one set of colours for the whole desktop.
+"""heap-theme: one set of colours for the whole desktop.
 
-    cache-theme apply [--startup]
-    cache-theme set accent '#RRGGBB'
-    cache-theme set mode dark|light
-    cache-theme set wallpaper PATH|default|none|'#RRGGBB'
-    cache-theme get [accent|mode|wallpaper]
+    heap-theme apply [--startup]
+    heap-theme set accent '#RRGGBB'
+    heap-theme set mode dark|light
+    heap-theme set wallpaper PATH|default|none|'#RRGGBB'
+    heap-theme get [accent|mode|wallpaper]
 """
 import contextlib
 import fcntl
@@ -27,7 +27,7 @@ def homes(env):
 @contextlib.contextmanager
 def locked(cache_home):
     """One change at a time, so two quick clicks cannot mix their files."""
-    folder = os.path.join(cache_home, "cache")
+    folder = os.path.join(cache_home, "heap")
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, "theme.lock"), "w") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
@@ -42,7 +42,7 @@ def say(kind, messages):
 def apply(theme, env, desktop, startup=False):
     """Write every file, then update the running desktop. Returns an exit status."""
     config_home, cache_home = homes(env)
-    dock_default = env.get("CACHE_DOCK_DEFAULT_STYLE")
+    dock_default = env.get("HEAP_DOCK_DEFAULT_STYLE")
     changed, notes, errors = themelib.write_all(theme, config_home, dock_default)
     try:
         if themelib.ensure_display_layout(config_home):
@@ -51,7 +51,7 @@ def apply(theme, env, desktop, startup=False):
         errors.append("Screen layouts will not be remembered: %s" % (error.strerror or error))
     warnings = live.apply_gsettings(theme, desktop)
 
-    args, problems = live.resolve_wallpaper(theme, cache_home, env.get("CACHE_WALLPAPER_DIR"))
+    args, problems = live.resolve_wallpaper(theme, cache_home, env.get("HEAP_WALLPAPER_DIR"))
     warnings += problems + live.show_wallpaper(args, desktop)
 
     if startup and desktop.wayland:
@@ -71,8 +71,8 @@ def main(argv, env=None, desktop=None):
     env = os.environ if env is None else env
     desktop = desktop or live.Desktop(env)
     config_home, cache_home = homes(env)
-    user_file = os.path.join(config_home, "cache", "theme.json")
-    system_file = env.get("CACHE_SYSTEM_THEME") or themelib.SYSTEM_THEME
+    user_file = os.path.join(config_home, "heap", "theme.json")
+    system_file = env.get("HEAP_SYSTEM_THEME") or themelib.SYSTEM_THEME
 
     command, rest = (argv[0], argv[1:]) if argv else ("help", [])
     try:

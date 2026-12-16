@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drive a CACHE test VM on the build host: UEFI, KVM, a qcow2 disk only (never a real drive).
+"""Drive a HeapOS test VM on the build host: UEFI, KVM, a qcow2 disk only (never a real drive).
 
   vm.py start [--iso PATH] [--fresh]   boot (from the image first if --iso is given)
   vm.py shot FILE.png                  screenshot
@@ -18,7 +18,7 @@ import subprocess
 import sys
 import time
 
-DIR = os.environ.get("VM_DIR", "/var/tmp/cache-vm")
+DIR = os.environ.get("VM_DIR", "/var/tmp/heap-vm")
 QMP = f"{DIR}/qmp.sock"
 DISK = f"{DIR}/disk.qcow2"
 VARS = f"{DIR}/vars.fd"
@@ -56,7 +56,7 @@ def start(args):
            "-drive", f"if=pflash,format=raw,readonly=on,file={ovmf}/OVMF_CODE.fd",
            "-drive", f"if=pflash,format=raw,file={VARS}",
            "-drive", f"if=none,id=disk,format=qcow2,file={DISK},cache=unsafe",
-           "-device", "virtio-blk-pci,drive=disk,bootindex=2,serial=CACHEVM",
+           "-device", "virtio-blk-pci,drive=disk,bootindex=2,serial=HEAPVM",
            "-netdev", "user,id=net,hostfwd=tcp:127.0.0.1:2222-:22", "-device", "virtio-net-pci,netdev=net",
            "-device", "virtio-vga", "-device", "qemu-xhci", "-device", "usb-tablet", "-device", "usb-kbd",
            "-display", "none", "-serial", f"file:{DIR}/serial.log",
