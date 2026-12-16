@@ -19,7 +19,7 @@ app apple-music "Apple Music"
 app instagram "Instagram"
 app startcenter "LibreOffice"
 app code "VS Code"
-app org.gnome.gitlab.cheywood.Iotas "Notes (Iotas)"
+app org.gnome.World.Iotas "Notes (Iotas)"
 app com.github.johnfactotum.Foliate "Books (Foliate)"
 app io.github.mrvladus.List "Reminders (Errands)"
 app org.gnome.Calendar "Calendar"
@@ -45,11 +45,9 @@ done
 if [ -e "$sys/etc/systemd/system/broadcom-wl.service" ]; then ok "Wi-Fi driver service for this Mac"; else no "broadcom-wl.service"; fi
 kernel=$(basename "$(readlink -f "$sys/kernel-modules/lib/modules/"*)")
 if find -L "$sys/kernel-modules/lib/modules" -name 'wl.ko*' | grep -q .; then ok "Broadcom wl module for kernel $kernel"; else no "wl.ko for $kernel"; fi
-if [ -e "$sys/sw/bin/pkexec" ] && grep -q pkexec "$sys/activate" "$sys"/etc/systemd/system/suid-sgid-wrappers.service 2>/dev/null; then ok "Password prompt helper (pkexec)"
-else
-  start=$(sed -n 's/^ExecStart=//p' "$sys/etc/systemd/system/suid-sgid-wrappers.service")
-  if grep -q pkexec "$start" 2>/dev/null; then ok "Password prompt helper (pkexec)"; else no "setuid pkexec wrapper"; fi
-fi
+wrappers=$(sed -n 's/^ExecStart=//p' "$sys/etc/systemd/system/suid-sgid-wrappers.service")
+# shellcheck disable=SC2086
+if grep -q pkexec $wrappers 2>/dev/null; then ok "Password prompt helper (pkexec)"; else no "setuid pkexec wrapper"; fi
 
 printf 'ISO      %s bytes\n' "$(stat -c %s "$iso")"
 printf '%s missing\n' "$bad"
