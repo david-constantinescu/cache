@@ -74,7 +74,10 @@ run(m .. " + T", "uwsm app -- ptyxis")
 run(m .. " + E", "uwsm app -- nautilus")
 run(m .. " + S", "uwsm app -- heap-store")
 run(m .. " + comma", "uwsm app -- heap-settings")
-run(m .. " + L", "hyprlock -c /etc/xdg/hypr/hyprlock.conf")
+-- the USB stick has no password, so locking it would leave no way back in
+if not live then
+  run(m .. " + L", "hyprlock -c /etc/xdg/hypr/hyprlock.conf")
+end
 run(m .. " + Escape", "heap-power")
 run(m .. " + SHIFT + V", "heap-clipboard")
 run("Print", "heap-screenshot")

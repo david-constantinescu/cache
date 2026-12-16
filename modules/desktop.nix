@@ -5,7 +5,9 @@ let
     name = "heap-power";
     runtimeInputs = [ pkgs.fuzzel pkgs.systemd ];
     text = ''
-      choice=$(printf 'Lock\nLog out\nRestart\nShut down\n' | fuzzel --dmenu --prompt 'Power  ' --lines 4) || exit 0
+      entries=(Lock "Log out" Restart "Shut down")
+      [ -e /etc/heap-live ] && entries=("Log out" Restart "Shut down") # no password to unlock with
+      choice=$(printf '%s\n' "''${entries[@]}" | fuzzel --dmenu --prompt 'Power  ' --lines "''${#entries[@]}") || exit 0
       case "$choice" in
         Lock) hyprlock -c /etc/xdg/hypr/hyprlock.conf ;;
         "Log out") uwsm stop ;;
@@ -54,6 +56,8 @@ in {
 
   programs.hyprland = { enable = true; withUWSM = true; };
   programs.hyprlock.enable = true;
+  # hyprlock switches this on by itself; hyprland.lua starts hypridle instead, and not on the USB stick
+  services.hypridle.enable = false;
   programs.dconf.enable = true;
   # no close, minimise or maximise buttons in apps that draw their own window frame
   programs.dconf.profiles.user.databases = [
