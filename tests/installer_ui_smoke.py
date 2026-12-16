@@ -153,6 +153,8 @@ wizard = main.Wizard(app, kiosk=True)
 screen = wizard.pages
 
 check(wizard.current == "welcome", "starts on welcome")
+for name, page in screen.items():
+    check(isinstance(getattr(page, "nav_label", None), str), f"the sidebar has no text for {name}")
 advance("region")
 advance("network")
 advance("disk")

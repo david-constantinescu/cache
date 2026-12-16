@@ -120,7 +120,7 @@ class Wizard:
             mark = Gtk.Label(label="\u2713" if done else str(index + 1), valign=Gtk.Align.CENTER)
             mark.add_css_class("mark")
             row.append(mark)
-            row.append(Gtk.Label(label=self.pages[name].step, xalign=0))
+            row.append(Gtk.Label(label=self.pages[name].nav_label, xalign=0))
             self.sidebar.append(row)
             self.step_rows.append(row)
 

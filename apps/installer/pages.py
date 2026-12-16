@@ -102,7 +102,7 @@ class Page:
 
 class Welcome(Page):
     name = "welcome"
-    step = "Welcome"
+    nav_label = "Welcome"
     next_label = "Install CACHE"
 
     def build(self):
@@ -133,7 +133,7 @@ class Welcome(Page):
 
 class Region(Page):
     name = "region"
-    step = "Language and keyboard"
+    nav_label = "Language and keyboard"
     title = "Language and keyboard"
 
     def build(self):
@@ -201,7 +201,7 @@ class Region(Page):
 
 class Network(Page):
     name = "network"
-    step = "Internet"
+    nav_label = "Internet"
     title = "Connect to the internet"
     hint = "The installation downloads its packages, so it needs a connection."
 
@@ -360,7 +360,7 @@ class Network(Page):
 
 class Disk(Page):
     name = "disk"
-    step = "Drive"
+    nav_label = "Drive"
     title = "Where should CACHE be installed?"
     hint = "The whole drive is used. Everything on it will be erased."
 
@@ -439,7 +439,7 @@ class Disk(Page):
 
 class Account(Page):
     name = "account"
-    step = "Your account"
+    nav_label = "Your account"
     title = "Your account"
 
     def build(self):
@@ -518,7 +518,7 @@ class Account(Page):
 
 class Accent(Page):
     name = "accent"
-    step = "Colour"
+    nav_label = "Colour"
     title = "Pick your colour"
     hint = "It highlights buttons and the active window. You can change it later in Settings."
 
@@ -583,7 +583,7 @@ class Accent(Page):
 
 class Options(Page):
     name = "options"
-    step = "Options"
+    nav_label = "Options"
     title = "Options"
 
     def build(self):
@@ -661,7 +661,7 @@ class Options(Page):
 
 class Review(Page):
     name = "review"
-    step = "Review"
+    nav_label = "Review"
     title = "Check your choices"
     next_label = "Install"
 
@@ -721,7 +721,7 @@ class Review(Page):
 
 class Progress(Page):
     name = "progress"
-    step = "Install"
+    nav_label = "Install"
     title = "Installing CACHE"
     hint = "This can take a while. Do not turn the computer off or remove the USB stick."
     LOG_LINES = 4000
@@ -871,7 +871,7 @@ class Progress(Page):
 
 class Done(Page):
     name = "done"
-    step = "Finished"
+    nav_label = "Finished"
 
     def build(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
