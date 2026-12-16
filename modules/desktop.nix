@@ -57,7 +57,7 @@ in {
   programs.hyprland = { enable = true; withUWSM = true; };
   programs.hyprlock.enable = true;
   # hyprlock switches this on by itself; hyprland.lua starts hypridle instead, and not on the USB stick
-  services.hypridle.enable = false;
+  services.hypridle.enable = lib.mkForce false;
   programs.dconf.enable = true;
   # no close, minimise or maximise buttons in apps that draw their own window frame
   programs.dconf.profiles.user.databases = [
