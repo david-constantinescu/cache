@@ -25,6 +25,8 @@ let
   '';
 in {
   security.polkit.enable = true;
+  # without this NixOS ships no setuid pkexec, and the store and settings can't ask for a password
+  security.polkit.enablePkexecWrapper = true;
   environment.pathsToLink = [ "/share/polkit-1" ];
   environment.systemPackages = [ cache helper policy ]
     ++ map (n: lib.getAttrFromPath (lib.splitString "." n) pkgs) wanted;

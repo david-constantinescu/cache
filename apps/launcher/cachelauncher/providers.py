@@ -79,7 +79,7 @@ class Engine:
         files = [p for p in dict.fromkeys(self.recent[:20] + opened) if self.exists(p)][:3]
         out += [self._file(p, recent=True) for p in files]
         if not out:
-            starters = ["app:cache-store.desktop", "app:com.softhoarders.cache.Settings.desktop",
+            starters = ["app:com.softhoarders.cache.store.desktop", "app:com.softhoarders.cache.Settings.desktop",
                         "app:org.gnome.Nautilus.desktop", "app:firefox-devedition.desktop"]
             out = [self._app(apps[k]) for k in starters if k in apps]
             out += [self._action(actions[f"action:{k}"]) for k in ("store", "settings", "wifi")

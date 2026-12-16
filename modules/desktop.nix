@@ -50,7 +50,11 @@ in {
   boot.kernelParams = [ "quiet" ];
 
   # login screen; machines with cache.autoLogin go straight to the desktop once
-  programs.regreet.enable = true;
+  services.displayManager.regreet = {
+    enable = true;
+    theme = { name = "adw-gtk3-dark"; package = pkgs.adw-gtk3; };
+    settings.GTK.application_prefer_dark_theme = true;
+  };
   services.greetd.settings.initial_session = lib.mkIf config.cache.autoLogin {
     command = "uwsm start -e -D Hyprland hyprland-uwsm.desktop";
     inherit user;

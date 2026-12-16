@@ -18,6 +18,9 @@ local accent = colors.accent or "rgba(7ddb3bff)"
 
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
 
+hl.env("XCURSOR_THEME", "Adwaita")
+hl.env("XCURSOR_SIZE", "24")
+
 hl.on("hyprland.start", function()
   for _, c in ipairs({
     "cache-theme apply --startup",
@@ -28,7 +31,7 @@ hl.on("hyprland.start", function()
     "udiskie --tray",
     "hypridle -c /etc/xdg/hypr/hypridle.conf",
     "wl-paste --watch cliphist store",
-    "nwg-dock-hyprland -p bottom -i 44 -mb 8",
+    "nwg-dock-hyprland -p bottom -i 44 -mb 8 -x -c cache-launcher",
   }) do
     hl.exec_cmd("uwsm app -- " .. c)
   end

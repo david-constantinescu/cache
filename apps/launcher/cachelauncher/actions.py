@@ -59,7 +59,7 @@ ACTIONS = [
            ["cache-theme", "set", "mode", "light"], keywords=["light mode", "theme", "day"]),
     Action("store", "Software store", "Install and remove apps", "system-software-install-symbolic",
            ["cache-store"], keywords=["store", "install apps", "software", "packages"],
-           app_id="cache-store.desktop"),
+           app_id="com.softhoarders.cache.store.desktop"),
     Action("screenshot", "Screenshot", "Capture the whole screen", "camera-photo-symbolic",
            ["cache-screenshot"], keywords=["screenshot", "capture screen", "print screen"],
            delay_ms=350),

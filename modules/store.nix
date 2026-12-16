@@ -8,14 +8,13 @@ let
     src = ../apps/store;
     runtimeDeps = [ pkgs.flatpak ]; # pkexec must stay the setuid one from /run/wrappers
     desktopName = "Store";
+    appId = "com.softhoarders.cache.store";
     comment = "Install, remove and update apps";
     icon = "cache-store";
     categories = [ "System" "PackageManager" ];
   }).overrideAttrs (_: {
     postInstall = ''
       install -Dm644 data/cache-store.svg $out/share/icons/hicolor/scalable/apps/cache-store.svg
-      # lets the dock match the window to this entry
-      sed -i '$a StartupWMClass=${id}' $out/share/applications/cache-store.desktop
     '';
   });
 

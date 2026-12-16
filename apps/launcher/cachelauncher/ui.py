@@ -284,8 +284,11 @@ class Launcher(Adw.Application):
                 size = 22
                 image.set_margin_start(5)
                 image.set_margin_end(5)
-            image.set_from_gicon(Gio.ThemedIcon.new_from_names(
-                [name or "application-x-executable", "application-x-executable"]))
+            # not a list of fallbacks: GTK would take the generic one from the system theme
+            # before looking for the app's own icon in hicolor
+            theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
+            image.set_from_icon_name(
+                name if name and theme.has_icon(name) else "application-x-executable")
         image.set_pixel_size(size)
         return image
 

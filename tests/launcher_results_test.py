@@ -26,7 +26,7 @@ class Engine(unittest.TestCase):
             App("firefox-devedition.desktop", "/a/firefox-devedition.desktop",
                 "Firefox Developer Edition", "Web Browser", "firefox-devedition"),
             App("org.gnome.Nautilus.desktop", "/a/org.gnome.Nautilus.desktop", "Files"),
-            App("cache-store.desktop", "/a/cache-store.desktop", "Store"),
+            App("com.softhoarders.cache.store.desktop", "/a/com.softhoarders.cache.store.desktop", "Store"),
             App("fileroller.desktop", "/a/fileroller.desktop", "File Roller"),
         ]
         self.engine.actions = actions.available(which=which)
