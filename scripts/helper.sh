@@ -45,6 +45,8 @@ restore() { # file-in-saved destination
 
 valid() { [[ "$1" =~ ^[A-Za-z0-9_][A-Za-z0-9_.+-]*$ ]] || die "Not a package name: $1" 2; }
 
+# the filters passed to change_list are jq, not shell
+# shellcheck disable=SC2016
 change_list() { # jq-filter message names...
   local filter=$1 message=$2
   shift 2
@@ -58,6 +60,7 @@ change_list() { # jq-filter message names...
 action=${1:-}
 [ $# -gt 0 ] && shift
 
+# shellcheck disable=SC2016
 case "$action" in
   install)
     [ $# -ge 1 ] || usage
