@@ -317,6 +317,15 @@ class Wallpaper(Base):
 
 
 class Processes(Base):
+    def test_no_signal_to_a_program_without_a_handler(self):
+        os.makedirs(os.path.join(self.home, "7"))
+        with open(os.path.join(self.home, "7", "status"), "w") as handle:
+            handle.write("Name:\twaybar\nSigCgt:\t0000000000000800\n")
+        self.assertTrue(live.handles(7, signal.SIGUSR2, self.home) if signal.SIGUSR2 == 12
+                        else live.handles(7, 12, self.home))
+        self.assertFalse(live.handles(7, 10, self.home))
+        self.assertFalse(live.handles(8, 12, self.home))
+
     def test_wrapped_programs_are_found(self):
         for pid, argv0 in (("12", "/nix/store/a/bin/.waybar-wrapped"), ("13", "waybar"), ("14", "/bin/mako")):
             os.makedirs(os.path.join(self.home, "proc", pid))

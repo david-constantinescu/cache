@@ -9,4 +9,4 @@ window#waybar { background: @bar_bg; color: @bar_fg; }
 #taskbar { margin-left: 6px; }
 #taskbar button { padding: 0 3px; border-bottom: 2px solid transparent; }
 #taskbar button.active { border-bottom-color: @accent; }
-#clock, #tray, #bluetooth, #network, #pulseaudio, #battery, #custom-power { padding: 0 8px; }
+#clock, #tray, #bluetooth, #pulseaudio, #battery, #custom-power { padding: 0 8px; }

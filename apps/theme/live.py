@@ -54,6 +54,18 @@ def find_processes(name, proc_root="/proc", uid=None):
     return sorted(found)
 
 
+def handles(pid, signum, proc_root="/proc"):
+    """Has this process set up a handler for the signal?"""
+    try:
+        with open("%s/%d/status" % (proc_root, pid), encoding="ascii", errors="replace") as handle:
+            for line in handle:
+                if line.startswith("SigCgt:"):
+                    return bool(int(line.split()[1], 16) >> (signum - 1) & 1)
+    except (OSError, ValueError, IndexError):
+        pass
+    return False
+
+
 def lua_string(text):
     return '"%s"' % text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
 
@@ -119,6 +131,9 @@ class Desktop:
 
     def send(self, pids, signum):
         for pid in pids:
+            # a program that is still starting has no handler yet, and the signal would end it
+            if not handles(pid, signum):
+                continue
             try:
                 os.kill(pid, signum)
             except OSError:
