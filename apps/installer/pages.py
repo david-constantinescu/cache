@@ -102,10 +102,15 @@ class Page:
 
 class Welcome(Page):
     name = "welcome"
-    next_label = "Get started"
+    step = "Welcome"
+    next_label = "Install CACHE"
 
     def build(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
+        if not self.wizard.kiosk:
+            box.append(button("Try CACHE first", self.try_it, "pill"))
+            box.append(text("Check that Wi-Fi, sound and the screen work. Nothing on this computer changes.",
+                            "dim-label"))
         box.append(text("Prefer a text installer? Press Ctrl+Alt+F2 and type cache-install.", "dim-label"))
         self.error = text("", "error")
         box.append(self.error)
@@ -117,12 +122,18 @@ class Welcome(Page):
                         "Nothing on the computer is changed until you confirm on the review screen.",
             child=box, vexpand=True, hexpand=True)
 
+    def try_it(self):
+        system.run(["notify-send", "You are trying CACHE",
+                    "To install it, press Super (Command on a Mac) and Space, then type Install."])
+        self.wizard.window.close()
+
     def shut_down(self):
         self.error.set_label(system.power_off())
 
 
 class Region(Page):
     name = "region"
+    step = "Language and keyboard"
     title = "Language and keyboard"
 
     def build(self):
@@ -149,8 +160,9 @@ class Region(Page):
         test = Adw.PreferencesGroup()
         entry = Adw.EntryRow(title="Type here to try your keyboard")
         test.add(entry)
-        self.apply = button("Use this keyboard now", lambda: self.wizard.restart_with_keyboard(self.name), "pill")
-        self.apply_note = text("The screen blinks while the keyboard layout changes.", "dim-label")
+        self.apply = button("Use this keyboard now", self.use_keyboard, "pill")
+        self.apply_note = text("The screen blinks while the keyboard layout changes." if self.wizard.kiosk
+                               else "Passwords are typed with this layout on the installed system.", "dim-label")
         self.update_apply()
         return self.column(group, test, self.apply, self.apply_note)
 
@@ -165,20 +177,31 @@ class Region(Page):
         self.choices.timezone = self.zones[i]
 
     def update_apply(self):
-        needed = self.wizard.kiosk and self.choices.keyboard != self.active_keyboard
+        needed = self.choices.keyboard != self.active_keyboard
         self.apply.set_visible(needed)
         self.apply_note.set_visible(needed)
 
     def on_leave(self):
         # passwords must be typed with the layout the installed system will use
-        if self.wizard.kiosk and self.choices.keyboard != self.active_keyboard:
+        if self.choices.keyboard == self.active_keyboard:
+            return True
+        if self.wizard.kiosk:
             self.wizard.restart_with_keyboard("network")
             return False
+        self.use_keyboard()
         return True
+
+    def use_keyboard(self):
+        if self.wizard.kiosk:
+            self.wizard.restart_with_keyboard(self.name)
+        elif system.set_live_keyboard(self.choices.keyboard):
+            self.active_keyboard = self.choices.keyboard
+            self.update_apply()
 
 
 class Network(Page):
     name = "network"
+    step = "Internet"
     title = "Connect to the internet"
     hint = "The installation downloads its packages, so it needs a connection."
 
@@ -335,43 +358,9 @@ class Network(Page):
         return self.online
 
 
-class Edition(Page):
-    name = "edition"
-    title = "What should this computer be?"
-
-    def build(self):
-        self.checks = {}
-        first = None
-        group = Adw.PreferencesGroup()
-        entries = [(model.DESKTOP, model.EDITIONS[model.DESKTOP], "computer-symbolic"),
-                   (model.SERVER, model.EDITIONS[model.SERVER], "network-server-symbolic")]
-        for config, (title, description), icon in entries:
-            row = action_row(title, description)
-            row.set_subtitle_lines(0)
-            check = Gtk.CheckButton(valign=Gtk.Align.CENTER)
-            if first is None:
-                first = check
-            else:
-                check.set_group(first)
-            row.add_prefix(check)
-            row.add_suffix(Gtk.Image.new_from_icon_name(icon))
-            row.set_activatable_widget(check)
-            group.add(row)
-            self.checks[config] = check
-
-        self.checks[self.choices.config].set_active(True)
-        for config, check in self.checks.items():
-            check.connect("toggled", self.toggled, config)
-        return self.column(group)
-
-    def toggled(self, check, config):
-        if check.get_active():
-            self.choices.set_config(config)
-            self.changed()
-
-
 class Disk(Page):
     name = "disk"
+    step = "Drive"
     title = "Where should CACHE be installed?"
     hint = "The whole drive is used. Everything on it will be erased."
 
@@ -450,6 +439,7 @@ class Disk(Page):
 
 class Account(Page):
     name = "account"
+    step = "Your account"
     title = "Your account"
 
     def build(self):
@@ -528,6 +518,7 @@ class Account(Page):
 
 class Accent(Page):
     name = "accent"
+    step = "Colour"
     title = "Pick your colour"
     hint = "It highlights buttons and the active window. You can change it later in Settings."
 
@@ -592,6 +583,7 @@ class Accent(Page):
 
 class Options(Page):
     name = "options"
+    step = "Options"
     title = "Options"
 
     def build(self):
@@ -669,6 +661,7 @@ class Options(Page):
 
 class Review(Page):
     name = "review"
+    step = "Review"
     title = "Check your choices"
     next_label = "Install"
 
@@ -728,6 +721,7 @@ class Review(Page):
 
 class Progress(Page):
     name = "progress"
+    step = "Install"
     title = "Installing CACHE"
     hint = "This can take a while. Do not turn the computer off or remove the USB stick."
     LOG_LINES = 4000
@@ -755,6 +749,8 @@ class Progress(Page):
             group.add(row)
             self.marks.append(mark)
 
+        self.bar = Gtk.ProgressBar(show_text=True)
+        self.tracker = model.InstallProgress()
         self.activity = Gtk.Label(ellipsize=Pango.EllipsizeMode.MIDDLE, max_width_chars=60)
         self.activity.add_css_class("dim-label")
 
@@ -774,7 +770,7 @@ class Progress(Page):
         self.failed_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, visible=False)
         self.failed_box.append(self.error)
         self.failed_box.append(buttons)
-        return self.column(self.failed_box, group, self.activity, expander)
+        return self.column(self.failed_box, self.bar, group, self.activity, expander)
 
     def start(self):
         """Begin installing. The secrets are written to 0600 files by system.Install."""
@@ -787,6 +783,8 @@ class Progress(Page):
         self.failure = ""
         self.status = None
         self.running = True
+        self.tracker = model.InstallProgress()
+        self.show_progress()
         try:
             job = system.Install(self.choices)
         except OSError as error:
@@ -809,6 +807,7 @@ class Progress(Page):
         with self.lock:
             lines, self.lines = self.lines, []
         for line in lines:
+            self.tracker.feed(line)
             step = model.parse_step(line)
             error = model.parse_error(line)
             if step:
@@ -819,10 +818,16 @@ class Progress(Page):
                 self.activity.set_label(line.strip())
         if lines:
             self.append_log("\n".join(lines) + "\n")
+            self.show_progress()
         if status is None:
             return GLib.SOURCE_CONTINUE
         self.finished(status, self.failure)
         return GLib.SOURCE_REMOVE
+
+    def show_progress(self):
+        fraction, detail = self.tracker.fraction, self.tracker.detail()
+        self.bar.set_fraction(fraction)
+        self.bar.set_text(f"{int(fraction * 100)}%" + (f"  ({detail})" if detail else ""))
 
     def set_step(self, number):
         self.step = number
@@ -842,6 +847,8 @@ class Progress(Page):
         self.running = False
         self.activity.set_label("")
         if status == 0:
+            self.bar.set_fraction(1.0)
+            self.bar.set_text("100%")
             for mark in self.marks:
                 mark.set_visible_child_name("done")
             self.wizard.show("done")
@@ -864,6 +871,7 @@ class Progress(Page):
 
 class Done(Page):
     name = "done"
+    step = "Finished"
 
     def build(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
@@ -890,4 +898,4 @@ class Done(Page):
         self.error.set_label(system.reboot())
 
 
-PAGES = [Welcome, Region, Network, Edition, Disk, Account, Accent, Options, Review, Progress, Done]
+PAGES = [Welcome, Region, Network, Disk, Account, Accent, Options, Review, Progress, Done]

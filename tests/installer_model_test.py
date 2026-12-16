@@ -10,6 +10,24 @@ from installer_helpers import ENGINE, load_model
 model = load_model()
 
 
+class ProgressTest(unittest.TestCase):
+    def test_follows_the_real_work_and_never_goes_back(self):
+        progress = model.InstallProgress()
+        self.assertEqual(progress.feed("STEP 1/7 Checking this computer"), 0.0)
+        progress.feed("STEP 5/7 Installing CACHE")
+        start = progress.fraction
+        progress.feed("these 4 paths will be fetched (1.0 MiB download, 2.0 MiB unpacked):")
+        for _ in range(2):
+            progress.feed("copying path '/nix/store/x' from 'https://cache.nixos.org'...")
+        self.assertAlmostEqual(progress.fraction, start + 0.71 / 2)
+        self.assertEqual(progress.detail(), "2 of 4 parts")
+        half = progress.fraction
+        progress.feed("these 100 derivations will be built:")
+        self.assertEqual(progress.fraction, half)
+        progress.feed("STEP 7/7 Finishing up")
+        self.assertAlmostEqual(progress.fraction, 0.96)
+
+
 class Validation(unittest.TestCase):
     def test_user_names(self):
         self.assertEqual(model.user_error("david"), "")

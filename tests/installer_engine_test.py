@@ -329,7 +329,7 @@ esac""")
             os.close(master)
         return process.returncode, output.decode(errors="replace")
 
-    QUESTIONS = [("Number", "1"), ("Keyboard layout", ""), ("Time zone", ""), ("Language setting", ""),
+    QUESTIONS = [("Keyboard layout", ""), ("Time zone", ""), ("Language setting", ""),
                  ("Drive to erase", "/dev/nothing"), ("Drive to erase", FREE), ("User name", "ana"),
                  ("Your name", ""), ("Password for ana", "s3cret-pw"), ("Once more", "s3cret-pw"),
                  ("Computer name", ""), ("Accent colour", ""), ("Encrypt the drive", ""),

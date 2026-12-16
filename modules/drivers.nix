@@ -26,13 +26,18 @@ in {
     serviceConfig.Type = "oneshot";
     script = ''
       if lspci -n | grep -qiE '14e4:(${needsWl})'; then
-        modprobe -r b43 brcmsmac brcmfmac bcma ssb 2>/dev/null || true
+        # one at a time: modprobe -r gives up on the whole list if one of them is busy or absent
+        for m in b43 b43legacy brcmsmac brcmfmac bcma ssb; do modprobe -r "$m" 2>/dev/null || true; done
         modprobe wl
       fi
     '';
   };
 
   systemd.services.broadcom-wl.enable = !config.cache.broadcomStatic;
+
+  # MacBooks: without this the fans barely react to heat
+  services.mbpfan.enable = true;
+  systemd.services.mbpfan.unitConfig.ConditionPathExists = "/sys/devices/platform/applesmc.768";
 
   hardware.bluetooth.enable = true;
   hardware.usb-modeswitch.enable = true;   # USB 4G and Wi-Fi sticks

@@ -182,6 +182,45 @@ def parse_step(line):
     return int(match.group(1)), int(match.group(2)), match.group(3)
 
 
+class InstallProgress:
+    """How far the installation is (0 to 1), read from the engine's output.
+
+    Every step has a share of the bar. Inside "Installing CACHE" nix says how many parts it will
+    fetch and build, then names each one, so that step moves with the real work.
+    """
+    SHARES = (2, 2, 14, 5, 71, 2, 4)  # per ENGINE_STEPS, percent
+    INSTALL = 5
+
+    def __init__(self):
+        self.step = self.total = self.done = 0
+        self.fraction = 0.0
+
+    def feed(self, line):
+        found = parse_step(line)
+        if found:
+            self.step = found[0]
+        elif self.step == self.INSTALL:
+            many = re.match(r"these (\d+) (?:paths will be fetched|derivations will be built)", line)
+            if many:
+                self.total += int(many.group(1))
+            elif re.match(r"this (?:path will be fetched|derivation will be built)", line):
+                self.total += 1
+            elif line.startswith(("copying path '", "building '")):
+                self.done += 1
+        if 1 <= self.step <= len(self.SHARES):
+            inside = 0.0
+            if self.step == self.INSTALL and self.total:
+                inside = self.SHARES[self.step - 1] * min(self.done / self.total, 1.0)
+            value = (sum(self.SHARES[:self.step - 1]) + inside) / 100
+            self.fraction = max(self.fraction, value)  # never goes backwards
+        return self.fraction
+
+    def detail(self):
+        if self.step == self.INSTALL and self.total:
+            return f"{min(self.done, self.total)} of {self.total} parts"
+        return ""
+
+
 def parse_error(line):
     return line[6:].strip() if line.startswith("ERROR ") else None
 
@@ -375,9 +414,7 @@ class Choices:
 
         languages = dict(LANGUAGES)
         keyboards = dict(KEYBOARDS)
-        edition = EDITIONS[self.config][0]
         rows = [
-            ("Edition", edition),
             ("Drive", f"{disk_title(self.disk)} ({self.disk['path']})" if self.disk else "Not chosen"),
             ("Your account", f"{self.full_name.strip()} ({self.user})"),
             ("Computer name", self.hostname),

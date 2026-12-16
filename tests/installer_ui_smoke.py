@@ -155,7 +155,6 @@ screen = wizard.pages
 check(wizard.current == "welcome", "starts on welcome")
 advance("region")
 advance("network")
-advance("edition")
 advance("disk")
 
 # nothing is chosen for the user

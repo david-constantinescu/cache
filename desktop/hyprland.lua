@@ -21,6 +21,10 @@ hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" 
 hl.env("XCURSOR_THEME", "Adwaita")
 hl.env("XCURSOR_SIZE", "24")
 
+-- the USB stick: the installer opens by itself, nothing locks, no first-boot guide
+local live = io.open("/etc/cache-live", "r")
+if live then live:close() end
+
 hl.on("hyprland.start", function()
   for _, c in ipairs({
     "cache-theme apply --startup",
@@ -29,7 +33,6 @@ hl.on("hyprland.start", function()
     "swayosd-server",
     "nm-applet --indicator",
     "udiskie --tray",
-    "hypridle -c /etc/xdg/hypr/hypridle.conf",
     "wl-paste --watch cliphist store",
     "nwg-dock-hyprland -p bottom -i 44 -mb 8 -x -c cache-launcher",
   }) do
@@ -37,7 +40,12 @@ hl.on("hyprland.start", function()
   end
   hl.exec_cmd("systemctl --user start hyprpolkitagent.service")
   hl.exec_cmd("xdg-user-dirs-update")
-  hl.exec_cmd("uwsm app -- cache-welcome --if-first-run")
+  if live then
+    hl.exec_cmd("uwsm app -- cache-installer")
+  else
+    hl.exec_cmd("uwsm app -- hypridle -c /etc/xdg/hypr/hypridle.conf")
+    hl.exec_cmd("uwsm app -- cache-welcome --if-first-run")
+  end
 end)
 
 hl.config({

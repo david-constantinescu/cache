@@ -1,6 +1,7 @@
 """Talking to the live system: nmcli, the install engine, power. No gi imports here."""
 import json
 import os
+import re
 import shutil
 import subprocess
 
@@ -117,6 +118,14 @@ def reboot():
 
 def power_off():
     return _power("poweroff")
+
+
+def set_live_keyboard(layout):
+    """Switch the running live desktop to another layout. True when it did."""
+    if not re.fullmatch(r"[a-z]{2,8}", layout):
+        return False
+    ok, _ = run(["hyprctl", "eval", 'hl.config({ input = { kb_layout = "%s" } })' % layout], timeout=10)
+    return ok
 
 
 def apply_keyboard(state, layout):

@@ -18,6 +18,15 @@ STYLE = """
                  border-radius: 12px; padding: 18px; }
 button.swatch { min-width: 40px; min-height: 40px; padding: 0; border-radius: 999px; }
 button.swatch:checked { outline: 3px solid white; outline-offset: 3px; }
+.sidebar { background-color: alpha(white, 0.04); border-right: 1px solid alpha(white, 0.08); padding: 24px 14px; }
+.brand { font-size: 22px; font-weight: 800; letter-spacing: 3px; color: var(--accent-bg-color); }
+.step { padding: 7px 10px; border-radius: 10px; }
+.step .mark { min-width: 24px; min-height: 24px; border-radius: 999px; background-color: alpha(white, 0.12);
+              font-size: 12px; font-weight: bold; }
+.step.current { background-color: alpha(white, 0.08); font-weight: bold; }
+.step.current .mark, .step.done .mark { background-color: var(--accent-bg-color); color: var(--accent-fg-color); }
+.step.waiting { opacity: 0.55; }
+progressbar trough, progressbar progress { min-height: 12px; border-radius: 999px; }
 """
 
 
@@ -36,7 +45,7 @@ class Wizard:
         self.apply_accent()
 
         self.window = Adw.ApplicationWindow(application=app, title="Install CACHE")
-        self.window.set_default_size(1000, 720)
+        self.window.set_default_size(1100, 720)
         self.window.connect("close-request", self.close_request)
 
         self.heading = Adw.WindowTitle(title="Install CACHE", subtitle="")
@@ -60,7 +69,20 @@ class Wizard:
         view.add_top_bar(header)
         view.set_content(self.stack)
         view.add_bottom_bar(self.bar)
-        self.window.set_content(view)
+        view.set_hexpand(True)
+
+        self.sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.sidebar.add_css_class("sidebar")
+        self.sidebar.set_size_request(236, -1)
+        brand = Gtk.Label(label="CACHE", xalign=0, margin_start=10, margin_bottom=18)
+        brand.add_css_class("brand")
+        self.sidebar.append(brand)
+        self.step_rows = []
+
+        body = Gtk.Box()
+        body.append(self.sidebar)
+        body.append(view)
+        self.window.set_content(body)
 
         start = state.get("page") if state else None
         self.show(start if start in self.pages else "welcome")
@@ -80,9 +102,32 @@ class Wizard:
         self.pages[name].on_enter()
         self.update_nav()
 
+    def steps(self):
+        flow = self.flow()
+        return flow + ["progress", "done"]
+
+    def update_sidebar(self):
+        names = self.steps()
+        for row in self.step_rows:
+            self.sidebar.remove(row)
+        self.step_rows = []
+        at = names.index(self.current) if self.current in names else 0
+        for index, name in enumerate(names):
+            done = index < at or self.current == "done"
+            row = Gtk.Box(spacing=12)
+            row.add_css_class("step")
+            row.add_css_class("done" if done else "current" if index == at else "waiting")
+            mark = Gtk.Label(label="\u2713" if done else str(index + 1), valign=Gtk.Align.CENTER)
+            mark.add_css_class("mark")
+            row.append(mark)
+            row.append(Gtk.Label(label=self.pages[name].step, xalign=0))
+            self.sidebar.append(row)
+            self.step_rows.append(row)
+
     def update_nav(self):
         if not hasattr(self, "pages") or self.current not in self.pages:
             return
+        self.update_sidebar()
         flow = self.flow()
         page = self.pages[self.current]
         in_flow = self.current in flow
@@ -91,7 +136,6 @@ class Wizard:
             self.heading.set_subtitle("")
             return
         index = flow.index(self.current)
-        self.heading.set_subtitle(f"Step {index} of {len(flow) - 1}" if index else "")
         self.back_button.set_visible(index > 0)
         self.next_button.set_label(page.next_label)
         erase = self.current == "review"

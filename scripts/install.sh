@@ -319,16 +319,7 @@ online() {
 ask_missing() {
   local choice disks count default_accent='#7DDB3B'
   [ -t 0 ] || die "Something is missing and there is no keyboard to ask. Run cache-install --help."
-  if [ -z "$config" ]; then
-    say "What do you want to install?"
-    say "  1) Desktop: a full computer with windows, apps, a store and settings."
-    say "  2) Server: no screen interface, for a machine that runs services."
-    while true; do
-      ask choice "Number" ""
-      case "$choice" in 1) config=cache-desktop ;; 2) config=cache-server ;; *) continue ;; esac
-      break
-    done
-  fi
+  [ -n "$config" ] || config=cache-desktop
   valid_config "$config" || die "Choose what to install: cache-desktop or cache-server."
   [ -n "$keyboard" ] || ask_valid keyboard "Keyboard layout (us, gb, ro, de, fr, ...)" us valid_keyboard
   load_keyboard

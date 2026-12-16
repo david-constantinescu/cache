@@ -1,13 +1,17 @@
 # CACHE
 
 A personal Linux system built on NixOS, with its own desktop (on Hyprland), installer, store,
-search, settings and automatic updates. Two editions from one installer: desktop and server.
+search, settings and automatic updates. The ISO is a live desktop with the installer on it.
+
+Parked for later: a server edition without a GUI (`cache-server` still in the flake, not offered by
+the installer) and a Fedora-based version.
 
 ## Install
 
 1. Write the ISO to a USB stick (balenaEtcher, or `dd`). Everything on the stick is erased.
-2. Boot the computer from it. UEFI only, Secure Boot off.
-3. The installer asks for language, network, edition, drive and your account. It erases the whole
+2. Boot the computer from it (on a Mac, hold Option). UEFI only, Secure Boot off.
+3. CACHE starts from the stick with the installer open. "Try CACHE first" lets you check Wi-Fi,
+   sound and screen. The installer asks for language, network, drive and your account. It erases the whole
    drive you pick (no dual boot) and needs an internet connection.
 
 A text installer is on Ctrl+Alt+F2: `cache-install`.
