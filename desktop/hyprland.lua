@@ -38,7 +38,7 @@ hl.on("hyprland.start", function()
   }) do
     hl.exec_cmd("uwsm app -- " .. c)
   end
-  hl.exec_cmd("systemctl --user start hyprpolkitagent.service")
+  hl.exec_cmd("systemctl --user start heap-polkit.service")
   hl.exec_cmd("xdg-user-dirs-update")
   if live then
     hl.exec_cmd("uwsm app -- heap-installer")
@@ -64,7 +64,8 @@ hl.config({
 })
 
 hl.window_rule({ name = "float-all", match = { class = ".*" }, float = true })
-hl.window_rule({ name = "open-maximized", match = { class = ".*", modal = false }, maximize = true })
+hl.window_rule({ name = "open-maximized", match = { class = "negative:polkit-gnome-authentication-agent-1", modal = false }, maximize = true })
+hl.window_rule({ name = "password-window", match = { class = "polkit-gnome-authentication-agent-1" }, center = true })
 
 local m = "SUPER"
 local function run(keys, cmd, opts) hl.bind(keys, hl.dsp.exec_cmd(cmd), opts) end

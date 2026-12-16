@@ -106,14 +106,24 @@ in {
     inherit user;
   };
 
-  systemd.packages = [ pkgs.hyprpolkitagent ];
+  # the password window. hyprpolkitagent crashes while drawing on machines without new enough graphics
+  systemd.user.services.heap-polkit = {
+    description = "HeapOS password window";
+    partOf = [ "graphical-session.target" ];
+    after = [ "graphical-session.target" ];
+    environment.GTK_THEME = "adw-gtk3-dark";
+    serviceConfig = {
+      ExecStart = "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1";
+      Restart = "on-failure";
+    };
+  };
 
   environment.etc."xdg/hypr/hyprland.lua".source = ../desktop/hyprland.lua;
   environment.etc."xdg/hypr/hypridle.conf".source = ../desktop/hypridle.conf;
   environment.etc."xdg/hypr/hyprlock.conf".source = ../desktop/hyprlock.conf;
   environment.etc."xdg/waybar/style.css".source = ../desktop/waybar.css;
   environment.systemPackages = [ power screenshot clipboard apps bar ] ++ (with pkgs; [
-    waybar nwg-drawer gtk3 fuzzel mako swaybg swayosd hypridle hyprpolkitagent
+    waybar nwg-drawer gtk3 fuzzel mako swaybg swayosd hypridle
     brightnessctl playerctl networkmanagerapplet pavucontrol udiskie cliphist wl-clipboard
     libnotify xdg-user-dirs adw-gtk3 adwaita-icon-theme glib gsettings-desktop-schemas
   ]);
