@@ -15,11 +15,11 @@ total=7
 
 usage() {
   cat <<'EOF'
-usage: cache-install [options] [cache-desktop|cache-server|david-server]
+usage: cache-install [options] [cache-desktop|cache-server]
 
 Installs CACHE and ERASES the chosen drive. Anything not given is asked for.
 
-  --config NAME          cache-desktop (or desktop), cache-server (or server), david-server
+  --config NAME          cache-desktop (or desktop), cache-server (or server)
   --disk PATH            the drive to erase, for example /dev/nvme0n1
   --user NAME            your user name
   --full-name TEXT       your name
@@ -174,7 +174,7 @@ locale_re='^[a-z]{2,3}_[A-Z]{2}\.UTF-8$'
 keyboard_re='^[a-z]{2,8}(,[a-z]{2,8})*$'
 accent_re='^#[0-9a-fA-F]{6}$'
 
-valid_config() { case "$1" in cache-desktop|cache-server|david-server) ;; *) return 1 ;; esac; }
+valid_config() { case "$1" in cache-desktop|cache-server) ;; *) return 1 ;; esac; }
 valid_user() {
   [[ $1 =~ $user_re ]] || return 1
   case "$1" in
@@ -190,9 +190,8 @@ valid_keyboard() { [[ $1 =~ $keyboard_re ]]; }
 valid_accent() { [[ $1 =~ $accent_re ]]; }
 
 check_values() {
-  valid_config "$config" || die "Choose what to install: cache-desktop, cache-server or david-server."
+  valid_config "$config" || die "Choose what to install: cache-desktop or cache-server."
   valid_user "$username" || die "The user name '$username' cannot be used. Use lower case letters, digits, - and _, starting with a letter."
-  [ "$config" != david-server ] || [ "$username" = david ] || die "The david-server preset needs the user name david, because its services live in /home/david."
   valid_full_name "$full_name" || die "The full name must not be empty or contain a colon."
   valid_host "$host_name" || die "The computer name '$host_name' cannot be used. Use letters, digits and hyphens."
   valid_zone "$timezone" || die "Unknown time zone: $timezone"
@@ -212,10 +211,7 @@ apply_defaults() {
   [ -n "$encrypt" ] || encrypt=false
   [ -n "$auto_update" ] || auto_update=true
   [ -n "$nvidia" ] || nvidia=false
-  if [ -z "$auto_login" ]; then
-    auto_login=false
-    if [ "$config" = david-server ]; then auto_login=true; fi
-  fi
+  [ -n "$auto_login" ] || auto_login=false
   if [ "$config" = cache-server ]; then auto_login=false; nvidia=false; fi
 }
 
@@ -229,14 +225,14 @@ machine_json() {
       autoUpdate: $autoUpdate, nvidia: $nvidia, accent: $accent}'
 }
 
-# local/hardware.nix: the detected hardware, plus what must win over a preset machine.
+# local/hardware.nix: the detected hardware and the choices that follow from it.
 hardware_module() {
   cat <<'EOF'
 # Written by the CACHE installer. hardware-scan.nix is what was detected on this computer.
 { lib, ... }:
 let m = builtins.fromJSON (builtins.readFile ./machine.json); in {
   imports = [ ./hardware-scan.nix ];
-  # What was chosen for this computer wins over anything a preset machine sets.
+  # What was chosen for this computer.
   cache.disk = lib.mkForce m.disk;
   cache.autoLogin = lib.mkForce (m.autoLogin or false);
   # The passphrase of an encrypted disk is typed at start-up: load the keyboard layout early, and
@@ -327,14 +323,13 @@ ask_missing() {
     say "What do you want to install?"
     say "  1) Desktop: a full computer with windows, apps, a store and settings."
     say "  2) Server: no screen interface, for a machine that runs services."
-    say "  3) david-server (advanced): desktop plus the home services, for David's server."
     while true; do
       ask choice "Number" ""
-      case "$choice" in 1) config=cache-desktop ;; 2) config=cache-server ;; 3) config=david-server ;; *) continue ;; esac
+      case "$choice" in 1) config=cache-desktop ;; 2) config=cache-server ;; *) continue ;; esac
       break
     done
   fi
-  valid_config "$config" || die "Choose what to install: cache-desktop, cache-server or david-server."
+  valid_config "$config" || die "Choose what to install: cache-desktop or cache-server."
   [ -n "$keyboard" ] || ask_valid keyboard "Keyboard layout (us, gb, ro, de, fr, ...)" us valid_keyboard
   load_keyboard
   [ -n "$timezone" ] || ask_valid timezone "Time zone" Europe/Bucharest valid_zone
@@ -364,8 +359,7 @@ ask_missing() {
   check_disk
 
   if [ -z "$username" ]; then
-    if [ "$config" = david-server ]; then username=david
-    else ask_valid username "User name" "" valid_user; fi
+    ask_valid username "User name" "" valid_user
   fi
   [ -n "$full_name" ] || ask_valid full_name "Your name" "$username" valid_full_name
   [ -n "$password" ] || ask_secret password "Password for $username" 6
@@ -381,8 +375,7 @@ ask_missing() {
   [ -n "$auto_update" ] || ask_yes_no auto_update "Install updates automatically" true
   if [ "$config" != cache-server ]; then
     if [ -z "$auto_login" ]; then
-      choice=false; [ "$config" = david-server ] && choice=true
-      ask_yes_no auto_login "Sign in automatically after start-up" "$choice"
+      ask_yes_no auto_login "Sign in automatically after start-up" false
     fi
     [ -n "$nvidia" ] || ask_yes_no nvidia "Use NVIDIA's own driver (GTX 16 series, RTX or newer)" false
   fi

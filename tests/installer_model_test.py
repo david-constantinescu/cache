@@ -17,10 +17,6 @@ class Validation(unittest.TestCase):
         for bad in ("", "David", "2cool", "root", "nixos", "systemd-x", "a b", "x" * 40, "a:b"):
             self.assertNotEqual(model.user_error(bad), "", bad)
 
-    def test_preset_needs_david(self):
-        self.assertEqual(model.user_error("david", model.PRESET), "")
-        self.assertIn("david", model.user_error("ana", model.PRESET))
-
     def test_names_and_hosts(self):
         self.assertEqual(model.full_name_error("Ana Pop"), "")
         self.assertNotEqual(model.full_name_error("a:b"), "")
@@ -108,8 +104,6 @@ class ChoicesTests(unittest.TestCase):
         choices = model.Choices()
         choices.set_config(model.SERVER)
         self.assertEqual(choices.hostname, "cache-server")
-        choices.set_config(model.PRESET)
-        self.assertEqual((choices.hostname, choices.user, choices.auto_login), ("david-server", "david", True))
         choices.set_config(model.DESKTOP)
         self.assertEqual((choices.hostname, choices.auto_login), ("cache-desktop", False))
         choices.hostname = "mybox"

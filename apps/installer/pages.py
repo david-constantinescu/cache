@@ -343,14 +343,8 @@ class Edition(Page):
         self.checks = {}
         first = None
         group = Adw.PreferencesGroup()
-        advanced = Adw.PreferencesGroup()
-        expander = Adw.ExpanderRow(title="Advanced", subtitle="Ready-made machines",
-                                   expanded=self.choices.config == model.PRESET)
-        advanced.add(expander)
-
         entries = [(model.DESKTOP, model.EDITIONS[model.DESKTOP], "computer-symbolic"),
-                   (model.SERVER, model.EDITIONS[model.SERVER], "network-server-symbolic"),
-                   (model.PRESET, model.PRESET_TEXT, "network-server-symbolic")]
+                   (model.SERVER, model.EDITIONS[model.SERVER], "network-server-symbolic")]
         for config, (title, description), icon in entries:
             row = action_row(title, description)
             row.set_subtitle_lines(0)
@@ -362,16 +356,13 @@ class Edition(Page):
             row.add_prefix(check)
             row.add_suffix(Gtk.Image.new_from_icon_name(icon))
             row.set_activatable_widget(check)
-            if config == model.PRESET:
-                expander.add_row(row)
-            else:
-                group.add(row)
+            group.add(row)
             self.checks[config] = check
 
         self.checks[self.choices.config].set_active(True)
         for config, check in self.checks.items():
             check.connect("toggled", self.toggled, config)
-        return self.column(group, advanced)
+        return self.column(group)
 
     def toggled(self, check, config):
         if check.get_active():
@@ -483,17 +474,12 @@ class Account(Page):
             row.connect("entry-activated", lambda _r: self.wizard.go_next())
 
         self.error = text("", "error")
-        self.note = text("", "dim-label")
-        return self.column(person, machine, self.note, self.error)
+        return self.column(person, machine, self.error)
 
     def on_enter(self):
         self.filling = True
-        preset = self.choices.config == model.PRESET
         self.full_name.set_text(self.choices.full_name)
         self.user.set_text(self.choices.user)
-        self.user.set_sensitive(not preset)
-        self.note.set_label("The user name is david because the david-server services live in its home folder."
-                            if preset else "")
         self.host.set_text(self.choices.hostname)
         self.filling = False
         self.read()
@@ -501,7 +487,7 @@ class Account(Page):
     def name_changed(self, row):
         if self.filling:
             return
-        if not self.user_edited and self.choices.config != model.PRESET:
+        if not self.user_edited:
             self.filling = True
             self.user.set_text(model.suggest_username(row.get_text()))
             self.filling = False
@@ -517,7 +503,7 @@ class Account(Page):
         c = self.choices
         return [
             (c.full_name, model.full_name_error(c.full_name)),
-            (c.user, model.user_error(c.user, c.config)),
+            (c.user, model.user_error(c.user)),
             (self.password.get_text() and self.again.get_text(),
              model.secret_error(self.password.get_text(), self.again.get_text(), model.MIN_PASSWORD)),
             (True, model.host_error(c.hostname)),
@@ -710,7 +696,7 @@ class Review(Page):
         self.rows = []
         for title, value in self.choices.summary():
             row = action_row(title)
-            label = Gtk.Label(label=value, xalign=1.0, wrap=True, max_width_chars=42)
+            label = Gtk.Label(label=value, xalign=1.0, wrap=True, hexpand=True)
             label.add_css_class("dim-label")
             row.add_suffix(label)
             self.group.add(row)

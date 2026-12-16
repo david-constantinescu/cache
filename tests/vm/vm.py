@@ -6,6 +6,7 @@
   vm.py key KEY [KEY...]               press keys together, e.g. vm.py key meta_l spc
   vm.py type "text"                    type text (US layout)
   vm.py click X Y                      click at screen pixel X Y (size taken from the last shot)
+  vm.py scroll N                      wheel down N notches
   vm.py stop
 Needs QEMU=... and OVMF=... (directory with OVMF_CODE.fd and OVMF_VARS.fd) in the environment.
 """
@@ -127,6 +128,10 @@ def main(argv):
         type_text(args[0])
     elif command == "click":
         click(int(args[0]), int(args[1]))
+    elif command == "scroll":
+        for _ in range(int(args[0])):
+            for down in (True, False):
+                qmp("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": "wheel-down"}}])
     elif command == "stop":
         qmp("quit")
     else:

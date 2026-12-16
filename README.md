@@ -1,21 +1,26 @@
-# CACHE (NixOS edition)
+# CACHE
 
-Personal OS setup. `david-server` = desktop plus services, `cache-server` = no GUI.
+A personal Linux system built on NixOS, with its own desktop (on Hyprland), installer, store,
+search, settings and automatic updates. Two editions from one installer: desktop and server.
 
-Status: first draft, evaluated only. Not installed or booted anywhere.
+## Install
 
-Not ported yet: CD spinner and music watchers, subtitle grabber and media watch,
-watched-file cleanup, OpenDisplay receiver, morning paper, AnyDesk,
-lid/fan/power-button scripts.
+1. Write the ISO to a USB stick (balenaEtcher, or `dd`). Everything on the stick is erased.
+2. Boot the computer from it. UEFI only, Secure Boot off.
+3. The installer asks for language, network, edition, drive and your account. It erases the whole
+   drive you pick (no dual boot) and needs an internet connection.
 
-## Reinstall from nothing
-1. Build the USB image on any x86_64 Linux machine with Nix:
-   `nix build .#nixosConfigurations.installer.config.system.build.isoImage`
-2. Write `result/iso/*.iso` to a USB stick, boot it (hold Option on a Mac), plug in Ethernet.
-3. `sudo cache-install david-server`, `cache-desktop` or `cache-server`  (erases the disk)
+A text installer is on Ctrl+Alt+F2: `cache-install`.
 
-Works on 64-bit Intel/AMD machines that boot with UEFI. Secure Boot must be off.
-NVIDIA cards use the open `nouveau` driver unless you set `cache.nvidia = true;`.
-4. From your Mac: `scripts/restore.sh david@HOST`
+## Use
 
-The config rebuilds the system. Your files do not: they come from a backup.
+- Super+Space: search. Super+S: store. Super+,: settings. Super+T: terminal. Super+Q: close.
+- `cache install NAME`, `cache remove NAME`, `cache update`, `cache rollback`.
+
+## Develop
+
+Build the ISO on an x86_64 machine with Nix:
+
+    nix build .#nixosConfigurations.installer.config.system.build.isoImage
+
+Tests: `python3 -m unittest discover -s tests -p '*_test.py'`.

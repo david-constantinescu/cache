@@ -17,13 +17,11 @@ ENGINE_STEPS = [
 
 DESKTOP = "cache-desktop"
 SERVER = "cache-server"
-PRESET = "david-server"
 
 EDITIONS = {
     DESKTOP: ("Desktop", "A full computer with windows, apps, a store and settings, for everyday use."),
     SERVER: ("Server", "No screen interface, only a text console and remote access, for a machine that runs services."),
 }
-PRESET_TEXT = ("david-server", "The desktop plus the home services, only for David's server machine.")
 
 # (locale, name shown)
 LANGUAGES = [
@@ -119,15 +117,13 @@ MIN_PASSPHRASE = 8
 
 # ---- validation: each returns "" when fine, otherwise what to tell the user -------------------
 
-def user_error(name, config=DESKTOP):
+def user_error(name):
     if not name:
         return "Enter a user name."
     if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,30}", name):
         return "Use lower case letters, digits, - and _ only, starting with a letter."
     if name in RESERVED_USERS or name.startswith(("systemd", "nixbld")):
         return f"The name {name} is used by the system. Choose another one."
-    if config == PRESET and name != "david":
-        return "The david-server preset needs the user name david."
     return ""
 
 
@@ -346,12 +342,6 @@ class Choices:
             return
         if self.hostname == default_host(self.config):
             self.hostname = default_host(config)
-        if config == PRESET:
-            self.user = "david"
-            self.full_name = self.full_name or "David"
-            self.auto_login = True
-        elif self.config == PRESET:
-            self.auto_login = False
         self.config = config
 
     def engine_args(self, password_file, luks_file=None):
@@ -385,7 +375,7 @@ class Choices:
 
         languages = dict(LANGUAGES)
         keyboards = dict(KEYBOARDS)
-        edition = PRESET_TEXT[0] if self.config == PRESET else EDITIONS[self.config][0]
+        edition = EDITIONS[self.config][0]
         rows = [
             ("Edition", edition),
             ("Drive", f"{disk_title(self.disk)} ({self.disk['path']})" if self.disk else "Not chosen"),

@@ -10,8 +10,8 @@ in {
   imports = lib.optional (builtins.pathExists hw) hw;
 
   options.cache = {
-    user = str (m.user or "david") "The main user";
-    fullName = str (m.fullName or "David") "Their display name";
+    user = str (m.user or "user") "The main user";
+    fullName = str (m.fullName or "") "Their display name";
     # no real device as a default: formatting must always name one
     disk = str (m.disk or "/dev/disk/by-id/CACHE-NO-DISK-CHOSEN") "Disk the installer erases";
     encrypt = bool (m.encrypt or false) "Encrypt the disk with LUKS";
@@ -26,7 +26,7 @@ in {
     accent = str (m.accent or "#7DDB3B") "Default accent colour";
     sshKeys = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      default = [ "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICTtPvP7fxLL6nET+//5fwhP0xETj2K9ntpnMxgqqsng" ];
+      default = [ ];
     };
   };
 

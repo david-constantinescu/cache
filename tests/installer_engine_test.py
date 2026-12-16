@@ -88,8 +88,7 @@ class Check(unittest.TestCase):
         choices = model.Choices()
         choices.set_config(config)
         choices.disk = {"path": FREE, "size": 1, "model": "x"}
-        if config != model.PRESET:
-            choices.user, choices.full_name = "ana", "Ana O'Brien \"Pop\" $(id)"
+        choices.user, choices.full_name = "ana", "Ana O'Brien \"Pop\" $(id)"
         return choices
 
     def check(self, choices):
@@ -109,7 +108,7 @@ class Check(unittest.TestCase):
         return head, json.loads(body)
 
     def test_what_the_wizard_sends_is_accepted(self):
-        for config in (model.DESKTOP, model.SERVER, model.PRESET):
+        for config in (model.DESKTOP, model.SERVER):
             choices = self.choices(config)
             choices.encrypt = config == model.DESKTOP
             head, settings = self.settings(self.check(choices))
@@ -118,7 +117,7 @@ class Check(unittest.TestCase):
             self.assertEqual(settings["disk"], FREE)
             self.assertEqual(settings["fullName"], choices.full_name)
             self.assertEqual(settings["encrypt"], choices.encrypt)
-            self.assertEqual(settings["autoLogin"], config == model.PRESET)
+            self.assertEqual(settings["autoLogin"], False)
 
     def test_defaults_and_short_names(self):
         head, settings = self.settings(run_engine(
@@ -147,7 +146,6 @@ class Check(unittest.TestCase):
         self.refused(good + ["--accent", "green"], "accent")
         self.refused(good + ["--locale", "english"], "language")
         self.refused(good + ["--timezone", "../etc/passwd"], "time zone")
-        self.refused(["--config", "david-server", "--user", "ana", "--disk", FREE], "david")
         self.refused(["--config", "cache-nas", "--user", "ana", "--disk", FREE], "Choose what to install")
         self.refused(["--user", "root", "--config", "desktop", "--disk", FREE], "user name")
 
@@ -268,7 +266,7 @@ esac""")
         self.assertEqual(stat.S_IMODE(os.stat(etc).st_mode), 0o755)
         self.assertFalse(os.path.exists(self.marker))
 
-    def test_a_preset_that_names_another_drive_stops_before_erasing(self):
+    def test_a_description_that_names_another_drive_stops_before_erasing(self):
         self.write("device", "/dev/sda")
         result = self.install()
         self.assertNotEqual(result.returncode, 0)

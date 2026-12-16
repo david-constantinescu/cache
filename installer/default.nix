@@ -26,11 +26,17 @@ in {
 
   config = {
     nix.settings.experimental-features = [ "nix-command" "flakes" ];
-    users.users.root.openssh.authorizedKeys.keys = self.nixosConfigurations.david-server.config.users.users.david.openssh.authorizedKeys.keys;
-    environment.etc."cache".source = self;
+    # what an installed system is built from: no tests, no machine-specific extras
+    environment.etc."cache".source = builtins.path {
+      name = "cache-source";
+      path = self;
+      filter = path: _type: !(builtins.elem (baseNameOf path) [ "tests" "extras" "__pycache__" ".git" ]);
+    };
     environment.systemPackages = [
       pkgs.git
       pkgs.jq
+      pkgs.adwaita-icon-theme # symbolic icons on the installer pages
+      pkgs.librsvg
       disko.packages.x86_64-linux.disko
       app
       engine
