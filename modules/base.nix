@@ -1,5 +1,5 @@
 { config, pkgs, lib, ... }: {
-  imports = [ ./options.nix ./cli.nix ./drivers.nix ./disk.nix ./updates.nix ];
+  imports = [ ./options.nix ./cli.nix ./drivers.nix ./disk.nix ./updates.nix ./region.nix ];
 
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
   nix.gc = { automatic = true; dates = "weekly"; options = "--delete-older-than 30d"; };

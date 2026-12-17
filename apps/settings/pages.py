@@ -16,7 +16,9 @@ STATUS_FILE = "/var/lib/heap-update/status.json"
 
 
 def date_words(timestamp):
-    return time.strftime("%d %B %Y at %H:%M", time.localtime(timestamp))
+    when = time.localtime(timestamp)
+    return "%s %d, %d at %d:%02d %s" % (time.strftime("%B", when), when.tm_mday, when.tm_year,
+                                        when.tm_hour % 12 or 12, when.tm_min, "PM" if when.tm_hour >= 12 else "AM")
 
 
 def button(label, on_click, suggested=False, destructive=False):
@@ -67,6 +69,69 @@ class Page:
 
     def set_busy(self, busy):
         pass
+
+
+# ---------------------------------------------------------------- dock and control center
+
+class DockPage(Page):
+    def build(self):
+        self.updating = True
+        self.path = settingslib.dock_path(os.environ)
+        self.switches = {}
+        for title, description, rows in (
+                ("Clock", "The date and time in the right corner", (
+                    ("clock24", "24-hour time", "18:41 instead of 6:41 PM, here and on the lock screen"),
+                    ("date", "Show the date", ""),
+                    ("seconds", "Show seconds", ""))),
+                ("Dock", "The bar along the top", (
+                    ("player", "Now playing", "What is playing, in the middle"),
+                    ("search", "Search button", "Command and Space opens search either way"),
+                    ("battery_percent", "Battery percentage", "The number inside the battery")))):
+            group = self.group(title, description)
+            for key, name, hint in rows:
+                switch = Adw.SwitchRow(title=name, subtitle=hint)
+                switch.connect("notify::active", self.on_switch, key)
+                group.add(switch)
+                self.switches[key] = switch
+        center = self.group("Control Center", "To add, remove, resize or rearrange controls, open the "
+                                              "Control Center and choose Edit Controls at the bottom.")
+        center.add(row("Restore the usual controls", "Puts every control back where it started",
+                       button("Restore", self.restore)))
+        self.updating = False
+
+    def refresh(self):
+        self.updating = True
+        saved = settingslib.read_dock(self.path)
+        for key, switch in self.switches.items():
+            switch.set_active(settingslib.dock_value(saved, key))
+        self.updating = False
+
+    def on_switch(self, switch, _property, key):
+        if self.updating:
+            return
+        value = switch.get_active()
+        try:
+            settingslib.write_dock(self.path, key, value)
+            if key == "clock24":
+                with open(os.path.join(os.path.dirname(self.path), "clock-format"), "w") as handle:
+                    handle.write(settingslib.clock_format(value) + "\n")
+        except OSError as error:
+            self.window.toast("Could not save that: %s" % error)
+            return
+        if key == "clock24":  # and the apps that show a time of their own
+            format = "24h" if value else "12h"
+            schemas = ("org.gnome.desktop.interface", "org.gtk.Settings.FileChooser",
+                       "org.gtk.gtk4.Settings.FileChooser")
+            self.window.background(lambda: [run_command(["gsettings", "set", schema, "clock-format", format])
+                                            for schema in schemas], lambda _results: None)
+
+    def restore(self):
+        try:
+            settingslib.write_dock(self.path, "controls", None)
+        except OSError as error:
+            self.window.toast("Could not save that: %s" % error)
+            return
+        self.window.toast("The Control Center is as it was at first")
 
 
 # ---------------------------------------------------------------- appearance
@@ -975,6 +1040,7 @@ class AboutPage(Page):
 
 PAGE_TYPES = {
     "appearance": AppearancePage,
+    "dock": DockPage,
     "displays": DisplaysPage,
     "network": NetworkPage,
     "bluetooth": BluetoothPage,

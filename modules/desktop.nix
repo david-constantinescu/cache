@@ -113,7 +113,9 @@ in {
   # no close, minimise or maximise buttons in apps that draw their own window frame
   programs.dconf.profiles.user.databases = [
     { settings."org/gnome/desktop/wm/preferences".button-layout = ":"; }
-    { settings."org/gnome/desktop/interface".icon-theme = "HeapOS"; }
+    { settings."org/gnome/desktop/interface" = { icon-theme = "HeapOS"; clock-format = "12h"; }; }
+    { settings."org/gtk/settings/file-chooser".clock-format = "12h"; }
+    { settings."org/gtk/gtk4/settings/file-chooser".clock-format = "12h"; }
   ];
 
   # Apple keyboards: F1 to F12 are ordinary keys, Fn gives brightness, volume and the rest.
@@ -135,6 +137,7 @@ in {
     AttrKeyboardIntegration=internal
   '';
   hardware.graphics.enable = true;
+  services.power-profiles-daemon.enable = lib.mkDefault true; # Low Power Mode in the control center
   # GTK would draw with Vulkan, which is incomplete on Intel chips of the 2012 generation
   environment.sessionVariables.GSK_RENDERER = lib.mkDefault "gl";
   services.pipewire = { enable = true; alsa.enable = true; pulse.enable = true; };
@@ -154,6 +157,7 @@ in {
     enable = true;
     theme = { name = "adw-gtk3-dark"; package = pkgs.adw-gtk3; };
     settings.GTK.application_prefer_dark_theme = true;
+    settings.widget.clock.format = "%a %b %-d  %-I:%M %p";
   };
   services.greetd.settings.initial_session = lib.mkIf config.heap.autoLogin {
     command = "uwsm start -e -D Hyprland hyprland-uwsm.desktop";
@@ -199,7 +203,7 @@ in {
   environment.etc."xdg/hypr/hyprlock.conf".source = ../desktop/hyprlock.conf;
   environment.systemPackages = [ power screenshot clipboard apps dock icons pkgs.whitesur-icon-theme ] ++ (with pkgs; [
     nwg-drawer gtk3 fuzzel mako swaybg swayosd hypridle
-    brightnessctl playerctl networkmanagerapplet pavucontrol udiskie cliphist wl-clipboard
+    brightnessctl playerctl hyprsunset hyprpicker wf-recorder networkmanagerapplet pavucontrol udiskie cliphist wl-clipboard
     libnotify xdg-user-dirs adw-gtk3 adwaita-icon-theme glib gsettings-desktop-schemas
   ]);
   fonts.packages = with pkgs; [ inter noto-fonts noto-fonts-color-emoji nerd-fonts.jetbrains-mono ];

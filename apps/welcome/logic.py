@@ -227,7 +227,8 @@ def update_summary(status):
     if not when:
         return "No automatic update has run yet."
     stamp = datetime.fromtimestamp(when)
-    day = "%d %s at %s" % (stamp.day, stamp.strftime("%B"), stamp.strftime("%H:%M"))
+    day = "%s %d at %d:%02d %s" % (stamp.strftime("%B"), stamp.day, stamp.hour % 12 or 12, stamp.minute,
+                                  "PM" if stamp.hour >= 12 else "AM")
     text = {
         "updated": "Updates were installed on %s.",
         "current": "Already up to date when checked on %s.",

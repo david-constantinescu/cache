@@ -1,13 +1,18 @@
 """The dock. Run: python3 -m unittest tests.dock_test"""
+import json
 import os
 import sys
 import tempfile
+import time
 import unittest
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "apps", "dock"))
+for folder in ("dock", "settings"):
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "apps", folder))
 
+import controls  # noqa: E402
 import docklib  # noqa: E402
+import settingslib  # noqa: E402
 
 
 def window(cls, address, history, title="w"):
@@ -110,6 +115,79 @@ class Status(Base):
         self.put("leds/smc::kbd_backlight/max_brightness", "255")
         self.assertEqual(docklib.light(os.path.join(self.root, "leds"), "*kbd_backlight*"),
                          ("smc::kbd_backlight", 0.2))
+
+    def test_clock_reads_like_a_mac(self):
+        def at(hour, minute, **changes):
+            when = time.struct_time((2026, 12, 7, hour, minute, 9, 0, 341, 0))
+            return docklib.clock_text(when, dict(docklib.PREFS, **changes))
+
+        self.assertEqual(at(18, 41), "Mon Dec 7  6:41 PM")
+        self.assertEqual(at(0, 5, date=False), "12:05 AM")
+        self.assertEqual(at(12, 0, date=False), "12:00 PM")
+        self.assertEqual(at(9, 3, date=False, seconds=True), "9:03:09 AM")
+        self.assertEqual(at(18, 41, date=False, clock24=True), "18:41")
+        when = time.struct_time((2026, 12, 7, 0, 5, 9, 0, 341, 0))
+        self.assertEqual(os.path.basename(docklib.recording_path("/h", when)),
+                         "Screen Recording 2026-12-07 at 12.05.09 AM.mp4")
+
+    def test_vpns(self):
+        listing = "Home:802-11-wireless:yes\nwork:vpn:no\nwg0:wireguard:yes\n"
+        self.assertEqual(docklib.vpn_connections(listing), [("wg0", True), ("work", False)])
+
+    def test_choices_are_kept_and_shared_with_settings(self):
+        path = os.path.join(self.root, "heap", "dock.json")
+        self.assertEqual(docklib.load_prefs(path), dict(docklib.PREFS, controls=None))
+        self.assertEqual(settingslib.DOCK_DEFAULTS, docklib.PREFS)
+        settingslib.write_dock(path, "clock24", True)
+        docklib.save_prefs(path, {"controls": controls.default_layout()})
+        found = docklib.load_prefs(path)
+        self.assertTrue(found["clock24"])
+        self.assertEqual(found["controls"], controls.default_layout())
+        settingslib.write_dock(path, "controls", None)
+        self.assertIsNone(docklib.load_prefs(path)["controls"])
+        self.assertTrue(docklib.load_prefs(path)["clock24"])
+        self.put("heap/dock.json", "not json")
+        self.assertEqual(docklib.load_prefs(path), dict(docklib.PREFS, controls=None))
+        self.put("heap/dock.json", json.dumps({"date": "yes"}))
+        self.assertTrue(docklib.load_prefs(path)["date"])
+
+
+class Controls(unittest.TestCase):
+    def names(self, layout):
+        return [name for name, _size in layout["shown"]]
+
+    def test_every_control_is_somewhere(self):
+        layout = controls.default_layout()
+        self.assertEqual(sorted(self.names(layout) + layout["hidden"]), sorted(controls.BY_ID))
+        for control in controls.CATALOG:
+            self.assertIn(control.size, control.sizes)
+
+    def test_a_saved_layout_is_tidied(self):
+        saved = {"shown": [["mic", 4], ["wifi", 9], ["gone", 1], ["wifi", 1], "junk"], "hidden": ["sound", 7]}
+        layout = controls.clean_layout(saved)
+        self.assertEqual(layout["shown"][:2], [["mic", 4], ["wifi", 2]])
+        self.assertIn("sound", layout["hidden"])
+        self.assertEqual(sorted(self.names(layout) + layout["hidden"]), sorted(controls.BY_ID))
+        self.assertEqual(controls.clean_layout("nonsense"), controls.default_layout())
+
+    def test_packing_never_overflows_a_row(self):
+        cells = controls.pack({"shown": [["wifi", 2], ["night", 1], ["focus", 2], ["display", 4]], "hidden": []})
+        self.assertEqual(cells, [("wifi", 0, 0, 2), ("night", 2, 0, 1), ("focus", 0, 1, 2), ("display", 0, 2, 4)])
+        self.assertEqual(controls.pack({"shown": [["wifi", 2], ["night", 1]], "hidden": []}, {"wifi"}),
+                         [("night", 0, 0, 1)])
+
+    def test_editing(self):
+        layout = {"shown": [["wifi", 2], ["display", 4], ["night", 1]], "hidden": ["zoom"]}
+        self.assertEqual(self.names(controls.move(layout, "night", -1, {"display"})), ["night", "display", "wifi"])
+        self.assertEqual(self.names(controls.move(layout, "wifi", -1)), ["wifi", "display", "night"])
+        self.assertEqual(self.names(controls.drop(layout, "night", "wifi")), ["night", "wifi", "display"])
+        self.assertEqual(self.names(controls.drop(layout, "wifi", "night")), ["display", "night", "wifi"])
+        removed = controls.remove(layout, "display")
+        self.assertEqual(removed["hidden"], ["zoom", "display"])
+        self.assertEqual(self.names(controls.add(removed, "zoom")), ["wifi", "night", "zoom"])
+        self.assertEqual(controls.resize(layout, "wifi")["shown"][0], ["wifi", 1])
+        self.assertEqual(controls.resize(layout, "display")["shown"][1], ["display", 4])
+        self.assertEqual(self.names(layout), ["wifi", "display", "night"])  # the original is left alone
 
 
 if __name__ == "__main__":

@@ -17,10 +17,16 @@ the installer) and a Fedora-based version.
 
 ## The desktop
 
-- The dock, a bar on top: the HeapOS menu, the names of the open apps (a dot for every window), what is
-  playing (with its controls), and one button for network, Bluetooth, sound, light and battery.
-  Only what is open is in the bar; start things with Super, Super+Space or the menu. Right-click a
-  name for its windows, New Window and Quit.
+- The dock, a bar on top: the HeapOS menu and the names of the open apps (a dot for every window) on the
+  left, what is playing (with its controls) in the very middle, and search, the Control Center and the
+  date and time on the right. Only what is open is in the bar; start things with Super, Super+Space or the
+  menu. Right-click a name for its windows, New Window and Quit.
+- The Control Center has Wi-Fi, Bluetooth, Airplane Mode, Do Not Disturb, Night Shift, brightness,
+  keyboard light, sound and microphone, battery and Low Power Mode, screenshot, screen recording (without
+  sound), Keep Awake and more. Edit Controls at the bottom adds, removes, resizes and rearranges them.
+- American formats by default: 6:41 PM, "December 17, 2026", letter paper, inches and °F, whatever the
+  language. Settings, Dock & Control Center has 24-hour time and what the bar shows. The time zone is
+  separate (Settings, Time zone).
   One desktop, no numbered workspaces, no title bars added to windows.
 - Super on its own shows every app, Super+Space searches, Super+Q or Alt+F4 closes, Alt+Tab or Super+Tab
   switches apps as on a Mac (Alt+` cycles one app's windows),

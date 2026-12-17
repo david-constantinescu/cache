@@ -17,6 +17,7 @@ in {
     encrypt = bool (m.encrypt or false) "Encrypt the disk with LUKS";
     timeZone = str (m.timeZone or "Europe/Bucharest") "";
     locale = str (m.locale or "en_US.UTF-8") "";
+    region = str (m.region or "en_US.UTF-8") "Formats for dates, times, numbers, paper and units";
     keyboard = str (m.keyboard or "us") "XKB layout";
     autoLogin = bool false "Start the desktop without a login screen";
     neverSleep = bool false "Never suspend, ignore the lid";

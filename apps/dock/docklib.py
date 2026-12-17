@@ -3,6 +3,8 @@ import glob
 import json
 import os
 import re
+import tempfile
+import time
 from urllib.parse import urlsplit
 
 # windows that belong to the desktop itself, not to an app the user runs
@@ -178,6 +180,68 @@ def marquee_offset(elapsed, text_width, area_width, gap=40, speed=30, pause=2.0)
     return 0 if moving <= 0 else moving * speed
 
 
+def clock_text(when, prefs):
+    """The date and time in the corner, written as a Mac does: "Thu Dec 17  6:41 PM"."""
+    text = "%d:%02d" % (when.tm_hour if prefs["clock24"] else when.tm_hour % 12 or 12, when.tm_min)
+    if prefs["seconds"]:
+        text += ":%02d" % when.tm_sec
+    if not prefs["clock24"]:
+        text += " PM" if when.tm_hour >= 12 else " AM"
+    if prefs["date"]:
+        text = "%s %d  %s" % (time.strftime("%a %b", when), when.tm_mday, text)
+    return text
+
+
+def recording_path(home, when):
+    name = "Screen Recording %s at %d.%02d.%02d %s.mp4" % (
+        time.strftime("%Y-%m-%d", when), when.tm_hour % 12 or 12, when.tm_min, when.tm_sec,
+        "PM" if when.tm_hour >= 12 else "AM")
+    return os.path.join(home, "Videos", name)
+
+
+# ---------------------------------------------------------------- what the user chose
+
+# the bar's options; Settings writes them, the control center keeps its layout in the same file
+PREFS = {"clock24": False, "date": True, "seconds": False, "player": True, "search": True,
+         "battery_percent": True}
+
+
+def prefs_path(env):
+    home = env.get("HOME") or os.path.expanduser("~")
+    return os.path.join(env.get("XDG_CONFIG_HOME") or os.path.join(home, ".config"), "heap", "dock.json")
+
+
+def load_prefs(path):
+    """Every option with a value, whatever the file holds; "controls" is as written, or None."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            saved = json.load(handle)
+    except (OSError, ValueError):
+        saved = {}
+    if not isinstance(saved, dict):
+        saved = {}
+    found = {key: saved[key] if isinstance(saved.get(key), bool) else value for key, value in PREFS.items()}
+    found["controls"] = saved.get("controls")
+    return found
+
+
+def save_prefs(path, changes):
+    """Change some keys and keep the rest; the file is replaced whole."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            saved = json.load(handle)
+    except (OSError, ValueError):
+        saved = {}
+    if not isinstance(saved, dict):
+        saved = {}
+    saved.update(changes)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    handle, temporary = tempfile.mkstemp(dir=os.path.dirname(path), suffix=".tmp")
+    with os.fdopen(handle, "w", encoding="utf-8") as output:
+        json.dump(saved, output, indent=2)
+    os.replace(temporary, path)
+
+
 # ---------------------------------------------------------------- status
 
 def split_terse(line):
@@ -210,6 +274,13 @@ def parse_devices(output):
         if kind in found:
             return kind, found[kind]
     return None, ""
+
+
+def vpn_connections(output):
+    """(name, is it up) of every VPN in `nmcli -t -f NAME,TYPE,ACTIVE connection show`, up ones first."""
+    found = [(parts[0], parts[2] == "yes") for parts in map(split_terse, output.splitlines())
+             if len(parts) >= 3 and parts[1] in ("vpn", "wireguard")]
+    return sorted(found, key=lambda v: not v[1])
 
 
 def signal_level(signal):

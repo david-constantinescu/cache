@@ -35,6 +35,20 @@ popover.panel > contents { border-radius: 16px; padding: 10px; background: #2a2a
 .panel .dim { opacity: 0.65; font-size: 11px; }
 .panel button.round { min-width: 32px; min-height: 32px; padding: 0; border-radius: 999px; }
 .panel button.round:checked { background: @accent; color: @on_accent; }
+.panel button.round { background: alpha(#f2f2f7, 0.12); }
+.panel button.round:hover { background: alpha(#f2f2f7, 0.2); }
+.panel button.round:checked:hover { background: @accent; }
+.panel .small { padding: 2px 0; }
+.panel .caption { font-size: 10px; opacity: 0.85; }
+.panel button.tile { min-width: 0; }
+.panel button.tile.editing { border: 1px dashed alpha(#f2f2f7, 0.35); margin: 4px 4px 0 0; padding: 6px 2px; }
+.panel button.tile.selected { border: 2px solid @accent; }
+.panel button.badge { min-width: 18px; min-height: 18px; padding: 0; border-radius: 999px; background: #6c6c72; }
+.panel button.edit, .panel button.done { padding: 4px 14px; border-radius: 999px; background: alpha(#f2f2f7, 0.10);
+  font-size: 12px; min-height: 22px; }
+.panel button.done { background: @accent; color: @on_accent; }
+.panel button.add { padding: 4px 8px; }
+window.dock button.recording { padding: 6px 9px; color: #ff453a; }
 popover.menu > contents { border-radius: 10px; padding: 5px; }
 popover.menu button { min-height: 26px; padding: 0 10px; border-radius: 6px; font-weight: 400; }
 popover.menu button:hover { background: @accent; color: @on_accent; }

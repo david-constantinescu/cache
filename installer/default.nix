@@ -39,6 +39,7 @@ in {
   imports = [
     "${modulesPath}/installer/cd-dvd/installation-cd-base.nix"
     ../modules/options.nix
+    ../modules/region.nix
     ../modules/drivers.nix
     ../modules/desktop.nix
   ];

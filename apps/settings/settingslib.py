@@ -2,10 +2,12 @@
 import json
 import os
 import re
+import tempfile
 
 # name (for --page), title, icon
 PAGES = (
     ("appearance", "Appearance", "preferences-desktop-appearance-symbolic"),
+    ("dock", "Dock & Control Center", "view-app-grid-symbolic"),
     ("displays", "Displays", "video-display-symbolic"),
     ("network", "Network", "network-wireless-symbolic"),
     ("bluetooth", "Bluetooth", "bluetooth-symbolic"),
@@ -23,6 +25,7 @@ _ALIASES = {
     "wifi": "network", "wi-fi": "network",
     "audio": "sound", "volume": "sound",
     "time": "timezone", "time-zone": "timezone", "clock": "timezone",
+    "bar": "dock", "topbar": "dock", "top-bar": "dock", "control-center": "dock",
     "driver": "drivers", "firmware": "drivers",
     "update": "updates", "upgrade": "updates",
     "info": "about",
@@ -33,6 +36,49 @@ ACCENTS = (
     ("Blue", "#0a84ff"), ("Purple", "#bf5af2"), ("Pink", "#ff375f"), ("Red", "#ff453a"),
     ("Orange", "#ff9f0a"), ("Yellow", "#ffd60a"), ("Green", "#32d74b"), ("Graphite", "#8e8e93"),
 )
+
+# the dock's options: (key, default). The dock reads the same file (apps/dock/docklib.py)
+DOCK_DEFAULTS = {"clock24": False, "date": True, "seconds": False, "player": True, "search": True,
+                 "battery_percent": True}
+
+
+def dock_path(env):
+    home = env.get("HOME") or os.path.expanduser("~")
+    return os.path.join(env.get("XDG_CONFIG_HOME") or os.path.join(home, ".config"), "heap", "dock.json")
+
+
+def read_dock(path):
+    """The whole file as a dict; empty when missing or broken."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            saved = json.load(handle)
+    except (OSError, ValueError):
+        return {}
+    return saved if isinstance(saved, dict) else {}
+
+
+def dock_value(saved, key):
+    return saved[key] if isinstance(saved.get(key), bool) else DOCK_DEFAULTS[key]
+
+
+def write_dock(path, key, value):
+    """Set one option (None forgets it) and keep the rest; the file is replaced whole."""
+    saved = read_dock(path)
+    if value is None:
+        saved.pop(key, None)
+    else:
+        saved[key] = value
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    handle, temporary = tempfile.mkstemp(dir=os.path.dirname(path), suffix=".tmp")
+    with os.fdopen(handle, "w", encoding="utf-8") as output:
+        json.dump(saved, output, indent=2)
+    os.replace(temporary, path)
+
+
+def clock_format(twenty_four):
+    """The lock screen's clock, as a `date` format."""
+    return "%H:%M" if twenty_four else "%-I:%M %p"
+
 
 # what heap-helper accepts for "set"
 _HELPER_VALUE = re.compile(r"^[A-Za-z0-9_+,/-]+$")

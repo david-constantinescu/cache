@@ -65,6 +65,7 @@ class Battery(Gtk.DrawingArea):
     def __init__(self):
         super().__init__(content_width=34, content_height=16, valign=Gtk.Align.CENTER)
         self.state = None
+        self.number = True
         self.set_draw_func(self._draw)
 
     def set_state(self, state):
@@ -96,6 +97,8 @@ class Battery(Gtk.DrawingArea):
         if inner > 0:
             rounded(cr, 2, 2, max(inner, 3), height - 4, 3)
             cr.fill()
+        if not self.number:
+            return
         layout = self.create_pango_layout(str(percent))
         layout.set_font_description(Pango.FontDescription.from_string("Inter Bold 7.5"))
         text_width, text_height = layout.get_pixel_size()

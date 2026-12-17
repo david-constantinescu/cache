@@ -8,7 +8,9 @@ import docklib
 import hypr
 import media
 from menu import SystemMenu
-from panel import Follow, Panel, command
+from panel import Panel
+from run import Follow, command
+import system
 from switcher import Switcher
 from widgets import Battery, Dots, Marquee, Progress, icon_button
 
@@ -89,6 +91,7 @@ class NowPlaying(Gtk.Box):
         super().__init__(spacing=8, valign=Gtk.Align.CENTER, visible=False)
         self.add_css_class("media")
         self.state, self.art_url, self.player = None, None, None
+        self.wanted = True  # Settings can keep the player out of the bar
         self.art = Gtk.Image.new_from_icon_name("audio-x-generic-symbolic")
         self.art.set_pixel_size(34)
         self.art.set_overflow(Gtk.Overflow.HIDDEN)
@@ -119,7 +122,7 @@ class NowPlaying(Gtk.Box):
 
     def show_state(self, state):
         self.state = state
-        self.set_visible(state is not None)
+        self.set_visible(state is not None and self.wanted)
         if state is None:
             return
         self.title.set_text(state["title"])
@@ -149,9 +152,10 @@ class NowPlaying(Gtk.Box):
 class Status(Gtk.Button):
     """Network, Bluetooth, sound and battery in one; opens the control center."""
 
-    def __init__(self):
+    def __init__(self, recording):
         super().__init__(valign=Gtk.Align.CENTER)
         self.add_css_class("status")
+        self.recording = recording  # the bar's own stop button, seen only while recording
         box = Gtk.Box(spacing=10)
         self.network = Gtk.Image.new_from_icon_name("network-offline-symbolic")
         self.bluetooth = Gtk.Image.new_from_icon_name("bluetooth-active-symbolic")
@@ -163,7 +167,7 @@ class Status(Gtk.Button):
         self.set_child(box)
         self.set_tooltip_text("Control Center")
         self.update_property([Gtk.AccessibleProperty.LABEL], ["Control Center"])
-        self.panel = Panel(self.refresh)
+        self.panel = Panel(self.refresh, docklib.prefs_path(os.environ))
         self.panel.set_parent(self)
         self.connect("clicked", lambda _b: self.panel.popup())
         self.refresh()
@@ -182,6 +186,7 @@ class Status(Gtk.Button):
         command(["bluetoothctl", "devices", "Connected"],
                 lambda ok, out, _e: self.bluetooth.set_visible(ok and out.startswith("Device ")))
         self.battery.set_state(docklib.battery())
+        system.SWITCHES["record"].read(lambda on, _words, _there: self.recording.set_visible(on))
 
     def show_network(self):
         command(["nmcli", "-t", "-f", "TYPE,STATE,CONNECTION", "device"], self._show_network)
@@ -244,20 +249,34 @@ class Dock(Adw.Application):
         Layer.auto_exclusive_zone_enable(self.window)
         Layer.set_keyboard_mode(self.window, Layer.KeyboardMode.NONE)
 
-        bar = Gtk.Box()
-        bar.append(SystemMenu())
+        # three parts, as on a Mac: menu and apps, what is playing in the very middle, then the rest
+        left = Gtk.Box(hexpand=True)
+        left.append(SystemMenu())
         self.names = Gtk.Box()
-        # takes the room that is left; with very many apps open the names scroll instead of pushing
+        # asks for no width of its own, so each side gets exactly half of what the player leaves, and with
+        # very many apps open the names scroll instead of pushing the player off centre
         self.scroller = Gtk.ScrolledWindow(child=self.names, hexpand=True, vscrollbar_policy=Gtk.PolicyType.NEVER,
                                            hscrollbar_policy=Gtk.PolicyType.EXTERNAL)
-        bar.append(self.scroller)
+        left.append(self.scroller)
         self.playing = NowPlaying()
-        self.playing.set_hexpand(False)  # its own size; the rest is for the app names
-        bar.append(self.playing)
-        bar.append(icon_button("system-search-symbolic", "Search", lambda: hypr.run("heap-launcher"), "search"))
-        bar.append(Status())
-        bar.append(self._clock())  # in the corner, as on a Mac: there is no room for it in the middle
+        self.playing.set_hexpand(False)  # its own size: the sides share the rest equally
+        right = Gtk.Box(hexpand=True, halign=Gtk.Align.END)
+        stop = icon_button("media-record-symbolic", "Stop recording", self._stop_recording, "recording")
+        stop.set_visible(False)
+        right.append(stop)
+        self.search = icon_button("system-search-symbolic", "Search", lambda: hypr.run("heap-launcher"), "search")
+        right.append(self.search)
+        self.status = Status(stop)
+        right.append(self.status)
+        right.append(self._clock())
+        bar = Gtk.CenterBox(start_widget=left, center_widget=self.playing, end_widget=right)
+        # with nothing playing there is no middle to guard: the names may use all the right side leaves free
+        share = lambda *_: right.set_hexpand(self.playing.get_visible())
+        self.playing.connect("notify::visible", share)
+        share()
         self.window.set_child(bar)
+        self._apply_prefs()
+        self.prefs_watch = self._watch(docklib.prefs_path(os.environ), self._apply_prefs)
 
         self.switcher = Switcher(self, lambda: self.apps, self._fresh_groups)
         try:
@@ -304,12 +323,29 @@ class Dock(Adw.Application):
         button.connect("clicked", lambda _b: popover.popup())
 
         def tick():
-            button.set_label(time.strftime("%a %d %b  %H:%M"))
+            button.set_label(docklib.clock_text(time.localtime(), self.prefs))
             return True
 
+        self.tick = tick
+        self.prefs = docklib.load_prefs(docklib.prefs_path(os.environ))
         tick()
-        GLib.timeout_add_seconds(5, tick)
+        GLib.timeout_add_seconds(1, tick)
         return button
+
+    # ---- the user's choices
+
+    def _apply_prefs(self):
+        self.prefs = docklib.load_prefs(docklib.prefs_path(os.environ))
+        self.tick()
+        self.search.set_visible(self.prefs["search"])
+        self.playing.wanted = self.prefs["player"]
+        self.playing.show_state(self.playing.state)
+        self.status.battery.number = self.prefs["battery_percent"]
+        self.status.battery.queue_draw()
+        self.status.panel.reload()
+
+    def _stop_recording(self):
+        system.SWITCHES["record"].set(False, self.status.refresh)
 
     # ---- windows and apps
 
