@@ -27,23 +27,7 @@ write_json() { # file jq-filter [jq options...]
 }
 
 # new apps and updates get the same short names as the rest
-rename_apps() {
-  if [ -d /usr/share/heapos/apps/dock ]; then
-    python3 /usr/share/heapos/apps/dock/names.py /var/lib/flatpak/exports/share/applications /usr/local/share/applications 2>/dev/null || true
-    python3 - <<'PY' 2>/dev/null || true
-import sys; sys.path.insert(0, "/usr/share/heapos/apps/dock"); sys.dont_write_bytecode = True
-import os, names
-source, target = "/usr/share/applications", "/usr/local/share/applications"
-for name in os.listdir(source):
-    path = os.path.join(target, name)
-    if name.endswith(".desktop") and not os.path.exists(path):
-        text = open(os.path.join(source, name), encoding="utf-8", errors="replace").read()
-        new = names.rename(text, name[:-8])
-        if new != text:
-            open(path, "w", encoding="utf-8").write(new)
-PY
-  fi
-}
+rename_apps() { /usr/libexec/heapos/names || true; }
 
 root_device() { findmnt -n -o SOURCE / | sed 's/\[.*//'; }
 
@@ -135,7 +119,8 @@ case "$action" in
     [ $# -ge 1 ] || usage
     for pkg in "$@"; do valid "$pkg"; done
     dnf -y remove "$@" || die "Could not remove $*"
-    write_json "$list" '. - $ARGS.positional' --args "$@" ;;
+    write_json "$list" '. - $ARGS.positional' --args "$@"
+    rename_apps ;;
   update)
     echo "Checking for updates..."
     snapshot

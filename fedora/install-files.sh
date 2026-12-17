@@ -108,24 +108,9 @@ done
 mkdir -p "$root/etc/heap/local"
 [ -f "$root/etc/heap/packages.json" ] || echo '[]' > "$root/etc/heap/packages.json"
 
-# short lower-case names, the same in the bar, the app grid and search
-local_apps=$root/usr/local/share/applications
-mkdir -p "$local_apps"
-rm -f "$local_apps"/*.desktop
-python3 "$share/apps/dock/names.py" "$root/usr/share/applications" "$local_apps"
-find "$share" -name __pycache__ -type d -prune -exec rm -rf {} +
-# things that would only clutter the app grid
-for id in vim gvim uuctl hp-uiscan hplip nm-connection-editor nwg-displays blueman-manager org.pulseaudio.pavucontrol \
-          org.freedesktop.Xwayland nwg-drawer htop btop; do
-  file=$local_apps/$id.desktop
-  [ -f "$file" ] || { [ -f "$root/usr/share/applications/$id.desktop" ] || continue
-                      cp "$root/usr/share/applications/$id.desktop" "$file"; }
-  sed -i -e '/^NoDisplay=/d' -e 's/^\[Desktop Entry\]$/&\nNoDisplay=true/' "$file"
-done
-
 if [ -z "$root" ]; then
   command -v dconf >/dev/null && dconf update
   gtk-update-icon-cache -qf /usr/share/icons/HeapOS 2>/dev/null || true
-  update-desktop-database -q /usr/local/share/applications 2>/dev/null || true
+  /usr/libexec/heapos/names
   systemctl --global enable heap-launcher.service heap-wallpaper.timer >/dev/null 2>&1 || true
 fi

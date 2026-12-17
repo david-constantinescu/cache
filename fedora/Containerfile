@@ -19,12 +19,12 @@ RUN dnf -y --installroot=/rootfs --use-host-config --releasever=${RELEASE} --set
 FROM scratch AS system
 COPY --from=bootstrap /rootfs /
 COPY fedora/repos/ /etc/yum.repos.d/
-COPY fedora/packages.txt fedora/system.sh /tmp/build/
-RUN /bin/bash /tmp/build/system.sh packages
+COPY fedora/packages.txt fedora/packages.sh /tmp/build/
+RUN --mount=type=cache,target=/var/cache/libdnf5 /bin/bash /tmp/build/packages.sh
 COPY --from=tools /out/ /tmp/build/tools/
 # HeapOS's own files, kept apart so that changing them does not download everything again
 COPY . /tmp/heapos/
-RUN /bin/bash /tmp/heapos/fedora/system.sh heapos && rm -rf /tmp/heapos /tmp/build
+RUN /bin/bash /tmp/heapos/fedora/system.sh && rm -rf /tmp/heapos /tmp/build
 
 FROM registry.fedoraproject.org/fedora:${RELEASE} AS iso
 RUN dnf -y install erofs-utils xorriso dosfstools mtools

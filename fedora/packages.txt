@@ -22,6 +22,7 @@ e2fsprogs
 parted
 gdisk
 selinux-policy-targeted
+systemd-resolved
 NetworkManager
 NetworkManager-wifi
 NetworkManager-tui

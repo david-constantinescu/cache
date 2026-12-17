@@ -35,12 +35,6 @@ gpgkey=https://packages.mozilla.org/rpm/firefox/signing-key.gpg
 gpgcheck=1
 includepkgs=firefox-devedition*
 
-[google-chrome]
-name=Google Chrome (the web apps, with DRM for Apple Music)
-baseurl=https://dl.google.com/linux/chrome/rpm/stable/$basearch
-gpgkey=https://dl.google.com/linux/linux_signing_key.pub
-gpgcheck=1
-
 [code]
 name=Visual Studio Code (Microsoft)
 baseurl=https://packages.microsoft.com/yumrepos/vscode

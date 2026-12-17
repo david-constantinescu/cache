@@ -38,6 +38,28 @@ class Progress(unittest.TestCase):
         self.assertLess(half, progress.fraction)
 
 
+class Names(unittest.TestCase):
+    def test_copies_follow_the_installed_apps(self):
+        sys.path.insert(0, os.path.join(ROOT, "apps", "dock"))
+        import names
+        with tempfile.TemporaryDirectory() as folder:
+            apps, copies = os.path.join(folder, "apps"), os.path.join(folder, "copies")
+            os.mkdir(apps)
+            os.mkdir(copies)
+            for app_id, name in (("org.gnome.Ptyxis", "Ptyxis"), ("htop", "Htop"), ("plain", "plain")):
+                with open(os.path.join(apps, app_id + ".desktop"), "w") as handle:
+                    handle.write("[Desktop Entry]\nName=%s\nExec=x\n" % name)
+            with open(os.path.join(copies, "mine.desktop"), "w") as handle:
+                handle.write("[Desktop Entry]\nName=Mine\n")
+            names.refresh([apps], copies, ["htop"])
+            self.assertEqual(sorted(os.listdir(copies)), ["htop.desktop", "mine.desktop", "org.gnome.Ptyxis.desktop"])
+            with open(os.path.join(copies, "htop.desktop")) as handle:
+                self.assertIn("NoDisplay=true", handle.read())
+            os.remove(os.path.join(apps, "org.gnome.Ptyxis.desktop"))  # uninstalled
+            names.refresh([apps], copies, [])
+            self.assertEqual(sorted(os.listdir(copies)), ["htop.desktop", "mine.desktop"])
+
+
 class Kernels(unittest.TestCase):
     def test_restart_is_due_only_for_a_newer_kernel(self):
         with tempfile.TemporaryDirectory() as folder:

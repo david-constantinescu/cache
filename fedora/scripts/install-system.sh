@@ -68,7 +68,7 @@ copy_system() {
   fi
   # the EFI partition is FAT, which cannot hold owners or labels: copied separately
   rsync -aHAXx --no-inc-recursive --info=progress2 --exclude='/boot/efi/*' "$from/" "$mnt/" |
-    tr '\r' '\n' |
+    stdbuf -oL tr '\r' '\n' |
     awk '{ for (i = 1; i <= NF; i++) if ($i ~ /^[0-9]+%$/) { p = $i + 0; if (p != last) { print "PROGRESS " p; fflush(); last = p } } }'
   cp -r "$from/boot/efi/EFI" "$mnt/boot/efi/"
 }
@@ -149,6 +149,9 @@ configure_system() {
     say "Removing the desktop for the server edition..."
     # shellcheck disable=SC2046
     in_target dnf -y -q --disablerepo='*' remove $(cat "$mnt/usr/share/heapos/desktop-packages.txt") >/dev/null
+    for f in NetworkManager openssh-server tailscale systemd-resolved; do
+      in_target rpm -q "$f" >/dev/null 2>&1 || die "Removing the desktop would have removed $f. Choose the desktop edition and report this."
+    done
     in_target systemctl -q set-default multi-user.target
     rm -f "$mnt/etc/systemd/system/display-manager.service"
   fi
@@ -209,7 +212,7 @@ install_system() {
     install -d -m 700 "$mnt/etc/NetworkManager/system-connections"
     ( umask 077; sed '/^permissions=/d' "$f" > "$mnt/etc/NetworkManager/system-connections/${f##*/}" )
   done
-  in_target restorecon -RF /etc /home /root /var/lib /usr/local 2>/dev/null || : > "$mnt/.autorelabel"
+  in_target restorecon -RF /boot /etc /home /root /var/lib /usr/local 2>/dev/null || : > "$mnt/.autorelabel"
   sync
   release_disk
   say "DONE HeapOS is installed."

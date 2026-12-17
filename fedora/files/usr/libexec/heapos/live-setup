@@ -10,6 +10,7 @@ mkdir -p /etc/polkit-1/rules.d
 printf 'polkit.addRule(function(action, subject) { if (subject.user == "live") return polkit.Result.YES; });\n' \
   > /etc/polkit-1/rules.d/49-heap-live.rules
 echo live > /etc/heap-live
+/usr/libexec/heapos/names
 keys=/usr/share/heapos/installer/authorized_keys
 if grep -q '^ssh-' "$keys" 2>/dev/null; then
   install -d -m 700 -o live -g live /home/live/.ssh
