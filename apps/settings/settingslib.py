@@ -274,8 +274,23 @@ def last_update(path, now_text):
     return sentence
 
 
+def snapshot_versions(database="/usr/lib/sysimage/rpm/rpmdb.sqlite", snapshots="/var/lib/heap-snapshots"):
+    """Fedora: {'current': None, 'installed': time of the last package change, 'previous': snapshot or None}."""
+    try:
+        installed = os.stat(database).st_mtime
+    except OSError:
+        return None
+    try:
+        earlier = sorted(os.listdir(snapshots))
+    except OSError:
+        earlier = []
+    return {"current": None, "installed": installed, "previous": earlier[-1] if earlier else None}
+
+
 def system_versions(profiles="/nix/var/nix/profiles"):
     """What is installed: {'current': number, 'installed': time, 'previous': number or None}."""
+    if profiles == "/nix/var/nix/profiles" and os.path.exists("/usr/share/heapos/edition"):
+        return snapshot_versions()
     try:
         current = re.match(r"system-(\d+)-link$", os.path.basename(os.readlink(os.path.join(profiles, "system"))))
         numbers = [int(m.group(1)) for m in

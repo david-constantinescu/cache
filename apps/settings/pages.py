@@ -841,7 +841,9 @@ class UpdatesPage(Page):
             else:
                 self.automatic.set_active(automatic)
             self.updating = False
-            if self.versions:
+            if self.versions and self.versions["current"] is None:  # Fedora has no version numbers
+                self.version.set_subtitle("Last changed %s" % date_words(self.versions["installed"]))
+            elif self.versions:
                 self.version.set_subtitle("Version %d, installed %s" % (
                     self.versions["current"], date_words(self.versions["installed"])))
             else:
@@ -882,9 +884,12 @@ class UpdatesPage(Page):
     def on_rollback(self):
         self.window.confirm(
             "Go back to the previous version?",
-            "Your files stay as they are. The next update or settings change builds the system again "
-            "from your current settings, so turn off automatic updates if you want to stay on the "
-            "older version.",
+            ("Your files stay as they are. The system goes back to how it was before the last update, "
+             "and automatic updates pause until you update by hand. Restart afterwards."
+             if os.path.exists("/usr/share/heapos/edition") else
+             "Your files stay as they are. The next update or settings change builds the system again "
+             "from your current settings, so turn off automatic updates if you want to stay on the "
+             "older version."),
             "Roll back",
             lambda: self.window.change_system(["rollback"], "Going back to the previous version",
                                               "Now running the previous version",

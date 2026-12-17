@@ -14,6 +14,10 @@ mkdir -p "$share/apps" "$share/wallpapers" "$root/usr/bin" "$root/usr/share/appl
 cp -r "$src"/apps/{dock,installer,launcher,settings,store,theme,welcome} "$share/apps/"
 cp "$src"/assets/wallpapers/* "$share/wallpapers/"
 find "$share" -name __pycache__ -type d -prune -exec rm -rf {} +
+# the name people see (the ID stays fedora, which package sources go by)
+sed -e 's/^NAME=.*/NAME="HeapOS"/' -e 's/^PRETTY_NAME=.*/PRETTY_NAME="HeapOS (Fedora '"$(. "$root/usr/lib/os-release" && echo "$VERSION_ID")"')"/' \
+  "$root/usr/lib/os-release" > "$root/etc/os-release.new"
+mv -f "$root/etc/os-release.new" "$root/etc/os-release"
 echo fedora > "$share/edition"
 # what the installer reads its own settings from
 mkdir -p "$share/installer" && cp "$src/installer/authorized_keys" "$share/installer/"

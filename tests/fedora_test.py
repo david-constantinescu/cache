@@ -128,6 +128,21 @@ class Helper(unittest.TestCase):
         self.assertEqual(self.read("local/machine.json"), {"drivers": []})
 
 
+class Versions(unittest.TestCase):
+    def test_the_updates_page_finds_the_latest_snapshot(self):
+        sys.path.insert(0, os.path.join(ROOT, "apps", "settings"))
+        import settingslib
+        with tempfile.TemporaryDirectory() as folder:
+            database = os.path.join(folder, "rpmdb.sqlite")
+            open(database, "w").close()
+            none = settingslib.snapshot_versions(database, os.path.join(folder, "none"))
+            self.assertIsNone(none["previous"])
+            snapshots = os.path.join(folder, "snapshots")
+            for name in ("20261217-090000", "20261218-014758"):
+                os.makedirs(os.path.join(snapshots, name))
+            self.assertEqual(settingslib.snapshot_versions(database, snapshots)["previous"], "20261218-014758")
+
+
 class Engine(unittest.TestCase):
     def test_the_fedora_installer_is_valid_shell(self):
         with open(os.path.join(ROOT, "scripts/install.sh")) as shared:
