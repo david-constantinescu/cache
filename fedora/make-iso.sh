@@ -36,7 +36,8 @@ menuentry "HeapOS (safe graphics)" {
 }
 GRUB
 
-mkfs.erofs -zzstd,level=12 -C 1048576 -T 0 \
+# zstd in small blocks: with large ones mkfs.erofs retries each block many times and takes hours
+mkfs.erofs --quiet -zzstd,level=${HEAP_COMPRESSION:-6} -C 131072 -T 0 \
   --file-contexts="$root/etc/selinux/targeted/contexts/files/file_contexts" \
   "$work/iso/LiveOS/squashfs.img" "$root"
 
