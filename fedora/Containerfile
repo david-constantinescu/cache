@@ -1,0 +1,33 @@
+# The HeapOS Fedora edition, in four stages: programs Fedora does not package, a clean Fedora root,
+# the HeapOS system built inside it, and the ISO made from it. See build.sh.
+ARG RELEASE=45
+
+FROM registry.fedoraproject.org/fedora:${RELEASE} AS tools
+RUN dnf -y install git cargo rust gcc make gtk4-devel
+# the login screen, and fan control for Macs
+RUN git clone --depth 1 --branch 0.5.0 https://github.com/rharish101/ReGreet /src/regreet \
+ && cd /src/regreet && cargo build --release --locked -j 3 && install -Dm755 target/release/regreet /out/regreet
+RUN git clone --depth 1 --branch v2.4.0 https://github.com/linux-on-mac/mbpfan /src/mbpfan \
+ && make -C /src/mbpfan && install -Dm755 /src/mbpfan/bin/mbpfan /out/mbpfan \
+ && install -Dm644 /src/mbpfan/mbpfan.conf /out/mbpfan.conf
+
+FROM registry.fedoraproject.org/fedora:${RELEASE} AS bootstrap
+ARG RELEASE
+RUN dnf -y --installroot=/rootfs --use-host-config --releasever=${RELEASE} --setopt=install_weak_deps=False \
+      install fedora-release filesystem bash coreutils dnf5 rpm systemd
+
+FROM scratch AS system
+COPY --from=bootstrap /rootfs /
+COPY fedora/repos/ /etc/yum.repos.d/
+COPY fedora/packages.txt fedora/system.sh /tmp/build/
+RUN /bin/bash /tmp/build/system.sh packages
+COPY --from=tools /out/ /tmp/build/tools/
+# HeapOS's own files, kept apart so that changing them does not download everything again
+COPY . /tmp/heapos/
+RUN /bin/bash /tmp/heapos/fedora/system.sh heapos && rm -rf /tmp/heapos /tmp/build
+
+FROM registry.fedoraproject.org/fedora:${RELEASE} AS iso
+RUN dnf -y install erofs-utils xorriso dosfstools mtools
+COPY --from=system / /rootfs
+COPY fedora/make-iso.sh /make-iso.sh
+RUN /bin/sh /make-iso.sh /rootfs /out && rm -rf /rootfs

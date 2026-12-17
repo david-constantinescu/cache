@@ -8,7 +8,7 @@ import time
 from urllib.parse import urlsplit
 
 # windows that belong to the desktop itself, not to an app the user runs
-NOT_APPS = {"polkit-gnome-authentication-agent-1", "gcr-prompter", "nm-applet", "nm-openconnect-auth-dialog"}
+NOT_APPS = {"polkit-gnome-authentication-agent-1", "polkit-mate-authentication-agent-1", "gcr-prompter", "nm-applet", "nm-openconnect-auth-dialog"}
 SAFE_ID = re.compile(r"^[A-Za-z0-9._+-]+$")
 
 

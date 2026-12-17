@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Hyprland
+Hidden=true
+NoDisplay=true
+Exec=/usr/bin/false

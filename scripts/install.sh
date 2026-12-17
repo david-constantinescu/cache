@@ -110,7 +110,7 @@ disk_filter='
         installer: any($all[];
           .path == $boot or .label == $iso
           or (.fstype == "iso9660" and ((.label // "") | startswith("nixos-")))
-          or any(.mountpoints[]?; . == "/iso")),
+          or any(.mountpoints[]?; . == "/iso" or . == "/run/initramfs/live")),
         busy: any($all[]; any(.mountpoints[]?; . != null)),
         readonly: (.ro == true or .ro == "1") } ]
   | . as $list
@@ -181,7 +181,7 @@ valid_config() { case "$1" in heap-desktop|heap-server) ;; *) return 1 ;; esac; 
 valid_user() {
   [[ $1 =~ $user_re ]] || return 1
   case "$1" in
-    root|nixos|nobody|nogroup|daemon|messagebus|sshd|greeter|wheel|users|audio|video|networkmanager|plex|jackett|avahi|polkituser|tty|disk|input|kvm|render|lp|scanner|podman|dialout|ydotool) return 1 ;;
+    root|nixos|live|nobody|nogroup|daemon|messagebus|sshd|greeter|wheel|users|audio|video|networkmanager|plex|jackett|avahi|polkituser|tty|disk|input|kvm|render|lp|scanner|podman|dialout|ydotool) return 1 ;;
     systemd*|nixbld*) return 1 ;;
   esac
 }

@@ -1,0 +1,15 @@
+[Unit]
+Description=Fetch the apps that come from Flathub
+After=network-online.target
+Wants=network-online.target
+ConditionKernelCommandLine=!rd.live.image
+ConditionPathExists=!/var/lib/heap-flatpaks
+ConditionPathExists=!/etc/heap/server
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flatpak install --system -y --noninteractive flathub org.gnome.World.Iotas io.github.mrvladus.List com.github.flxzt.rnote
+ExecStart=/usr/bin/touch /var/lib/heap-flatpaks
+Restart=on-failure
+RestartSec=300
+[Install]
+WantedBy=multi-user.target
