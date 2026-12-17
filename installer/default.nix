@@ -50,6 +50,9 @@ in {
 
   heap.user = "nixos"; # passwordless sudo and the networkmanager group, from the NixOS image
   heap.autoLogin = true;
+  # the keys in ./authorized_keys may log in over SSH, here and on the installed system
+  users.users.nixos.openssh.authorizedKeys.keys =
+    builtins.filter (lib.hasPrefix "ssh-") (lib.splitString "\n" (builtins.readFile ./authorized_keys));
   services.greetd.settings.initial_session.command = lib.mkForce "${session}";
 
   # what an installed system is built from: no tests, no machine-specific extras
@@ -76,7 +79,8 @@ in {
   system.nixos.distroName = "HeapOS";
   networking.hostName = "heap-live";
   networking.networkmanager.enable = true;
-  networking.wireless.enable = lib.mkForce false; # NetworkManager handles Wi-Fi
+  # (leave networking.wireless alone: NetworkManager turns it on to get wpa_supplicant, and without
+  # that there is no Wi-Fi at all)
   zramSwap.enable = true; # evaluating the system happens in memory
 
   # never sleep halfway through an installation

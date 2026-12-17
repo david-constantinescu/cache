@@ -219,14 +219,20 @@ apply_defaults() {
   if [ "$config" = heap-server ]; then auto_login=false; nvidia=false; fi
 }
 
+# the SSH keys the stick was built with, as a JSON list
+ssh_keys() {
+  local file="$source_dir/installer/authorized_keys"
+  if [ -r "$file" ]; then jq -Rnc '[inputs | select(startswith("ssh-"))]' < "$file"; else echo '[]'; fi
+}
+
 machine_json() {
   jq -n --arg user "$username" --arg fullName "$full_name" --arg hostName "$host_name" \
     --arg disk "$disk_id" --arg timeZone "$timezone" --arg locale "$locale" --arg keyboard "$keyboard" \
     --arg accent "$accent" --argjson encrypt "$encrypt" --argjson autoLogin "$auto_login" \
-    --argjson autoUpdate "$auto_update" --argjson nvidia "$nvidia" --argjson nonfree "$nonfree" \
+    --argjson autoUpdate "$auto_update" --argjson nvidia "$nvidia" --argjson nonfree "$nonfree" --argjson sshKeys "$(ssh_keys)" \
     '{user: $user, fullName: $fullName, hostName: $hostName, disk: $disk, encrypt: $encrypt,
       timeZone: $timeZone, locale: $locale, keyboard: $keyboard, autoLogin: $autoLogin,
-      autoUpdate: $autoUpdate, nvidia: $nvidia, nonfree: $nonfree, accent: $accent}'
+      autoUpdate: $autoUpdate, nvidia: $nvidia, nonfree: $nonfree, accent: $accent, sshKeys: $sshKeys}'
 }
 
 # local/hardware.nix: the detected hardware and the choices that follow from it.

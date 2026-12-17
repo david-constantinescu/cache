@@ -3,6 +3,10 @@
 let
   # Broadcom chips that only work well with the proprietary "wl" driver (PCI ids)
   needsWl = "4311|4312|4315|4327|4328|4329|432a|432b|432c|432d|4331|4353|4357|4358|4359|4360|4365|43a0|43b1|4727";
+  # the wl driver itself is always on the system, so switching it on never needs a download
+  useWl = config.heap.nonfree && !config.heap.broadcomStatic;
+  # the same ids as udev writes them: 0x4311|0x4312|...
+  wlPattern = lib.concatMapStringsSep "|" (id: "0x${id}") (lib.splitString "|" needsWl);
 in {
   imports = [ (modulesPath + "/profiles/all-hardware.nix") ./extra-drivers.nix ];
 
@@ -20,26 +24,50 @@ in {
   boot.extraModulePackages = [ config.boot.kernelPackages.broadcom_sta ];
   boot.blacklistedKernelModules = lib.mkIf (!config.heap.broadcomStatic) [ "wl" ];
   nixpkgs.config.allowInsecurePredicate = pkg: lib.getName pkg == "broadcom-sta";
+  # Reserve these chips for wl the moment they are found, so the kernel's own drivers (bcma, b43)
+  # cannot take them first. Numbered 10 to run before the rule that loads drivers.
+  services.udev.packages = lib.optional useWl (pkgs.writeTextDir "lib/udev/rules.d/10-heap-broadcom.rules" ''
+    ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x14e4", ATTR{device}=="${wlPattern}", ATTR{driver_override}="wl", RUN+="${pkgs.kmod}/bin/modprobe wl"
+  '');
+  # and again before the network starts, in case another driver got there anyway
   systemd.services.broadcom-wl = {
+    enable = useWl;
     description = "Use the Broadcom wl driver on chips that need it";
     wantedBy = [ "multi-user.target" ];
     before = [ "NetworkManager.service" ];
-    # after the kernel has loaded its own drivers, or it may load one over the top of wl
-    after = [ "systemd-udev-settle.service" ];
-    wants = [ "systemd-udev-settle.service" ];
-    path = [ pkgs.pciutils pkgs.kmod ];
+    path = [ pkgs.kmod pkgs.coreutils ];
     serviceConfig.Type = "oneshot";
     script = ''
-      if lspci -n | grep -qiE '14e4:(${needsWl})'; then
-        # one at a time: modprobe -r gives up on the whole list if one of them is busy or absent
-        for m in b43 b43legacy brcmsmac brcmfmac bcma ssb; do modprobe -r "$m" 2>/dev/null || true; done
+      for dev in /sys/bus/pci/devices/*; do
+        [ "$(cat "$dev/vendor")" = 0x14e4 ] || continue
+        case "$(cat "$dev/device")" in ${wlPattern}) ;; *) continue ;; esac
+        echo wl > "$dev/driver_override"
+        if [ -e "$dev/driver" ] && [ "$(basename "$(readlink -f "$dev/driver")")" != wl ]; then
+          echo "''${dev##*/}" > "$dev/driver/unbind"
+        fi
         modprobe wl
-      fi
+        [ -e "$dev/driver" ] || echo "''${dev##*/}" > /sys/bus/pci/drivers_probe
+      done
     '';
   };
+  # wl cannot scan with a made-up hardware address, and stumbles over optional frame protection
+  networking.networkmanager.settings = lib.mkIf useWl {
+    "device-broadcom-wl" = { match-device = "driver:wl"; "wifi.scan-rand-mac-address" = "no"; };
+    "connection-broadcom-wl" = { match-device = "driver:wl"; "wifi-sec.pmf" = 1; };
+  };
 
-  # the wl driver itself is always on the system, so switching it on never needs a download
-  systemd.services.broadcom-wl.enable = config.heap.nonfree && !config.heap.broadcomStatic;
+  # Wi-Fi is switched on from the very first start, even if the firmware left it blocked. Only
+  # that once: turning it off later is remembered as usual.
+  systemd.services.heap-wifi-on = {
+    description = "Switch Wi-Fi on at the first start";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "systemd-rfkill.service" ];
+    before = [ "NetworkManager.service" ];
+    unitConfig.ConditionPathExists = "!/var/lib/heap-wifi-on";
+    path = [ pkgs.util-linux pkgs.coreutils ];
+    serviceConfig.Type = "oneshot";
+    script = "rfkill unblock wifi && touch /var/lib/heap-wifi-on";
+  };
 
   # MacBooks: without this the fans barely react to heat
   services.mbpfan.enable = true;

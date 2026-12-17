@@ -32,7 +32,8 @@ in {
     accent = str (m.accent or "#0A84FF") "Default accent colour";
     sshKeys = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      default = [ ];
+      default = m.sshKeys or [ ];
+      description = "Public keys that may log in over SSH; with none, desktops run no SSH server";
     };
   };
 
