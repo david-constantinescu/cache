@@ -27,13 +27,13 @@ in {
   services.printing.drivers = packages "print" pkgs;
   hardware.sane = lib.mkIf (packages "scan" pkgs != [ ]) { enable = true; extraBackends = packages "scan" pkgs; };
 
-  hardware.xone.enable = has "xone";
-  hardware.xpadneo.enable = has "xpadneo";
-  hardware.steam-hardware.enable = has "steam";
+  # only ever switched on: other modules switch some of these on for every desktop
+  hardware.xone.enable = lib.mkIf (has "xone") true;
+  hardware.steam-hardware.enable = lib.mkIf (has "steam") true;
   hardware.openrazer = lib.mkIf (has "razer") { enable = true; users = [ config.heap.user ]; };
-  hardware.opentabletdriver.enable = has "tablet";
-  hardware.facetimehd.enable = has "facetimehd";
-  services.fprintd.enable = has "fingerprint";
+  hardware.opentabletdriver.enable = lib.mkIf (has "tablet") true;
+  hardware.facetimehd.enable = lib.mkIf (has "facetimehd") true;
+  services.fprintd.enable = lib.mkIf (has "fingerprint") true;
 
   warnings = map (d: "HeapOS: the driver for ${d.name} does not work with this kernel and was left out.") missing;
 }
