@@ -27,7 +27,6 @@ if live then live:close() end
 hl.on("hyprland.start", function()
   for _, c in ipairs({
     "heap-theme apply --startup",
-    "heap-dock",
     "mako",
     "swayosd-server",
     "nm-applet --indicator",
@@ -37,7 +36,7 @@ hl.on("hyprland.start", function()
   }) do
     hl.exec_cmd("uwsm app -- " .. c)
   end
-  hl.exec_cmd("systemctl --user start heap-polkit.service")
+  hl.exec_cmd("systemctl --user start heap-polkit.service heap-dock.service")
   hl.exec_cmd("xdg-user-dirs-update")
   if live then
     hl.exec_cmd("uwsm app -- heap-installer")

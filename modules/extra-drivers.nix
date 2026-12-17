@@ -11,7 +11,8 @@ let
     let result = builtins.tryEval (
       let package = set.${name} or null;
       in if package != null && !(package.meta.broken or false) && lib.meta.availableOn pkgs.stdenv.hostPlatform package
-         then package else null);
+         # asking for drvPath is what makes nixpkgs refuse a package, so ask inside tryEval
+         then builtins.seq package.drvPath package else null);
     in if result.success then result.value else null;
   packages = key: set: lib.concatMap
     (d: lib.concatMap (name: lib.optional (usable set name != null) (usable set name)) (lib.toList (d.${key} or [ ])))

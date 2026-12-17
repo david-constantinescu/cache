@@ -140,6 +140,19 @@ in {
     inherit user;
   };
 
+  # restarted if it ever crashes: without it there is no bar and no app switching
+  systemd.user.services.heap-dock = {
+    description = "HeapOS dock";
+    partOf = [ "graphical-session.target" ];
+    after = [ "graphical-session.target" ];
+    path = [ "/run/current-system/sw" ];
+    serviceConfig = {
+      ExecStart = "${dock}/bin/heap-dock";
+      Restart = "on-failure";
+      RestartSec = 1;
+    };
+  };
+
   # the password window. hyprpolkitagent crashes while drawing on machines without new enough graphics
   systemd.user.services.heap-polkit = {
     description = "HeapOS password window";
