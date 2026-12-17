@@ -122,7 +122,7 @@ class Changes(Temp):
 class Shortcuts(unittest.TestCase):
     """The guide must show what desktop/hyprland.lua really binds."""
 
-    NAMES = {"SPACE": "Space", "comma": ",", "Escape": "Esc", "TAB": "Tab",
+    NAMES = {"SPACE": "Space", "comma": ",", "Escape": "Esc", "TAB": "Tab", "grave": "`",
              "mouse:272": "Left drag", "mouse:273": "Right drag"}
 
     def setUp(self):
@@ -142,13 +142,16 @@ class Shortcuts(unittest.TestCase):
             bound.add(("Super",) if combo == "SUPER_L" else self.keys(combo, True))
         bound |= {self.keys(k, False) for k in re.findall(r'run\("([^"]+)",', self.lua)
                   if not k.startswith("XF86")}
+        # the app switcher is bound in one loop for Alt and Super
+        self.assertIn('for _, mod in ipairs({ "ALT", m }) do', self.lua)
+        switcher = {self.keys(k, False) for k in re.findall(r'run\(mod \.\. " \+ ([^"]+)",', self.lua)}
+        self.assertEqual(switcher, {("Tab",), ("Shift", "Tab"), ("`",)})
         listed = set(self.listed())
         same_as_space = ("Super", "A")
-        described = {("Fn", "F1 to F12"), ("Alt", "Tab")}  # XF86 keys and Alt, bound by name
-        self.assertEqual(bound - {same_as_space, ("Super", "Tab")}, listed - described)
+        described = {("Fn", "F1 to F12"), ("Alt", "Tab"), ("Alt", "`")}
+        self.assertEqual(bound - {same_as_space}, listed - described)
         self.assertIn(same_as_space, bound)
-        for combo in ('"ALT + TAB"', '"ALT + F4"'):
-            self.assertIn(combo, self.lua)
+        self.assertIn('"ALT + F4"', self.lua)
         self.assertNotIn("workspace =", self.lua)
 
     def test_commands_behind_the_keys(self):

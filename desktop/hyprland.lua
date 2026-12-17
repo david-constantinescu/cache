@@ -11,10 +11,9 @@ local function read(path, fallback)
   return line
 end
 
--- written by heap-theme: return { accent = "rgba(0a84ffff)", natural_mouse = false, natural_touchpad = true }
+-- written by heap-theme: return { natural_mouse = false, natural_touchpad = true, ... }
 local ok, colors = pcall(dofile, home .. "/.config/heap/hypr-colors.lua")
 if not ok or type(colors) ~= "table" then colors = {} end
-local accent = colors.accent or "rgba(0a84ffff)"
 
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
 
@@ -28,11 +27,11 @@ if live then live:close() end
 hl.on("hyprland.start", function()
   for _, c in ipairs({
     "heap-theme apply --startup",
-    "heap-bar start",
+    "heap-dock",
     "mako",
     "swayosd-server",
     "nm-applet --indicator",
-    "udiskie --smart-tray",
+    "udiskie --no-tray",
     "wl-paste --watch cliphist store",
     "heap-apps --daemon",
   }) do
@@ -51,20 +50,28 @@ end)
 hl.config({
   general = {
     gaps_in = 4, gaps_out = 8, border_size = 1,
-    col = { active_border = accent, inactive_border = "rgba(47474cff)" },
+    -- a plain hairline; the window in use is told apart by its deeper shadow, as on a Mac
+    col = { active_border = "rgba(5a5a5fff)", inactive_border = "rgba(3a3a3eff)" },
   },
-  decoration = { rounding = 10, blur = { enabled = true, size = 3, passes = 1 }, shadow = { enabled = false } },
+  decoration = {
+    rounding = 10, blur = { enabled = true, size = 3, passes = 1 },
+    shadow = { enabled = true, range = 22, render_power = 3, color = "rgba(00000099)", color_inactive = "rgba(00000044)" },
+  },
   animations = { enabled = true },
   input = {
-    kb_layout = read("/etc/heap-keyboard", "us"), follow_mouse = 1,
+    kb_layout = read("/etc/heap-keyboard", "us"), follow_mouse = 2, -- a window gets the keyboard when clicked, not when pointed at
     natural_scroll = colors.natural_mouse == true,                -- a mouse scrolls the usual way
     touchpad = { natural_scroll = colors.natural_touchpad ~= false }, -- a trackpad as on a Mac
   },
-  misc = { disable_hyprland_logo = true, force_default_wallpaper = 0 },
+  misc = { disable_hyprland_logo = true, force_default_wallpaper = 0, focus_on_activate = true },
 })
 
 hl.window_rule({ name = "float-all", match = { class = ".*" }, float = true })
-hl.window_rule({ name = "open-maximized", match = { class = "negative:polkit-gnome-authentication-agent-1", modal = false }, maximize = true })
+-- new windows fill the screen under the dock; all stay that size however many are open
+hl.window_rule({
+  name = "open-full", match = { class = "negative:polkit-gnome-authentication-agent-1", modal = false },
+  size = "monitor_w monitor_h-44", move = "0 44",
+})
 hl.window_rule({ name = "password-window", match = { class = "polkit-gnome-authentication-agent-1" }, center = true })
 
 local m = "SUPER"
@@ -86,13 +93,13 @@ run(m .. " + SHIFT + S", "heap-screenshot area")
 hl.bind(m .. " + Q", hl.dsp.window.close())
 hl.bind(m .. " + F", hl.dsp.window.fullscreen())
 hl.bind(m .. " + V", hl.dsp.window.float({ action = "toggle" }))
--- one desktop: switching is between windows, and the chosen one comes to the front
-local function next_window()
-  hl.dispatch(hl.dsp.window.cycle_next())
-  hl.dispatch(hl.dsp.window.bring_to_top())
+-- switching apps as on a Mac: hold Alt or Super, press Tab, let go. ` cycles one app's windows
+local function dock(action) return "gapplication action org.heapos.Dock " .. action end
+for _, mod in ipairs({ "ALT", m }) do
+  run(mod .. " + TAB", dock("switch-next"), { repeating = true })
+  run(mod .. " + SHIFT + TAB", dock("switch-prev"), { repeating = true })
+  run(mod .. " + grave", dock("switch-windows"))
 end
-hl.bind(m .. " + TAB", next_window)
-hl.bind("ALT + TAB", next_window)
 hl.bind("ALT + F4", hl.dsp.window.close())
 -- Super tapped on its own: every app
 run(m .. " + SUPER_L", "heap-apps", { release = true })

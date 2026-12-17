@@ -36,8 +36,8 @@ so unit tests run anywhere with `python3 -m unittest`. No KDE libraries, ever.
 - /etc/heap/local/machine.json keys: user, fullName, hostName, disk, encrypt, timeZone, locale, keyboard,
   autoLogin, autoUpdate, nvidia, accent. local/hardware.nix: `nixos-generate-config --no-filesystems` output.
 - Theme: ~/.config/heap/theme.json {accent, mode, wallpaper}; system default /etc/xdg/heap/theme.json.
-  heap-theme renders: ~/.config/gtk-3.0/gtk.css, gtk-4.0/gtk.css, waybar/style.css (imports
-  /etc/xdg/waybar/style.css then redefines colours), ~/.config/heap/hypr-colors.lua
+  heap-theme renders: ~/.config/gtk-3.0/gtk.css, gtk-4.0/gtk.css, ~/.config/heap/dock.css (the
+  accent; heap-dock reloads it by itself), ~/.config/heap/hypr-colors.lua
   (`return { accent = "rgba(rrggbbff)", background = "#rrggbb" }`), fuzzel/fuzzel.ini, mako/config.
 - First-run marker: ~/.config/heap/welcome-done
 - Hyprland is 0.57 with a Lua config (desktop/hyprland.lua).

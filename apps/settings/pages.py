@@ -717,7 +717,7 @@ class TimeZonePage(ChoicePage):
     title = "Time zone"
     key = "timeZone"
     group_title = "Time zone"
-    description = "Type a city in the list to search. The clock in the bar may only follow " \
+    description = "Type a city in the list to search. The clock in the dock may only follow " \
                   "after you log in again."
     progress_title = "Changing the time zone"
     success = "Time zone changed"

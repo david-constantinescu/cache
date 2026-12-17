@@ -20,7 +20,7 @@ INTERFACE = "org.gnome.desktop.interface"
 # ---------------------------------------------------------------- processes
 
 def program_name(argv0):
-    """'/nix/store/x/bin/.waybar-wrapped' -> 'waybar'."""
+    """'/nix/store/x/bin/.swaybg-wrapped' -> 'swaybg'."""
     name = os.path.basename(argv0)
     if name.startswith(".") and name.endswith("-wrapped"):
         name = name[1:-len("-wrapped")]
@@ -52,18 +52,6 @@ def find_processes(name, proc_root="/proc", uid=None):
         if argv and program_name(argv[0]) == name:
             found.append((int(entry), argv))
     return sorted(found)
-
-
-def handles(pid, signum, proc_root="/proc"):
-    """Has this process set up a handler for the signal?"""
-    try:
-        with open("%s/%d/status" % (proc_root, pid), encoding="ascii", errors="replace") as handle:
-            for line in handle:
-                if line.startswith("SigCgt:"):
-                    return bool(int(line.split()[1], 16) >> (signum - 1) & 1)
-    except (OSError, ValueError, IndexError):
-        pass
-    return False
 
 
 def lua_string(text):
@@ -129,16 +117,6 @@ class Desktop:
                 return
             time.sleep(0.05)
 
-    def send(self, pids, signum):
-        for pid in pids:
-            # a program that is still starting has no handler yet, and the signal would end it
-            if not handles(pid, signum):
-                continue
-            try:
-                os.kill(pid, signum)
-            except OSError:
-                pass
-
     def sleep(self, seconds):
         time.sleep(seconds)
 
@@ -176,8 +154,6 @@ def reload_surfaces(theme, changed, desktop):
         status, output = desktop.run(["hyprctl", "reload"])
         if status != 0:
             warnings.append("Window borders will change after you log in again: %s" % output)
-    if "waybar" in changed:
-        desktop.send([pid for pid, _ in desktop.processes("waybar")], signal.SIGUSR2)
     if "mako" in changed and desktop.processes("mako"):
         desktop.run(["makoctl", "reload"])
     return warnings

@@ -8,9 +8,12 @@ the installer) and a Fedora-based version.
 
 ## The desktop
 
-- One bar on top with the pinned apps (change them with `heap-bar pin APP` and `heap-bar unpin APP`).
+- The dock, a bar on top: your pinned and running apps with a dot for every open window, what is
+  playing (with its controls), and one button for network, Bluetooth, sound, light and battery.
+  Right-click an icon to keep it there or remove it (or `heap-dock pin APP` / `unpin APP`).
   One desktop, no numbered workspaces, no title bars added to windows.
-- Super on its own shows every app, Super+Space searches, Super+Q or Alt+F4 closes, Alt+Tab switches,
+- Super on its own shows every app, Super+Space searches, Super+Q or Alt+F4 closes, Alt+Tab or Super+Tab
+  switches apps as on a Mac (Alt+` cycles one app's windows),
   Super+F or Fn+F is full screen (Fn+F needs a keyboard whose Fn key the system can see, as Apple's).
 - On Apple keyboards F1 to F12 are ordinary keys and Fn gives their special jobs. On other laptops
   that is the "Fn lock" option in the firmware setup.

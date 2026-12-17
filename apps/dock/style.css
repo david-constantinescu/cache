@@ -1,0 +1,43 @@
+/* heap-theme overrides these colours with ~/.config/heap/dock.css */
+@define-color accent #0a84ff;
+@define-color on_accent #ffffff;
+@define-color accent_text #409cff;
+@define-color bar_bg rgba(30, 30, 32, 0.86);
+@define-color bar_fg #f2f2f7;
+
+window.dock { background: @bar_bg; color: @bar_fg; font-family: Inter, sans-serif; font-size: 13px; }
+window.dock > * { min-height: 44px; }
+window.dock button {
+  min-width: 0; min-height: 0; padding: 0; margin: 0; border: none; box-shadow: none;
+  background: none; color: @bar_fg; border-radius: 8px; font-weight: 500;
+}
+window.dock button:hover { background: alpha(@bar_fg, 0.10); }
+window.dock button:focus-visible { outline: 2px solid @accent_text; outline-offset: -2px; }
+window.dock separator { margin: 10px 5px; background: alpha(@bar_fg, 0.22); min-width: 1px; }
+
+window.dock button.launchpad { padding: 8px 9px; margin: 0 4px 0 6px; color: @accent_text; }
+window.dock button.app { padding: 0 2px 4px 2px; }
+window.dock button.app.focused { background: alpha(@bar_fg, 0.12); }
+window.dock button.clock { margin-right: 6px; padding: 6px 10px; font-weight: 600; font-feature-settings: "tnum"; }
+window.dock button.status { padding: 6px 10px; margin: 0 2px 0 6px; }
+
+.media { background: alpha(@bar_fg, 0.08); border-radius: 10px; padding: 2px 8px 2px 4px; margin: 2px 0; }
+window.dock .media button { min-width: 20px; min-height: 18px; padding: 0 1px; border-radius: 5px; }
+.media .art { border-radius: 6px; }
+.media .time { font-size: 9px; font-feature-settings: "tnum"; opacity: 0.75; }
+
+popover.panel > contents { border-radius: 16px; padding: 10px; background: #2a2a2d; color: #f2f2f7; }
+.panel .tile, .panel .card { background: alpha(#f2f2f7, 0.07); border-radius: 12px; padding: 8px 10px; }
+.panel button.tile:hover { background: alpha(#f2f2f7, 0.13); }
+.panel .tile-title { font-weight: 600; font-size: 12px; }
+.panel .dim { opacity: 0.65; font-size: 11px; }
+.panel button.round { min-width: 32px; min-height: 32px; padding: 0; border-radius: 999px; }
+.panel button.round:checked { background: @accent; color: @on_accent; }
+
+window.switcher { background: none; }
+.switcher-card {
+  background: rgba(38, 38, 41, 0.95); border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 22px; padding: 14px 16px 10px 16px; color: #f2f2f7; margin: 8px;
+}
+.switcher-box button.cell { padding: 10px; border-radius: 16px; }
+.switcher-box button.cell.chosen { background: rgba(255, 255, 255, 0.16); }

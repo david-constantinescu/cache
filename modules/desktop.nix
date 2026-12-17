@@ -47,9 +47,13 @@ let
       exec nwg-drawer -open
     '';
   };
-  bar = (import ../lib/pyapp.nix { inherit pkgs; }) {
-    name = "heap-bar";
-    src = ../apps/bar;
+  # the bar at the top, its control center and the app switcher
+  dock = (import ../lib/pyapp.nix { inherit pkgs; }) {
+    name = "heap-dock";
+    src = ../apps/dock;
+    extraInputs = [ pkgs.gtk4-layer-shell ];
+    pythonDeps = p: [ p.pycairo ];
+    wrapperArgs = [ "--set HEAP_LAYER_SHELL ${pkgs.gtk4-layer-shell}/lib/libgtk4-layer-shell.so.0" ];
   };
 in {
   imports = [ ./peripherals.nix ./nvidia.nix ./launcher.nix ./store.nix ./theme.nix ./welcome.nix ];
@@ -121,9 +125,8 @@ in {
   environment.etc."xdg/hypr/hyprland.lua".source = ../desktop/hyprland.lua;
   environment.etc."xdg/hypr/hypridle.conf".source = ../desktop/hypridle.conf;
   environment.etc."xdg/hypr/hyprlock.conf".source = ../desktop/hyprlock.conf;
-  environment.etc."xdg/waybar/style.css".source = ../desktop/waybar.css;
-  environment.systemPackages = [ power screenshot clipboard apps bar ] ++ (with pkgs; [
-    waybar nwg-drawer gtk3 fuzzel mako swaybg swayosd hypridle
+  environment.systemPackages = [ power screenshot clipboard apps dock ] ++ (with pkgs; [
+    nwg-drawer gtk3 fuzzel mako swaybg swayosd hypridle
     brightnessctl playerctl networkmanagerapplet pavucontrol udiskie cliphist wl-clipboard
     libnotify xdg-user-dirs adw-gtk3 adwaita-icon-theme glib gsettings-desktop-schemas
   ]);

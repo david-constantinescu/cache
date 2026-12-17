@@ -342,13 +342,13 @@ def gtk4_css(theme):
             "@define-color accent_fg_color %s;\n") % (OWNER_NOTE, c["accent"], c["on_accent"], c["accent"], c["on_accent"])
 
 
-def waybar_css(theme, base="/etc/xdg/waybar/style.css"):
-    c = _view(theme)
-    return ('/* %s */\n'
-            '@import url("file://%s");\n'
+def dock_css(theme):
+    """Only the accent: the dock itself is always dark."""
+    c = _view(dict(theme, mode="dark"))
+    return ("/* %s */\n"
             "@define-color accent %s;\n"
-            "@define-color bar_bg %s;\n"
-            "@define-color bar_fg %s;\n") % (OWNER_NOTE, base, c["accent_text"], rgba_css(c["bg"], 0.88), c["fg"])
+            "@define-color on_accent %s;\n"
+            "@define-color accent_text %s;\n") % (OWNER_NOTE, c["accent"], c["on_accent"], c["accent_text"])
 
 
 def hypr_lua(theme):
@@ -451,11 +451,12 @@ def write_all(theme, config_home):
     put("hyprland", at("heap", "hypr-colors.lua"), hypr_lua(theme))
     put("lock", at("heap", "hyprlock-colors.conf"), hyprlock_conf(theme))
 
+    put("dock", at("heap", "dock.css"), dock_css(theme))
+
     # stylesheets the user may also edit: we only keep one import line in them
-    for surface, folder, render in (("gtk3", "gtk-3.0", gtk3_css), ("gtk4", "gtk-4.0", gtk4_css),
-                                    ("waybar", "waybar", waybar_css)):
+    for surface, folder, render in (("gtk3", "gtk-3.0", gtk3_css), ("gtk4", "gtk-4.0", gtk4_css)):
         put(surface, at(folder, IMPORT_NAME), render(theme))
-        main_css = at(folder, "gtk.css" if folder.startswith("gtk") else "style.css")
+        main_css = at(folder, "gtk.css")
         try:
             current = read_text(main_css)
         except OSError as error:

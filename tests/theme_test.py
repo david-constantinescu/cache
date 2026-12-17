@@ -145,11 +145,11 @@ class Apply(Base):
         changed, notes, errors = themelib.write_all(DARK, self.config)
         self.assertEqual(errors, [])
         self.assertEqual(notes, [])
-        self.assertEqual(changed, {"hyprland", "lock", "gtk3", "gtk4", "waybar", "fuzzel", "mako", "drawer"})
+        self.assertEqual(changed, {"hyprland", "lock", "gtk3", "gtk4", "dock", "fuzzel", "mako", "drawer"})
         self.assertEqual(themelib.write_all(DARK, self.config)[0], set())
         self.assertIn('accent = "rgba(0a84ffff)", background = "#1e1e20"', self.read("heap", "hypr-colors.lua"))
         self.assertIn("--accent-bg-color: #0a84ff", self.read("gtk-4.0", "heap-theme.css"))
-        self.assertIn('file:///etc/xdg/waybar/style.css', self.read("waybar", "heap-theme.css"))
+        self.assertIn("@define-color accent #0a84ff;", self.read("heap", "dock.css"))
         self.assertIn("$accent = rgba(0a84ffff)", self.read("heap", "hyprlock-colors.conf"))
 
     def test_own_files_are_never_replaced(self):
@@ -243,20 +243,19 @@ class CommandLine(Base):
         return folder
 
     def test_live_apply_is_harmless_twice(self):
-        desktop = FakeDesktop(running={"waybar": [(7, ["waybar"])], "mako": [(8, ["mako"])]})
+        desktop = FakeDesktop(running={"mako": [(8, ["mako"])]})
         shipped = self.shipped("lake.jpg")
         extra = {"HEAP_WALLPAPER_DIR": shipped}
         self.assertEqual(self.cli("apply", "--startup", desktop=desktop, extra=extra)[0], 0)
         self.assertEqual([a[0] for a in desktop.spawned], ["swaybg"])
         self.assertEqual(desktop.spawned[0][2], os.path.join(shipped, "lake.jpg"))
-        self.assertEqual(desktop.signals, [(7, signal.SIGUSR2)])
         self.assertIn(["hyprctl", "reload"], desktop.commands)
         self.assertIn(["makoctl", "reload"], desktop.commands)
         self.assertEqual(desktop.settings, {"color-scheme": "prefer-dark", "gtk-theme": "adw-gtk3-dark",
                                             "accent-color": "blue"})
-        desktop.commands, desktop.spawned, desktop.signals, desktop.stopped = [], [], [], []
+        desktop.commands, desktop.spawned, desktop.stopped = [], [], []
         self.assertEqual(self.cli("apply", desktop=desktop, extra=extra)[0], 0)
-        self.assertEqual((desktop.spawned, desktop.signals, desktop.stopped), ([], [], []))
+        self.assertEqual((desktop.spawned, desktop.stopped), ([], []))
         self.assertEqual({c[0] for c in desktop.commands}, {"gsettings"})
         self.assertNotIn("set", [c[1] for c in desktop.commands])
 
@@ -317,21 +316,12 @@ class Wallpaper(Base):
 
 
 class Processes(Base):
-    def test_no_signal_to_a_program_without_a_handler(self):
-        os.makedirs(os.path.join(self.home, "7"))
-        with open(os.path.join(self.home, "7", "status"), "w") as handle:
-            handle.write("Name:\twaybar\nSigCgt:\t0000000000000800\n")
-        self.assertTrue(live.handles(7, signal.SIGUSR2, self.home) if signal.SIGUSR2 == 12
-                        else live.handles(7, 12, self.home))
-        self.assertFalse(live.handles(7, 10, self.home))
-        self.assertFalse(live.handles(8, 12, self.home))
-
     def test_wrapped_programs_are_found(self):
-        for pid, argv0 in (("12", "/nix/store/a/bin/.waybar-wrapped"), ("13", "waybar"), ("14", "/bin/mako")):
+        for pid, argv0 in (("12", "/nix/store/a/bin/.swaybg-wrapped"), ("13", "swaybg"), ("14", "/bin/mako")):
             os.makedirs(os.path.join(self.home, "proc", pid))
             with open(os.path.join(self.home, "proc", pid, "cmdline"), "wb") as handle:
                 handle.write(argv0.encode() + b"\0-x\0")
-        found = live.find_processes("waybar", os.path.join(self.home, "proc"))
+        found = live.find_processes("swaybg", os.path.join(self.home, "proc"))
         self.assertEqual([pid for pid, _ in found], [12, 13])
         self.assertEqual(found[0][1][1], "-x")
 
