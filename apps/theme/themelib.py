@@ -375,7 +375,7 @@ def fuzzel_ini(theme):
     return ("# %s\n"
             "[main]\n"
             "font=Inter:size=13\n"
-            "icon-theme=Adwaita\n"
+            "icon-theme=HeapOS\n"
             "width=40\n"
             "horizontal-pad=18\n"
             "vertical-pad=14\n"

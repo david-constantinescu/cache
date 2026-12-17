@@ -55,6 +55,35 @@ let
     pythonDeps = p: [ p.pycairo ];
     wrapperArgs = [ "--set HEAP_LAYER_SHELL ${pkgs.gtk4-layer-shell}/lib/libgtk4-layer-shell.so.0" ];
   };
+  # app icons in the style of macOS: WhiteSur, plus its pictures under the names our apps ask for
+  icons = pkgs.runCommand "heap-icons" { } ''
+    theme=$out/share/icons/HeapOS
+    mkdir -p $theme/apps
+    printf '%s\n' '[Icon Theme]' 'Name=HeapOS' 'Inherits=WhiteSur-dark,WhiteSur,Adwaita,hicolor' \
+      'Directories=apps' '[apps]' 'Size=128' 'MinSize=16' 'MaxSize=512' 'Type=Scalable' 'Context=Applications' \
+      > $theme/index.theme
+    # give app $1 the first of the other names that WhiteSur has; without one it keeps its own icon
+    alias_icon() {
+      name=$1; shift
+      for other in "$@"; do
+        found=$(find -L ${pkgs.whitesur-icon-theme}/share/icons/WhiteSur* -path '*apps*' -name "$other.svg" -print -quit || true)
+        if [ -n "$found" ]; then cp -L "$found" "$theme/apps/$name.svg"; return 0; fi
+      done
+    }
+    alias_icon heap-whatsapp whatsapp
+    alias_icon heap-apple-music apple-music itunes multimedia-audio-player
+    alias_icon heap-instagram instagram
+    alias_icon heap-chatgpt chatgpt
+    alias_icon heap-claude claude
+    alias_icon heap-gemini gemini
+    alias_icon heap-store org.gnome.Software softwarecenter
+    alias_icon org.heapos.Settings preferences-system org.gnome.Settings
+    alias_icon firefox-devedition firefox-developer-edition firefox-nightly firefox
+    alias_icon org.gnome.Ptyxis org.gnome.Terminal utilities-terminal
+    alias_icon vscode visual-studio-code com.visualstudio.code code
+    alias_icon org.gnome.World.Iotas notes org.gnome.Notes
+    alias_icon com.github.johnfactotum.Foliate books org.gnome.Books
+  '';
 in {
   imports = [ ./peripherals.nix ./nvidia.nix ./launcher.nix ./store.nix ./theme.nix ./welcome.nix ];
 
@@ -66,6 +95,7 @@ in {
   # no close, minimise or maximise buttons in apps that draw their own window frame
   programs.dconf.profiles.user.databases = [
     { settings."org/gnome/desktop/wm/preferences".button-layout = ":"; }
+    { settings."org/gnome/desktop/interface".icon-theme = "HeapOS"; }
   ];
 
   # Apple keyboards: F1 to F12 are ordinary keys, Fn gives brightness, volume and the rest.
@@ -125,7 +155,7 @@ in {
   environment.etc."xdg/hypr/hyprland.lua".source = ../desktop/hyprland.lua;
   environment.etc."xdg/hypr/hypridle.conf".source = ../desktop/hypridle.conf;
   environment.etc."xdg/hypr/hyprlock.conf".source = ../desktop/hyprlock.conf;
-  environment.systemPackages = [ power screenshot clipboard apps dock ] ++ (with pkgs; [
+  environment.systemPackages = [ power screenshot clipboard apps dock icons pkgs.whitesur-icon-theme ] ++ (with pkgs; [
     nwg-drawer gtk3 fuzzel mako swaybg swayosd hypridle
     brightnessctl playerctl networkmanagerapplet pavucontrol udiskie cliphist wl-clipboard
     libnotify xdg-user-dirs adw-gtk3 adwaita-icon-theme glib gsettings-desktop-schemas
