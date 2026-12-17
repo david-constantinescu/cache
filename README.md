@@ -59,6 +59,24 @@ Packages update on their own. For HeapOS's own changes to arrive too, run `heap 
 installed computer and add the key it prints to this repository (Settings > Deploy keys, read-only).
 Whatever is pushed to `main` is then installed with administrator rights, so guard the GitHub account.
 
+## The Fedora edition
+
+The same desktop and apps on Fedora 45, in `fedora/`. Build the ISO on a Linux computer with Docker
+(about 40 GB free, 4 GB of memory plus swap, nothing runs privileged):
+
+    ./fedora/build.sh
+
+It differs from the NixOS edition in these ways:
+
+- Installing copies the system on the stick to the drive, so it needs no internet.
+- Updates are `dnf` and Flathub. A snapshot is taken before each one and `heap rollback` returns to
+  the latest; this covers the system, not the kernel menu's older entries the way NixOS generations do.
+- The web apps run in Google Chrome. Notes, Reminders and Rnote are fetched from Flathub at the first
+  start with internet.
+- Software Fedora does not ship comes from Mozilla, Google, Microsoft and Anthropic, from RPM Fusion
+  (Wi-Fi driver, Discord), and from community repositories for Hyprland, keyd, the app grid and the
+  volume popups (`fedora/repos/`). The login screen (regreet) and Mac fan control are built from source.
+
 ## Develop
 
 Build the ISO on an x86_64 machine with Nix:
