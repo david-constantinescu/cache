@@ -8,14 +8,24 @@ from gi.repository import GLib
 
 from docklib import SAFE_ID
 
-EVENTS = ("openwindow", "closewindow", "activewindowv2", "windowtitle", "movewindowv2", "fullscreen")
+# not windowtitle: terminals and browsers retitle all the time, and the bar shows no titles
+EVENTS = ("openwindow", "closewindow", "activewindowv2", "movewindowv2", "fullscreen")
+
+
+def socket_path(name, env=os.environ):
+    return os.path.join(env.get("XDG_RUNTIME_DIR", ""), "hypr", env.get("HYPRLAND_INSTANCE_SIGNATURE", ""), name)
 
 
 def clients():
+    """The windows, asked over Hyprland's own socket: no program to start on an old computer."""
     try:
-        done = subprocess.run(["hyprctl", "clients", "-j"], capture_output=True, text=True, timeout=3)
-        return json.loads(done.stdout)
-    except (OSError, ValueError, subprocess.TimeoutExpired):
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as link:
+            link.settimeout(1)
+            link.connect(socket_path(".socket.sock"))
+            link.sendall(b"j/clients")
+            reply = b"".join(iter(lambda: link.recv(65536), b""))
+        return json.loads(reply)
+    except (OSError, ValueError):
         return []
 
 
@@ -60,8 +70,7 @@ class Events:
         self.changed = changed
         self.pending = None
         self.buffer = b""
-        path = os.path.join(env.get("XDG_RUNTIME_DIR", ""), "hypr",
-                            env.get("HYPRLAND_INSTANCE_SIGNATURE", ""), ".socket2.sock")
+        path = socket_path(".socket2.sock", env)
         self.socket = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         try:
             self.socket.connect(path)

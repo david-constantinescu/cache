@@ -2,20 +2,23 @@
 import os
 import time
 
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Gtk4LayerShell as Layer
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Gtk4LayerShell as Layer, Pango
 
 import docklib
 import hypr
 import media
-from panel import Panel, command
+from menu import SystemMenu
+from panel import Follow, Panel, command
 from switcher import Switcher
-from widgets import Battery, Dots, Marquee, Progress, app_image, icon_button
+from widgets import Battery, Dots, Marquee, Progress, icon_button
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ICON_SIZE = 26
+NAME_LENGTH = 14
 
 
 class AppButton(Gtk.Button):
+    """An open app in the bar: its name, bold while in use, with a dot for every window."""
+
     def __init__(self, dock, app_id):
         super().__init__(valign=Gtk.Align.CENTER)
         self.dock, self.app_id = dock, app_id
@@ -23,7 +26,15 @@ class AppButton(Gtk.Button):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.dots = Dots()
         box.append(self.dots)
-        box.append(app_image(dock.apps, app_id, ICON_SIZE))
+        # both weights sit in one place, so the neighbours do not move when the app comes forward
+        self.names = Gtk.Stack()
+        name = dock.apps.name(app_id)
+        for weight in ("plain", "bold"):
+            text = Gtk.Label(label=name, ellipsize=Pango.EllipsizeMode.END,
+                             width_chars=min(len(name), 6), max_width_chars=NAME_LENGTH)
+            text.add_css_class(weight)
+            self.names.add_named(text, weight)
+        box.append(self.names)
         self.set_child(box)
         self.connect("clicked", lambda _b: dock.open_app(app_id))
         for button, action in ((2, lambda: hypr.launch(app_id)), (3, self.menu)):
@@ -33,10 +44,7 @@ class AppButton(Gtk.Button):
 
     def show_state(self, windows, focused):
         self.dots.set_count(docklib.dots(windows))
-        if focused:
-            self.add_css_class("focused")
-        else:
-            self.remove_css_class("focused")
+        self.names.set_visible_child_name("bold" if focused else "plain")
         name = self.dock.apps.name(self.app_id)
         count = len(windows)
         self.set_tooltip_text(name if count < 2 else "%s, %d windows" % (name, count))
@@ -58,6 +66,7 @@ class AppButton(Gtk.Button):
             button.connect("clicked", lambda _b: (popover.popdown(), action()))
             box.append(button)
 
+        self.dock.refresh()  # window titles may have changed since
         windows = self.dock.groups.get(self.app_id, [])
         for window in windows:
             item(window.get("title") or self.dock.apps.name(self.app_id),
@@ -66,9 +75,6 @@ class AppButton(Gtk.Button):
             box.append(Gtk.Separator())
         if self.dock.apps.installed(self.app_id):
             item("New Window", lambda: hypr.launch(self.app_id))
-            kept = self.app_id in docklib.pinned(os.environ)
-            item("Remove from Dock" if kept else "Keep in Dock",
-                 lambda: (docklib.pin(os.environ, self.app_id, not kept), self.dock.refresh()))
         if windows:
             item("Quit", lambda: [hypr.close(w["address"]) for w in windows])
         popover.set_parent(self)
@@ -88,9 +94,9 @@ class NowPlaying(Gtk.Box):
         self.art.set_overflow(Gtk.Overflow.HIDDEN)
         self.art.add_css_class("art")
         self.append(self.art)
-        column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, width_request=220)
+        column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, width_request=240)
         top = Gtk.Box(spacing=2)
-        self.title = Marquee(150)
+        self.title = Marquee(170)
         top.append(self.title)
         self.previous = icon_button("media-skip-backward-symbolic", "Previous",
                                     lambda: self.player.send("Previous"))
@@ -117,6 +123,7 @@ class NowPlaying(Gtk.Box):
         if state is None:
             return
         self.title.set_text(state["title"])
+        self.title.set_moving(state["playing"])
         self.play.set_icon_name("media-playback-%s-symbolic" % ("pause" if state["playing"] else "start"))
         self.previous.set_sensitive(state["previous"])
         self.next.set_sensitive(state["next"])
@@ -159,22 +166,28 @@ class Status(Gtk.Button):
         self.panel = Panel(self.refresh)
         self.panel.set_parent(self)
         self.connect("clicked", lambda _b: self.panel.popup())
-        self.rounds = 0
         self.refresh()
-        GLib.timeout_add_seconds(3, self._tick)
+        # told about changes as they happen; the slow round is for signal strength and the battery
+        self.watches = [Follow(["nmcli", "monitor"], lambda _line: True, self.show_network),
+                        Follow(["pactl", "subscribe"], docklib.sound_event, self.show_sound)]
+        GLib.timeout_add_seconds(30, self._tick)
 
     def _tick(self):
-        self.rounds += 1
         self.refresh()
         return True
 
     def refresh(self):
-        command(["nmcli", "-t", "-f", "TYPE,STATE,CONNECTION", "device"], self._show_network)
-        command(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"], self._show_sound)
-        if self.rounds % 3 == 0:
-            command(["bluetoothctl", "devices", "Connected"],
-                    lambda ok, out, _e: self.bluetooth.set_visible(ok and out.startswith("Device ")))
+        self.show_network()
+        self.show_sound()
+        command(["bluetoothctl", "devices", "Connected"],
+                lambda ok, out, _e: self.bluetooth.set_visible(ok and out.startswith("Device ")))
         self.battery.set_state(docklib.battery())
+
+    def show_network(self):
+        command(["nmcli", "-t", "-f", "TYPE,STATE,CONNECTION", "device"], self._show_network)
+
+    def show_sound(self):
+        command(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"], self._show_sound)
 
     def _show_network(self, _ok, out, _err):
         kind, _name = docklib.parse_devices(out)
@@ -229,16 +242,19 @@ class Dock(Adw.Application):
         for edge in (Layer.Edge.TOP, Layer.Edge.LEFT, Layer.Edge.RIGHT):
             Layer.set_anchor(self.window, edge, True)
         Layer.auto_exclusive_zone_enable(self.window)
-        Layer.set_keyboard_mode(self.window, Layer.KeyboardMode.ON_DEMAND)
+        Layer.set_keyboard_mode(self.window, Layer.KeyboardMode.NONE)
 
         bar = Gtk.Box()
-        bar.append(icon_button("view-app-grid-symbolic", "All apps", lambda: hypr.run("heap-apps"), "launchpad"))
-        self.icons = Gtk.Box()
-        # takes the room that is left; with very many apps open the icons scroll instead of pushing
-        bar.append(Gtk.ScrolledWindow(child=self.icons, hexpand=True, vscrollbar_policy=Gtk.PolicyType.NEVER,
-                                      hscrollbar_policy=Gtk.PolicyType.EXTERNAL))
+        bar.append(SystemMenu())
+        self.names = Gtk.Box()
+        # takes the room that is left; with very many apps open the names scroll instead of pushing
+        self.scroller = Gtk.ScrolledWindow(child=self.names, hexpand=True, vscrollbar_policy=Gtk.PolicyType.NEVER,
+                                           hscrollbar_policy=Gtk.PolicyType.EXTERNAL)
+        bar.append(self.scroller)
         self.playing = NowPlaying()
+        self.playing.set_hexpand(False)  # its own size; the rest is for the app names
         bar.append(self.playing)
+        bar.append(icon_button("system-search-symbolic", "Search", lambda: hypr.run("heap-launcher"), "search"))
         bar.append(Status())
         bar.append(self._clock())  # in the corner, as on a Mac: there is no room for it in the middle
         self.window.set_child(bar)
@@ -251,7 +267,6 @@ class Dock(Adw.Application):
         self.events = hypr.Events(self.refresh)
         self.installed = Gio.AppInfoMonitor.get()
         self.installed.connect("changed", lambda _m: self._reindex())
-        self.pins = self._watch(docklib.user_file(os.environ), self.refresh)
         self.refresh()
         self.window.present()
 
@@ -309,30 +324,35 @@ class Dock(Adw.Application):
 
     def refresh(self):
         self.groups = docklib.group_windows(hypr.clients(), self.apps)
-        pins = docklib.pinned(os.environ)
-        items = docklib.dock_items(pins, self.apps, self.groups, self.seen)
+        items = docklib.dock_items(self.groups, self.seen)
         if items != self.shown:
-            self.shown = list(items)
-            while (child := self.icons.get_first_child()) is not None:
-                self.icons.remove(child)
+            self.shown = items
+            while (child := self.names.get_first_child()) is not None:
+                self.names.remove(child)
             self.buttons = {}
-            for number, app_id in enumerate(items):
-                if number and app_id not in pins and items[number - 1] in pins:
-                    self.icons.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
+            for app_id in items:
                 self.buttons[app_id] = AppButton(self, app_id)
-                self.icons.append(self.buttons[app_id])
+                self.names.append(self.buttons[app_id])
         active = docklib.focused_app(self.groups)
         for app_id, button in self.buttons.items():
             button.show_state(self.groups.get(app_id, []), app_id == active)
+        if active in self.buttons:
+            GLib.idle_add(self._reveal, self.buttons[active])
+
+    def _reveal(self, button):
+        """With more names than fit, keep the one in use in sight."""
+        ok, bounds = button.compute_bounds(self.names)
+        if ok:
+            self.scroller.get_hadjustment().clamp_page(bounds.get_x(), bounds.get_x() + bounds.get_width())
+        return False
 
     def open_app(self, app_id):
-        """A click on a dock icon, as on a Mac: start it, or bring all its windows forward."""
+        """A click on a name in the bar: bring the app's windows forward, or go through them."""
         self.refresh()
         windows = self.groups.get(app_id)
         if not windows:
-            if self.apps.installed(app_id):
-                hypr.launch(app_id)
-        elif docklib.focused_app(self.groups) == app_id:
+            return  # closed in the meantime
+        if docklib.focused_app(self.groups) == app_id:
             self.cycle_windows()
         else:
             for address in docklib.raise_order(windows):

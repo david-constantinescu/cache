@@ -5,14 +5,16 @@ import os
 import re
 from urllib.parse import urlsplit
 
-PINNED = ["org.gnome.Nautilus", "firefox-devedition", "org.gnome.Ptyxis", "org.heapos.Store",
-          "org.heapos.Settings", "claude", "chatgpt", "gemini", "code", "whatsapp", "discord",
-          "instagram", "apple-music", "startcenter", "org.gnome.World.Iotas", "org.gnome.Geary",
-          "org.gnome.Calendar"]
-
 # windows that belong to the desktop itself, not to an app the user runs
 NOT_APPS = {"polkit-gnome-authentication-agent-1", "gcr-prompter", "nm-applet", "nm-openconnect-auth-dialog"}
 SAFE_ID = re.compile(r"^[A-Za-z0-9._+-]+$")
+# the bar has little room: the names a Mac would use, where an app's own is long or unfamiliar
+SHORT_NAMES = {
+    "firefox-devedition": "Firefox", "org.gnome.Ptyxis": "Terminal", "org.gnome.Nautilus": "Files",
+    "org.heapos.Store": "Store", "org.heapos.Settings": "Settings", "org.heapos.Installer": "Installer",
+    "org.heapos.Welcome": "Welcome", "org.gnome.World.Iotas": "Notes",
+    "com.github.johnfactotum.Foliate": "Books", "startcenter": "LibreOffice",
+}
 
 
 # ---------------------------------------------------------------- installed apps
@@ -52,6 +54,16 @@ def window_classes(app_id, values):
     return names
 
 
+def readable(window_class):
+    """A name for a window no installed app claims: "org.example.paint" -> "Paint"."""
+    web = re.match(r"chrome-(?:www\.)?(.+?)__", window_class)
+    if web:
+        return web.group(1)
+    if re.fullmatch(r"[A-Za-z][\w-]*(\.[\w-]+){2,}", window_class):
+        window_class = window_class.rsplit(".", 1)[-1]
+    return window_class[:1].upper() + window_class[1:]
+
+
 class Apps:
     """The installed apps, and which app a window belongs to."""
 
@@ -76,7 +88,7 @@ class Apps:
         return app_id in self.entries
 
     def name(self, app_id):
-        return self.entries.get(app_id, {}).get("Name") or app_id
+        return SHORT_NAMES.get(app_id) or self.entries.get(app_id, {}).get("Name") or readable(app_id)
 
     def icon(self, app_id):
         return self.entries.get(app_id, {}).get("Icon") or app_id
@@ -84,39 +96,6 @@ class Apps:
     def for_class(self, window_class):
         lower = window_class.lower()
         return self.classes.get(lower) or self.classes.get(lower.rsplit(".", 1)[-1]) or window_class
-
-
-# ---------------------------------------------------------------- pinned apps
-
-def user_file(env):
-    home = env.get("HOME") or os.path.expanduser("~")
-    return os.path.join(env.get("XDG_CONFIG_HOME") or os.path.join(home, ".config"), "heap", "pinned.json")
-
-
-def pinned(env):
-    try:
-        with open(user_file(env), encoding="utf-8") as handle:
-            names = json.load(handle)
-        if isinstance(names, list):
-            return [n for n in names if isinstance(n, str)]
-    except (OSError, ValueError):
-        pass
-    return list(PINNED)
-
-
-def save_pinned(env, names):
-    path = user_file(env)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path + ".part", "w", encoding="utf-8") as handle:
-        json.dump(names, handle, indent=2)
-    os.replace(path + ".part", path)
-
-
-def pin(env, app_id, keep):
-    names = [n for n in pinned(env) if n != app_id]
-    if keep:
-        names.append(app_id)
-    save_pinned(env, names)
 
 
 # ---------------------------------------------------------------- windows
@@ -140,15 +119,14 @@ def group_windows(clients, apps):
     return groups
 
 
-def dock_items(pins, apps, groups, seen):
-    """App ids for the dock: the pinned ones, then whatever else is running, in the order it first appeared.
+def dock_items(groups, seen):
+    """App ids for the bar: what is open, in the order it first appeared.
 
     seen is a list kept by the caller between calls.
     """
     seen[:] = [a for a in seen if a in groups]
     seen.extend(sorted(a for a in groups if a not in seen))
-    shown = [a for a in pins if apps.installed(a)]
-    return shown + [a for a in seen if a not in shown]
+    return list(seen)
 
 
 def dots(windows):
@@ -245,6 +223,11 @@ def parse_volume(output):
     """`wpctl get-volume` -> (0.0..1.5, muted), or None."""
     match = re.search(r"Volume:\s*([0-9.]+)(\s*\[MUTED\])?", output)
     return (float(match.group(1)), bool(match.group(2))) if match else None
+
+
+def sound_event(line):
+    """Does this line of `pactl subscribe` mean the loudness may have changed?"""
+    return " on sink #" in line or " on server" in line
 
 
 def volume_icon(volume, muted):

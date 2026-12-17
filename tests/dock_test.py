@@ -47,13 +47,20 @@ class Windows(Base):
         self.assertEqual(docklib.focused_app(groups), "org.gnome.Nautilus")
         self.assertEqual(docklib.switch_order(groups), ["org.gnome.Nautilus", "claude", "mystery"])
 
-    def test_pinned_first_then_running_in_the_order_they_appeared(self):
+    def test_only_what_is_open_in_the_order_it_appeared(self):
         seen = []
         groups = docklib.group_windows([window("zeta", "0x1", 0)], self.apps)
-        self.assertEqual(docklib.dock_items(["claude", "code"], self.apps, groups, seen), ["claude", "zeta"])
+        self.assertEqual(docklib.dock_items(groups, seen), ["zeta"])
         groups = docklib.group_windows([window("zeta", "0x1", 1), window("alpha", "0x2", 0)], self.apps)
-        self.assertEqual(docklib.dock_items(["claude"], self.apps, groups, seen), ["claude", "zeta", "alpha"])
-        self.assertEqual(docklib.dock_items(["claude"], self.apps, {}, seen), ["claude"])
+        self.assertEqual(docklib.dock_items(groups, seen), ["zeta", "alpha"])
+        self.assertEqual(docklib.dock_items({}, seen), [])
+
+    def test_names_for_the_bar(self):
+        self.assertEqual(self.apps.name("claude"), "Claude")
+        self.assertEqual(self.apps.name("org.gnome.Ptyxis"), "Terminal")
+        self.assertEqual(self.apps.name("org.example.paint"), "Paint")
+        self.assertEqual(self.apps.name("chrome-www.example.com__-Default"), "example.com")
+        self.assertEqual(self.apps.name("mystery"), "Mystery")
 
     def test_dots_raising_and_cycling(self):
         windows = [window("a", "0x1", 0), window("a", "0x2", 5), window("a", "0x3", 2)]
@@ -63,13 +70,6 @@ class Windows(Base):
         self.assertEqual(docklib.next_window(windows), "0x2")
         self.assertIsNone(docklib.next_window(windows[:1]))
         self.assertEqual(docklib.step(0, -1, 3), 2)
-
-    def test_pins_can_be_changed(self):
-        docklib.save_pinned(self.env, ["claude"])
-        docklib.pin(self.env, "code", True)
-        docklib.pin(self.env, "claude", False)
-        self.assertEqual(docklib.pinned(self.env), ["code"])
-
 
 class Words(unittest.TestCase):
     def test_times_and_scrolling(self):
@@ -93,6 +93,9 @@ class Status(Base):
         self.assertEqual(docklib.parse_volume("Volume: 0.45 [MUTED]\n"), (0.45, True))
         self.assertIsNone(docklib.parse_volume("error"))
         self.assertEqual(docklib.volume_icon(0.9, False), "audio-volume-high-symbolic")
+        self.assertTrue(docklib.sound_event("Event 'change' on sink #52"))
+        self.assertFalse(docklib.sound_event("Event 'change' on sink-input #52"))
+        self.assertFalse(docklib.sound_event("Event 'new' on client #7"))
 
     def test_battery_and_lights(self):
         for name, text in (("BAT0/type", "Battery"), ("BAT0/capacity", "55"), ("BAT0/status", "Discharging"),

@@ -32,6 +32,46 @@ def command(argv, done=None, text=None):
     process.communicate_utf8_async(text or "", None, finished)
 
 
+class Follow:
+    """Run a program that prints a line when something changes, and call changed() for the lines that matter."""
+
+    def __init__(self, argv, matters, changed):
+        self.argv, self.matters, self.changed = argv, matters, changed
+        self.pending = None
+        self._start()
+
+    def _start(self):
+        launcher = Gio.SubprocessLauncher.new(Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE)
+        launcher.setenv("LC_ALL", "C.UTF-8", True)  # the lines are read by us, not by people
+        try:
+            self.process = launcher.spawnv(self.argv)
+        except GLib.Error:
+            return False  # not on this computer: the slow round still looks
+        self.lines = Gio.DataInputStream.new(self.process.get_stdout_pipe())
+        self._next()
+        return False
+
+    def _next(self):
+        self.lines.read_line_async(GLib.PRIORITY_DEFAULT_IDLE, None, self._line)
+
+    def _line(self, stream, result):
+        try:
+            line, _length = stream.read_line_finish_utf8(result)
+        except GLib.Error:
+            line = None
+        if line is None:  # it ended, for instance with the sound server: try again shortly
+            GLib.timeout_add_seconds(10, self._start)
+            return
+        if self.matters(line) and self.pending is None:
+            self.pending = GLib.timeout_add(200, self._fire)  # changes come in bursts
+        self._next()
+
+    def _fire(self):
+        self.pending = None
+        self.changed()
+        return False
+
+
 def label(text, *classes, **options):
     widget = Gtk.Label(label=text, xalign=0, **options)
     for name in classes:
@@ -51,7 +91,7 @@ class Tile(Gtk.Box):
         self.handler = self.button.connect("toggled", lambda b: toggle(b.get_active()))
         texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER, hexpand=True)
         texts.append(label(title, "tile-title"))
-        self.detail = label("", "dim", ellipsize=Pango.EllipsizeMode.END, max_width_chars=12)
+        self.detail = label("", "dim", ellipsize=Pango.EllipsizeMode.END, max_width_chars=14)
         texts.append(self.detail)
         self.append(self.button)
         self.append(texts)
@@ -97,7 +137,6 @@ class Panel(Gtk.Popover):
         super().__init__(has_arrow=False, position=Gtk.PositionType.BOTTOM, halign=Gtk.Align.END)
         self.add_css_class("panel")
         self.status_changed = status_changed
-        self.live = os.path.exists("/etc/heap-live")
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.SLIDE_LEFT_RIGHT, vhomogeneous=False)
         self.stack.set_size_request(320, -1)
         self.stack.add_named(self._main_page(), "main")
@@ -135,31 +174,6 @@ class Panel(Gtk.Popover):
         self.power_line = label("", "dim")
         page.append(self.power_line)
 
-        self.footer = Gtk.Stack()
-        buttons = Gtk.Box(spacing=4, halign=Gtk.Align.END)
-        buttons.append(icon_button("preferences-system-symbolic", "Settings", lambda: self._leave("heap-settings")))
-        if not self.live:  # the USB stick has no password, so locking it would leave no way back in
-            buttons.append(icon_button("system-lock-screen-symbolic", "Lock",
-                                       lambda: self._leave("hyprlock -c /etc/xdg/hypr/hyprlock.conf")))
-        buttons.append(icon_button("weather-clear-night-symbolic", "Sleep", lambda: self._leave("systemctl suspend")))
-        buttons.append(icon_button("system-log-out-symbolic", "Log out", lambda: self._confirm("Log out", "uwsm stop")))
-        buttons.append(icon_button("system-reboot-symbolic", "Restart",
-                                   lambda: self._confirm("Restart", "systemctl reboot")))
-        buttons.append(icon_button("system-shutdown-symbolic", "Shut down",
-                                   lambda: self._confirm("Shut down", "systemctl poweroff")))
-        self.footer.add_named(buttons, "buttons")
-        sure = Gtk.Box(spacing=8)
-        self.question = label("", "tile-title", hexpand=True)
-        sure.append(self.question)
-        cancel = Gtk.Button(label="Cancel")
-        cancel.connect("clicked", lambda _b: self.footer.set_visible_child_name("buttons"))
-        sure.append(cancel)
-        self.yes = Gtk.Button()
-        self.yes.add_css_class("suggested-action")
-        self.yes.connect("clicked", lambda _b: self._leave(self.confirmed))
-        sure.append(self.yes)
-        self.footer.add_named(sure, "sure")
-        page.append(self.footer)
         return page
 
     def _wifi_page(self):
@@ -187,7 +201,6 @@ class Panel(Gtk.Popover):
 
     def _opened(self):
         self.stack.set_visible_child_name("main")
-        self.footer.set_visible_child_name("buttons")
         self.refresh()
 
     def refresh(self):
@@ -211,14 +224,16 @@ class Panel(Gtk.Popover):
 
         def name(_ok, devices, _e):
             kind, connection = docklib.parse_devices(devices)
-            detail = connection if kind == "wifi" else ("Wired" if kind == "ethernet" else "Not connected")
-            self.wifi.show_state(on, detail if on or kind == "ethernet" else "Off")
+            self.wifi.show_state(on, (connection if kind == "wifi" else "Not connected") if on else "Off")
 
         command(["nmcli", "-t", "-f", "TYPE,STATE,CONNECTION", "device"], name)
 
     def _show_bluetooth(self, ok, out, _err):
         on = "Powered: yes" in out
         self.bluetooth.set_sensitive(ok and "Controller" in out)
+        if not (ok and "Controller" in out):
+            self.bluetooth.show_state(False, "Not available")
+            return
 
         def devices(_ok, listing, _e):
             names = [line.split(" ", 2)[2] for line in listing.splitlines() if line.startswith("Device ")]
@@ -302,12 +317,6 @@ class Panel(Gtk.Popover):
 
         # a network that needs a password brings up NetworkManager's own password window
         command(["nmcli", "device", "wifi", "connect", ssid], done)
-
-    def _confirm(self, what, line):
-        self.confirmed = line
-        self.question.set_label("%s now?" % what)
-        self.yes.set_label(what)
-        self.footer.set_visible_child_name("sure")
 
     def _leave(self, line):
         self.popdown()

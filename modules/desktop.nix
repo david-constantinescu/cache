@@ -53,6 +53,7 @@ let
     src = ../apps/dock;
     extraInputs = [ pkgs.gtk4-layer-shell ];
     pythonDeps = p: [ p.pycairo ];
+    runtimeDeps = [ pkgs.pulseaudio ]; # pactl, to hear about volume changes
     wrapperArgs = [ "--set HEAP_LAYER_SHELL ${pkgs.gtk4-layer-shell}/lib/libgtk4-layer-shell.so.0" ];
   };
   # app icons in the style of macOS: WhiteSur, plus its pictures under the names our apps ask for
@@ -87,6 +88,23 @@ let
 in {
   imports = [ ./peripherals.nix ./nvidia.nix ./launcher.nix ./store.nix ./theme.nix ./welcome.nix ];
 
+  # The app grid and search, as tidy as a Mac's: tools that Settings or the dock already reach are
+  # left out (gvim is not even installed), and two apps go by the names the dock gives them.
+  environment.extraSetup = ''
+    entry() { # id: make this computer's copy of a desktop entry writable; fails if there is none
+      f=$out/share/applications/$1.desktop
+      [ -e "$f" ] || return 1
+      cp --remove-destination "$(readlink -f "$f")" "$f"
+      chmod u+w "$f"
+    }
+    for id in vim gvim uuctl hp-uiscan hplip nixos-manual nm-connection-editor nwg-displays \
+              blueman-manager org.pulseaudio.pavucontrol; do
+      if entry $id; then sed -i -e '/^NoDisplay=/d' -e 's/^\[Desktop Entry\]$/&\nNoDisplay=true/' "$f"; fi
+    done
+    if entry org.gnome.Ptyxis; then sed -i '0,/^Name=/s/^Name=.*/Name=Terminal/' "$f"; fi
+    if entry firefox-devedition; then sed -i '0,/^Name=/s/^Name=.*/Name=Firefox/' "$f"; fi
+  '';
+
   programs.hyprland = { enable = true; withUWSM = true; };
   programs.hyprlock.enable = true;
   # hyprlock switches this on by itself; hyprland.lua starts hypridle instead, and not on the USB stick
@@ -117,6 +135,8 @@ in {
     AttrKeyboardIntegration=internal
   '';
   hardware.graphics.enable = true;
+  # GTK would draw with Vulkan, which is incomplete on Intel chips of the 2012 generation
+  environment.sessionVariables.GSK_RENDERER = lib.mkDefault "gl";
   services.pipewire = { enable = true; alsa.enable = true; pulse.enable = true; };
   security.rtkit.enable = true;
   services.blueman.enable = true;

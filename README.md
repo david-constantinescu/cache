@@ -17,9 +17,10 @@ the installer) and a Fedora-based version.
 
 ## The desktop
 
-- The dock, a bar on top: your pinned and running apps with a dot for every open window, what is
+- The dock, a bar on top: the HeapOS menu, the names of the open apps (a dot for every window), what is
   playing (with its controls), and one button for network, Bluetooth, sound, light and battery.
-  Right-click an icon to keep it there or remove it (or `heap-dock pin APP` / `unpin APP`).
+  Only what is open is in the bar; start things with Super, Super+Space or the menu. Right-click a
+  name for its windows, New Window and Quit.
   One desktop, no numbered workspaces, no title bars added to windows.
 - Super on its own shows every app, Super+Space searches, Super+Q or Alt+F4 closes, Alt+Tab or Super+Tab
   switches apps as on a Mac (Alt+` cycles one app's windows),

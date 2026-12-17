@@ -22,7 +22,7 @@ def ink(widget, cr, alpha=1.0):
 
 
 class Dots(Gtk.DrawingArea):
-    """One dot for every open window, above the app's icon."""
+    """One dot for every open window, above the app's name."""
 
     def __init__(self):
         super().__init__(content_width=28, content_height=6)
@@ -42,6 +42,20 @@ class Dots(Gtk.DrawingArea):
         ink(self, cr, 0.85)
         for number in range(self.count):
             cr.arc(start + number * spacing, height / 2, 2, 0, 2 * math.pi)
+            cr.fill()
+
+
+class Mark(Gtk.DrawingArea):
+    """HeapOS's mark: a small heap of three stones."""
+
+    def __init__(self):
+        super().__init__(content_width=18, content_height=16)
+        self.set_draw_func(self._draw)
+
+    def _draw(self, _area, cr, width, height):
+        ink(self, cr)
+        for x, y, w in ((5, 1, 8), (2, 6, 14), (0, 11, 18)):
+            rounded(cr, x, y, w, 4, 2)
             cr.fill()
 
 
@@ -95,7 +109,7 @@ class Marquee(Gtk.DrawingArea):
 
     def __init__(self, width):
         super().__init__(content_width=width, content_height=18, hexpand=True)
-        self.text, self.start, self.timer = "", 0.0, None
+        self.text, self.start, self.timer, self.moving = "", 0.0, None, True
         self.set_draw_func(self._draw)
 
     def set_text(self, text):
@@ -105,8 +119,15 @@ class Marquee(Gtk.DrawingArea):
             self.set_tooltip_text(text)
             self.queue_draw()
 
+    def set_moving(self, moving):
+        """A paused song's title holds still, and costs nothing."""
+        if moving != self.moving:
+            self.moving = moving
+            self.start = GLib.get_monotonic_time() / 1e6
+            self.queue_draw()
+
     def _tick(self):
-        if not self.get_mapped():
+        if not self.moving or not self.get_mapped():
             self.timer = None
             return False
         self.queue_draw()
@@ -124,11 +145,12 @@ class Marquee(Gtk.DrawingArea):
             cr.move_to(0, y)
             PangoCairo.show_layout(cr, layout)
             return
-        offset = docklib.marquee_offset(GLib.get_monotonic_time() / 1e6 - self.start, text_width, width)
+        elapsed = GLib.get_monotonic_time() / 1e6 - self.start if self.moving else 0
+        offset = docklib.marquee_offset(elapsed, text_width, width)
         for x in (-offset, -offset + text_width + 40):
             cr.move_to(x, y)
             PangoCairo.show_layout(cr, layout)
-        if self.timer is None:
+        if self.moving and self.timer is None:
             self.timer = GLib.timeout_add(50, self._tick)
 
 

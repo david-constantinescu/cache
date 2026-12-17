@@ -1,19 +1,10 @@
-"""heap-dock: the bar at the top ("the dock"), its control center and the app switcher.
-
-    heap-dock                  run it
-    heap-dock pin|unpin APP    keep an app in the dock, or take it out (APP is a desktop entry name)
-"""
+"""heap-dock: the bar at the top ("the dock"), its menu, control center and the app switcher."""
 import os
 import sys
 from ctypes import CDLL
 
-import docklib
-
 
 def main(argv, env=os.environ):
-    if argv and argv[0] in ("pin", "unpin") and len(argv) == 2:
-        docklib.pin(env, argv[1], argv[0] == "pin")  # a running dock sees the file change
-        return 0
     if argv:
         print(__doc__, file=sys.stderr)
         return 2
