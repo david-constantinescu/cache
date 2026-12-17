@@ -9,6 +9,7 @@
   vm.py scroll N                      wheel down N notches
   vm.py stop
 Needs QEMU=... and OVMF=... (directory with OVMF_CODE.fd and OVMF_VARS.fd) in the environment.
+VM_CPUS and VM_MEM (MiB) make it smaller for a small build host.
 """
 import json
 import os
@@ -52,7 +53,8 @@ def start(args):
     if fresh or not os.path.exists(VARS):
         with open(f"{ovmf}/OVMF_VARS.fd", "rb") as src, open(VARS, "wb") as dst:
             dst.write(src.read())
-    cmd = [qemu, "-enable-kvm", "-machine", "q35", "-cpu", "host", "-smp", "4", "-m", "6144",
+    cmd = [qemu, "-enable-kvm", "-machine", "q35", "-cpu", "host",
+           "-smp", os.environ.get("VM_CPUS", "4"), "-m", os.environ.get("VM_MEM", "6144"),
            "-drive", f"if=pflash,format=raw,readonly=on,file={ovmf}/OVMF_CODE.fd",
            "-drive", f"if=pflash,format=raw,file={VARS}",
            "-drive", f"if=none,id=disk,format=qcow2,file={DISK},cache=unsafe",
