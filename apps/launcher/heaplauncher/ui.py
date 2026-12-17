@@ -307,7 +307,7 @@ class Launcher(Adw.Application):
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         text.set_hexpand(True)
         text.set_valign(Gtk.Align.CENTER)
-        text.append(self.make_label(result.title))
+        text.append(self.make_label(result.title.lower() if result.kind == "app" else result.title))
         text.append(self.make_label(subtitle, small=True))
         kind = Gtk.Label(label=KINDS.get(result.kind, ""))
         kind.add_css_class("cl-small")

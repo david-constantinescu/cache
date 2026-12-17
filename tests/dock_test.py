@@ -61,11 +61,23 @@ class Windows(Base):
         self.assertEqual(docklib.dock_items({}, seen), [])
 
     def test_names_for_the_bar(self):
-        self.assertEqual(self.apps.name("claude"), "Claude")
-        self.assertEqual(self.apps.name("org.gnome.Ptyxis"), "Terminal")
-        self.assertEqual(self.apps.name("org.example.paint"), "Paint")
+        self.assertEqual(self.apps.name("claude"), "claude")
+        self.assertEqual(self.apps.name("org.gnome.Ptyxis"), "terminal")
+        self.assertEqual(self.apps.name("org.example.paint"), "paint")
         self.assertEqual(self.apps.name("chrome-www.example.com__-Default"), "example.com")
-        self.assertEqual(self.apps.name("mystery"), "Mystery")
+        self.assertEqual(self.apps.name("mystery"), "mystery")
+
+    def test_names_are_short_and_lower_case(self):
+        self.assertEqual(docklib.simple_name("x", "Firefox Developer Edition"), "firefox")
+        self.assertEqual(docklib.simple_name("x", "Visual Studio Code (Insiders)"), "visual studio code")
+        self.assertEqual(docklib.simple_name("x", "GNOME Maps"), "maps")
+        self.assertEqual(docklib.simple_name("org.gnome.TextEditor", "Text Editor"), "text")
+
+    def test_desktop_files_get_the_same_names(self):
+        import names
+        text = "[Desktop Entry]\nName=Text Editor\nName[ro]=Editor de text\nExec=x\n[Desktop Action new]\nName=New Window\n"
+        self.assertEqual(names.rename(text, "org.gnome.TextEditor"),
+                         "[Desktop Entry]\nName=text\nExec=x\n[Desktop Action new]\nName=New Window\n")
 
     def test_dots_raising_and_cycling(self):
         windows = [window("a", "0x1", 0), window("a", "0x2", 5), window("a", "0x3", 2)]

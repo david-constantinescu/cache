@@ -43,7 +43,7 @@ def in_background(work, done):
 
 class StoreWindow(Adw.ApplicationWindow):
     def __init__(self, application):
-        super().__init__(application=application, title="Store",
+        super().__init__(application=application, title="store",
                          default_width=1060, default_height=720)
         self.set_size_request(360, 320)
         self.paths = system.Paths()
@@ -121,7 +121,7 @@ class StoreWindow(Adw.ApplicationWindow):
         self.nav = Adw.NavigationView()
         self.nav.connect("notify::visible-page", self._page_shown)
         self.split = Adw.NavigationSplitView(min_sidebar_width=210, max_sidebar_width=250)
-        self.split.set_sidebar(Adw.NavigationPage(title="Store", child=side_view))
+        self.split.set_sidebar(Adw.NavigationPage(title="store", child=side_view))
         self.split.set_content(Adw.NavigationPage(title="Apps", child=self.nav))
 
         # progress of the running change, along the bottom

@@ -101,8 +101,8 @@ in {
               blueman-manager org.pulseaudio.pavucontrol; do
       if entry $id; then sed -i -e '/^NoDisplay=/d' -e 's/^\[Desktop Entry\]$/&\nNoDisplay=true/' "$f"; fi
     done
-    if entry org.gnome.Ptyxis; then sed -i '0,/^Name=/s/^Name=.*/Name=Terminal/' "$f"; fi
-    if entry firefox-devedition; then sed -i '0,/^Name=/s/^Name=.*/Name=Firefox/' "$f"; fi
+    # short lower-case app names, the same in the bar, the app grid and search
+    ${pkgs.python3}/bin/python3 ${../apps/dock}/names.py $out/share/applications
   '';
 
   programs.hyprland = { enable = true; withUWSM = true; };

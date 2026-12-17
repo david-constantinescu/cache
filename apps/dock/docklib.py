@@ -10,12 +10,32 @@ from urllib.parse import urlsplit
 # windows that belong to the desktop itself, not to an app the user runs
 NOT_APPS = {"polkit-gnome-authentication-agent-1", "gcr-prompter", "nm-applet", "nm-openconnect-auth-dialog"}
 SAFE_ID = re.compile(r"^[A-Za-z0-9._+-]+$")
-# the bar has little room: the names a Mac would use, where an app's own is long or unfamiliar
+
+
+def simple_name(app_id, name):
+    """What an app is called everywhere in HeapOS: short and in lower case."""
+    short = SHORT_NAMES.get(app_id)
+    if short:
+        return short
+    plain = re.sub(r"\s*\([^)]*\)", "", name.lower())
+    plain = re.sub(r"\b(developer edition|web browser|media player|desktop client)\b|^gnome ", "", plain)
+    return " ".join(plain.split()) or name.lower()
+
+
+# where an app's own name is long or says little, what it is
 SHORT_NAMES = {
-    "firefox-devedition": "Firefox", "org.gnome.Ptyxis": "Terminal", "org.gnome.Nautilus": "Files",
-    "org.heapos.Store": "Store", "org.heapos.Settings": "Settings", "org.heapos.Installer": "Installer",
-    "org.heapos.Welcome": "Welcome", "org.gnome.World.Iotas": "Notes",
-    "com.github.johnfactotum.Foliate": "Books", "startcenter": "LibreOffice",
+    "firefox": "firefox", "firefox-devedition": "firefox", "org.mozilla.firefox": "firefox",
+    "google-chrome": "chrome", "chromium-browser": "chromium", "chromium": "chromium",
+    "org.gnome.Ptyxis": "terminal", "org.gnome.Nautilus": "files", "org.gnome.TextEditor": "text",
+    "org.gnome.Papers": "pdf", "org.gnome.Loupe": "images", "org.gnome.Snapshot": "camera",
+    "org.gnome.SoundRecorder": "recorder", "org.gnome.FileRoller": "archives", "org.gnome.Geary": "mail",
+    "org.gnome.Shotwell": "photos", "shotwell": "photos", "code": "code", "vscode": "code",
+    "org.heapos.Store": "store", "org.heapos.Settings": "settings", "org.heapos.Installer": "installer",
+    "org.heapos.Welcome": "welcome", "org.gnome.World.Iotas": "notes", "io.github.mrvladus.List": "reminders",
+    "com.github.johnfactotum.Foliate": "books", "apple-music": "music",
+    "startcenter": "office", "libreoffice-startcenter": "office", "libreoffice-writer": "writer",
+    "libreoffice-calc": "calc", "libreoffice-impress": "impress", "libreoffice-draw": "draw",
+    "libreoffice-base": "base", "libreoffice-math": "math",
 }
 
 
@@ -90,7 +110,7 @@ class Apps:
         return app_id in self.entries
 
     def name(self, app_id):
-        return SHORT_NAMES.get(app_id) or self.entries.get(app_id, {}).get("Name") or readable(app_id)
+        return simple_name(app_id, self.entries.get(app_id, {}).get("Name") or readable(app_id))
 
     def icon(self, app_id):
         return self.entries.get(app_id, {}).get("Icon") or app_id

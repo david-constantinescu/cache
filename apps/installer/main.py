@@ -44,11 +44,11 @@ class Wizard:
             Gdk.Display.get_default(), self.css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self.apply_accent()
 
-        self.window = Adw.ApplicationWindow(application=app, title="Install HeapOS")
+        self.window = Adw.ApplicationWindow(application=app, title="installer")
         self.window.set_default_size(1100, 720)
         self.window.connect("close-request", self.close_request)
 
-        self.heading = Adw.WindowTitle(title="Install HeapOS", subtitle="")
+        self.heading = Adw.WindowTitle(title="install heapos", subtitle="")
         header = Adw.HeaderBar(show_start_title_buttons=False, show_end_title_buttons=False)
         header.set_title_widget(self.heading)
 

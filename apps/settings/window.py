@@ -15,7 +15,7 @@ CACHE_DIR = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser(
 
 class SettingsWindow(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title="Settings", default_width=980, default_height=700)
+        super().__init__(application=app, title="settings", default_width=980, default_height=700)
         self.job = None
         self.theme = None
         self._theme_queue = []
@@ -69,7 +69,7 @@ class SettingsWindow(Adw.ApplicationWindow):
         split = Adw.NavigationSplitView()
         split.set_min_sidebar_width(220)
         split.set_max_sidebar_width(260)
-        split.set_sidebar(Adw.NavigationPage(title="Settings", child=side_view))
+        split.set_sidebar(Adw.NavigationPage(title="settings", child=side_view))
         split.set_content(self.content_page)
         self.set_content(split)
 

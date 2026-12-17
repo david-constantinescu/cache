@@ -135,7 +135,7 @@ def row(title, subtitle=""):
 
 class Guide(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title="Welcome to HeapOS")
+        super().__init__(application=app, title="welcome")
         self.set_default_size(820, 700)
         self.accent, self.mode = logic.read_theme()
         self.changes = Queue()      # heap-helper: installs and settings
