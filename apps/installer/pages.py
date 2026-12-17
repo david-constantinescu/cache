@@ -252,7 +252,8 @@ class Network(Page):
         self.checking = False
         self.online = online
         self.status.set_title("You are online" if online else "Not connected")
-        self.status.set_subtitle("" if online else "Plug in a network cable or choose a Wi-Fi network.")
+        self.status.set_subtitle("" if online else "Choose a Wi-Fi network, plug in a cable, or connect your phone by USB and "
+                                 "turn on USB tethering (Android) or Personal Hotspot (iPhone).")
         self.status_icon.set_from_icon_name("emblem-ok-symbolic" if online else "network-offline-symbolic")
         self.changed()
 
@@ -603,10 +604,13 @@ class Options(Page):
                                    subtitle="Go straight to the desktop after start-up.")
         self.nvidia = Adw.SwitchRow(title="NVIDIA driver",
                                     subtitle="For GeForce GTX 16 series, RTX and newer cards.")
-        for row in (self.updates, self.login, self.nvidia):
+        self.nonfree = Adw.SwitchRow(
+            title="Extra drivers and firmware",
+            subtitle="Wi-Fi, Bluetooth and camera drivers that are not free software. Change later in Settings.")
+        for row in (self.updates, self.login, self.nonfree, self.nvidia):
             general.add(row)
 
-        for row in (self.encrypt, self.updates, self.login, self.nvidia):
+        for row in (self.encrypt, self.updates, self.login, self.nonfree, self.nvidia):
             row.connect("notify::active", lambda _r, _p: self.read())
         for row in (self.phrase, self.phrase_again):
             row.connect("changed", lambda _r: self.read())
@@ -625,6 +629,7 @@ class Options(Page):
         self.updates.set_active(c.auto_update)
         self.login.set_active(c.auto_login)
         self.nvidia.set_active(c.nvidia)
+        self.nonfree.set_active(c.nonfree)
         self.login.set_visible(c.desktop)
         self.nvidia.set_visible(c.desktop)
         self.filling = False
@@ -638,6 +643,7 @@ class Options(Page):
         c.auto_update = self.updates.get_active()
         c.auto_login = self.login.get_active()
         c.nvidia = self.nvidia.get_active()
+        c.nonfree = self.nonfree.get_active()
         c.passphrase = self.phrase.get_text() if c.encrypt else ""
         self.phrase.set_visible(c.encrypt)
         self.phrase_again.set_visible(c.encrypt)

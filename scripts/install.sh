@@ -32,6 +32,7 @@ Installs HeapOS and ERASES the chosen drive. Anything not given is asked for.
   --luks-file FILE       disk passphrase (with --encrypt); deleted after reading
   --accent '#RRGGBB'
   --nvidia | --no-nvidia
+  --nonfree | --no-nonfree   drivers and firmware that are not free software (default: yes)
   --auto-login | --no-auto-login
   --auto-update | --no-auto-update
   --yes                  do not ask anything; fail if something is missing
@@ -49,7 +50,7 @@ step() { current=$2; say "STEP $1/$total $2"; }
 
 config="" disk="" username="" full_name="" password_file="" host_name=""
 timezone="" locale="" keyboard="" encrypt="" luks_file="" accent=""
-nvidia="" auto_login="" auto_update=""
+nvidia="" auto_login="" auto_update="" nonfree=""
 yes=0 mode=install password="" passphrase="" work="" installing=0 disk_id=""
 
 need() { [ $# -ge 2 ] && [ -n "$2" ] || die "The option $1 needs a value."; }
@@ -72,6 +73,8 @@ parse_args() {
       --no-encrypt) encrypt=false ;;
       --nvidia) nvidia=true ;;
       --no-nvidia) nvidia=false ;;
+      --nonfree) nonfree=true ;;
+      --no-nonfree) nonfree=false ;;
       --auto-login) auto_login=true ;;
       --no-auto-login) auto_login=false ;;
       --auto-update) auto_update=true ;;
@@ -211,6 +214,7 @@ apply_defaults() {
   [ -n "$encrypt" ] || encrypt=false
   [ -n "$auto_update" ] || auto_update=true
   [ -n "$nvidia" ] || nvidia=false
+  [ -n "$nonfree" ] || nonfree=true
   [ -n "$auto_login" ] || auto_login=false
   if [ "$config" = heap-server ]; then auto_login=false; nvidia=false; fi
 }
@@ -219,10 +223,10 @@ machine_json() {
   jq -n --arg user "$username" --arg fullName "$full_name" --arg hostName "$host_name" \
     --arg disk "$disk_id" --arg timeZone "$timezone" --arg locale "$locale" --arg keyboard "$keyboard" \
     --arg accent "$accent" --argjson encrypt "$encrypt" --argjson autoLogin "$auto_login" \
-    --argjson autoUpdate "$auto_update" --argjson nvidia "$nvidia" \
+    --argjson autoUpdate "$auto_update" --argjson nvidia "$nvidia" --argjson nonfree "$nonfree" \
     '{user: $user, fullName: $fullName, hostName: $hostName, disk: $disk, encrypt: $encrypt,
       timeZone: $timeZone, locale: $locale, keyboard: $keyboard, autoLogin: $autoLogin,
-      autoUpdate: $autoUpdate, nvidia: $nvidia, accent: $accent}'
+      autoUpdate: $autoUpdate, nvidia: $nvidia, nonfree: $nonfree, accent: $accent}'
 }
 
 # local/hardware.nix: the detected hardware and the choices that follow from it.

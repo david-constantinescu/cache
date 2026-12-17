@@ -25,7 +25,8 @@ so unit tests run anywhere with `python3 -m unittest`. No KDE libraries, ever.
 - `heap-theme apply [--startup]` | `set accent #RRGGBB` | `set mode dark|light` | `set wallpaper PATH|none` | `get`
 - `heap-power`, `heap-screenshot`, `heap-clipboard`  (in desktop.nix)
 - `heap-helper` (root, via `pkexec heap-helper ...` from GUIs): `install NAME`, `remove NAME`, `update`,
-  `rebuild`, `rollback`, `set autoUpdate|autoLogin|nvidia true|false`, `set timeZone|keyboard VALUE`.
+  `rebuild`, `rollback`, `set autoUpdate|autoLogin|nvidia|nonfree true|false`, `set timeZone|keyboard VALUE`,
+  `set drivers name,name` (names from apps/settings/drivers.json).
   It takes the lock /run/lock/heap.lock, prints progress lines, exit 0 = applied. NAME is a nixpkgs attribute path.
 
 ## Files
@@ -34,7 +35,7 @@ so unit tests run anywhere with `python3 -m unittest`. No KDE libraries, ever.
   never the hostname.
 - /etc/heap/packages.json: JSON array of nixpkgs attribute paths added by the user.
 - /etc/heap/local/machine.json keys: user, fullName, hostName, disk, encrypt, timeZone, locale, keyboard,
-  autoLogin, autoUpdate, nvidia, accent. local/hardware.nix: `nixos-generate-config --no-filesystems` output.
+  autoLogin, autoUpdate, nvidia, nonfree, drivers, accent. local/hardware.nix: `nixos-generate-config --no-filesystems` output.
 - Theme: ~/.config/heap/theme.json {accent, mode, wallpaper}; system default /etc/xdg/heap/theme.json.
   heap-theme renders: ~/.config/gtk-3.0/gtk.css, gtk-4.0/gtk.css, ~/.config/heap/dock.css (the
   accent; heap-dock reloads it by itself), ~/.config/heap/hypr-colors.lua

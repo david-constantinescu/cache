@@ -11,6 +11,7 @@ import settingslib
 from window_tools import last_line, read_file, run_command
 
 MACHINE_FILE = "/etc/heap/local/machine.json"
+DRIVERS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "drivers.json")
 STATUS_FILE = "/var/lib/heap-update/status.json"
 
 
@@ -826,6 +827,107 @@ class UpdatesPage(Page):
             destructive=True)
 
 
+# ---------------------------------------------------------------- drivers
+
+class DriversPage(Page):
+    def build(self):
+        self.updating = True
+        self.busy = False
+        self.saved = None
+        main = self.group("Extra drivers and firmware",
+                          "Changing anything here rebuilds the system, which can take a few minutes. "
+                          "Restart afterwards so the new drivers are used.")
+        self.nonfree = Adw.SwitchRow(title="Drivers that are not free software",
+                                     subtitle="Broadcom Wi-Fi (most Macs), Bluetooth and camera firmware")
+        self.nvidia = Adw.SwitchRow(title="NVIDIA driver", subtitle="GeForce GTX 16 series, RTX and newer")
+        for switch, key, what in ((self.nonfree, "nonfree", "extra drivers"),
+                                  (self.nvidia, "nvidia", "the NVIDIA driver")):
+            switch.connect("notify::active", self.on_switch, key, what)
+            main.add(switch)
+
+        computer = self.group("This computer")
+        self.computer = computer
+        self.hardware = []
+
+        self.boxes = {}
+        for group_name, drivers in settingslib.driver_catalog(DRIVERS_FILE):
+            group = self.group(group_name)
+            for driver in drivers:
+                about = driver["about"] + (" · not free software" if driver.get("unfree") else "")
+                switch = Adw.SwitchRow(title=driver["name"], subtitle=about)
+                switch.connect("notify::active", lambda _s, _p: self.changed())
+                group.add(switch)
+                self.boxes[driver["id"]] = (switch, driver)
+
+        last = self.group()
+        self.apply = button("Apply", self.on_apply, suggested=True)
+        last.add(row("Install the chosen drivers", "Needs an internet connection", self.apply))
+        self.updating = False
+
+    def refresh(self):
+        def work():
+            return (settingslib.driver_choices(MACHINE_FILE),
+                    settingslib.hardware_drivers(run_command(["lspci", "-k"], timeout=10)[1]))
+
+        def done(result):
+            self.saved, hardware = result
+            for widget in self.hardware:
+                self.computer.remove(widget)
+            self.hardware = []
+            for kind, name, driver in hardware:
+                widget = row("%s: %s" % (kind, name), "Driver: %s" % driver if driver else "No driver loaded")
+                widget.set_use_markup(False)
+                self.computer.add(widget)
+                self.hardware.append(widget)
+            self.computer.set_visible(bool(self.hardware))
+            if self.saved:
+                self.updating = True
+                self.nonfree.set_active(self.saved["nonfree"])
+                self.nvidia.set_active(self.saved["nvidia"])
+                for name, (switch, _driver) in self.boxes.items():
+                    switch.set_active(name in self.saved["drivers"])
+                self.updating = False
+            self.set_busy(self.busy)
+
+        self.window.background(work, done)
+
+    def chosen(self):
+        return sorted(name for name, (switch, _driver) in self.boxes.items() if switch.get_active())
+
+    def changed(self):
+        if not self.updating:
+            self.set_busy(self.busy)
+
+    def set_busy(self, busy):
+        self.busy = busy
+        ready = self.saved is not None and not busy
+        self.nonfree.set_sensitive(ready)
+        self.nvidia.set_sensitive(ready)
+        for switch, driver in self.boxes.values():
+            switch.set_sensitive(ready and (self.nonfree.get_active() or not driver.get("unfree")))
+        self.apply.set_sensitive(ready and self.chosen() != self.saved["drivers"])
+
+    def on_switch(self, switch, _param, key, what):
+        if self.updating:
+            return
+        wanted = switch.get_active()
+
+        def done(ok):
+            if not ok:  # put the switch back
+                self.updating = True
+                switch.set_active(not wanted)
+                self.updating = False
+            self.refresh()
+
+        self.window.change_system(["set", key, "true" if wanted else "false"],
+                                  "Turning %s %s" % (what, "on" if wanted else "off"),
+                                  "Done. Restart the computer to finish.", done)
+
+    def on_apply(self):
+        self.window.change_system(["set", "drivers", ",".join(self.chosen())], "Installing drivers",
+                                  "Done. Restart the computer to finish.", lambda ok: self.refresh())
+
+
 # ---------------------------------------------------------------- about
 
 class AboutPage(Page):
@@ -879,6 +981,7 @@ PAGE_TYPES = {
     "sound": SoundPage,
     "keyboard": KeyboardPage,
     "timezone": TimeZonePage,
+    "drivers": DriversPage,
     "updates": UpdatesPage,
     "about": AboutPage,
 }

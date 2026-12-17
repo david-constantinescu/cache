@@ -31,7 +31,7 @@ hl.on("hyprland.start", function()
     "mako",
     "swayosd-server",
     "nm-applet --indicator",
-    "udiskie --no-tray",
+    "udiskie --no-tray -c /etc/xdg/udiskie/config.yml",
     "wl-paste --watch cliphist store",
     "heap-apps --daemon",
   }) do

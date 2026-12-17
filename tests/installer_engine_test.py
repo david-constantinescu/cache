@@ -22,7 +22,7 @@ from installer_helpers import BUSY, ENGINE, FREE, STICK, device, environment, fa
 model = helpers.load_model()
 
 CONTRACT_KEYS = {"user", "fullName", "hostName", "disk", "encrypt", "timeZone", "locale", "keyboard",
-                 "autoLogin", "autoUpdate", "nvidia", "accent"}
+                 "autoLogin", "autoUpdate", "nvidia", "nonfree", "accent"}
 
 
 @unittest.skipUnless(shutil.which("jq"), "jq is not installed")

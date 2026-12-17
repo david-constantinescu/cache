@@ -152,6 +152,15 @@ in {
     };
   };
 
+  # USB drives open by themselves; a HeapOS USB stick left in the port has nothing to open
+  environment.etc."xdg/udiskie/config.yml".text = ''
+    device_config:
+      - id_label: HEAP_INSTALL
+        ignore: true
+      - id_label: EFIBOOT
+        ignore: true
+  '';
+
   environment.etc."xdg/hypr/hyprland.lua".source = ../desktop/hyprland.lua;
   environment.etc."xdg/hypr/hypridle.conf".source = ../desktop/hypridle.conf;
   environment.etc."xdg/hypr/hyprlock.conf".source = ../desktop/hyprlock.conf;

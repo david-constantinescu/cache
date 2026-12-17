@@ -31,6 +31,40 @@ class Pages(unittest.TestCase):
         self.assertEqual([key.value for key in mapping.keys], [page[0] for page in settingslib.PAGES])
 
 
+class Drivers(unittest.TestCase):
+    def test_catalog_is_complete_and_names_are_usable(self):
+        groups = settingslib.driver_catalog(os.path.join(SETTINGS, "drivers.json"))
+        drivers = [driver for _group, items in groups for driver in items]
+        names = [driver["id"] for driver in drivers]
+        self.assertEqual(len(names), len(set(names)))
+        for driver in drivers:
+            self.assertRegex(driver["id"], r"^[a-z0-9-]+$")  # what heap-helper accepts
+            self.assertTrue(driver["name"] and driver["about"])
+            self.assertEqual(sum(key in driver for key in ("kernel", "print", "scan", "option")), 1, driver)
+        with open(os.path.join(SETTINGS, "..", "..", "modules", "extra-drivers.nix")) as handle:
+            module = handle.read()
+        for driver in drivers:
+            if "option" in driver:
+                self.assertIn('has "%s"' % driver["option"], module)
+
+    def test_saved_choices_and_hardware(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "machine.json")
+            with open(path, "w") as handle:
+                json.dump({"drivers": ["tablet", "razer"]}, handle)
+            self.assertEqual(settingslib.driver_choices(path),
+                             {"nonfree": True, "nvidia": False, "drivers": ["razer", "tablet"]})
+            self.assertIsNone(settingslib.driver_choices(path + ".missing"))
+        output = ("00:02.0 VGA compatible controller: Intel Corporation HD 4000 (rev 09)\n"
+                  "\tKernel driver in use: i915\n"
+                  "02:00.0 Network controller: Broadcom BCM4331 802.11a/b/g/n (rev 02)\n"
+                  "00:1f.0 ISA bridge: Intel Corporation LPC\n"
+                  "\tKernel driver in use: lpc_ich\n")
+        self.assertEqual(settingslib.hardware_drivers(output),
+                         [("Graphics", "Intel Corporation HD 4000", "i915"),
+                          ("Network", "Broadcom BCM4331 802.11a/b/g/n", None)])
+
+
 class Colors(unittest.TestCase):
     def test_text_on_matches_the_theme_engine(self):
         sys.path.insert(0, os.path.join(SETTINGS, "..", "theme"))

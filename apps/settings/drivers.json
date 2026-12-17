@@ -1,0 +1,22 @@
+{"drivers": [
+  {"id": "rtl8812au", "group": "USB Wi-Fi adapters", "name": "Realtek RTL8812AU", "about": "Many AC1200 adapters", "kernel": "rtl8812au"},
+  {"id": "rtl8814au", "group": "USB Wi-Fi adapters", "name": "Realtek RTL8814AU", "about": "Larger AC1900 adapters", "kernel": "rtl8814au"},
+  {"id": "rtl8821au", "group": "USB Wi-Fi adapters", "name": "Realtek RTL8821AU / 8811AU", "about": "Small AC600 adapters", "kernel": "rtl8821au"},
+  {"id": "rtl8821cu", "group": "USB Wi-Fi adapters", "name": "Realtek RTL8821CU / 8811CU", "about": "Small AC600 adapters with Bluetooth", "kernel": "rtl8821cu"},
+  {"id": "rtl88x2bu", "group": "USB Wi-Fi adapters", "name": "Realtek RTL8812BU / 8822BU", "about": "AC1200 and AC1300 adapters", "kernel": "rtl88x2bu"},
+  {"id": "rtl8188eus", "group": "USB Wi-Fi adapters", "name": "Realtek RTL8188EUS", "about": "Tiny N150 adapters", "kernel": "rtl8188eus-aircrack"},
+  {"id": "rtl8192eu", "group": "USB Wi-Fi adapters", "name": "Realtek RTL8192EU", "about": "N300 adapters", "kernel": "rtl8192eu"},
+  {"id": "printer-brother", "group": "Printers", "name": "Brother laser printers", "about": "Many HL, DCP and MFC models", "print": ["brlaser"], "unfree": false},
+  {"id": "printer-hp", "group": "Printers", "name": "HP printers, with HP's plugin", "about": "For HP printers that need their own firmware", "print": ["hplipWithPlugin"], "unfree": true},
+  {"id": "printer-epson", "group": "Printers", "name": "Epson inkjet printers", "about": "Epson's own drivers", "print": ["epson-escpr", "epson-escpr2"], "unfree": false},
+  {"id": "printer-canon", "group": "Printers", "name": "Canon PIXMA printers", "about": "Canon's own driver", "print": ["cnijfilter2"], "unfree": true},
+  {"id": "printer-samsung", "group": "Printers", "name": "Samsung printers", "about": "Samsung's unified driver", "print": ["samsung-unified-linux-driver"], "unfree": true},
+  {"id": "scanner-epson", "group": "Scanners", "name": "Epson scanners", "about": "Epson's own scanner driver", "scan": ["epkowa"], "unfree": true},
+  {"id": "xbox-dongle", "group": "Game controllers", "name": "Xbox wireless adapter", "about": "The USB adapter for Xbox controllers", "option": "xone", "unfree": true},
+  {"id": "xbox-bluetooth", "group": "Game controllers", "name": "Xbox controllers over Bluetooth", "about": "Better button and rumble support", "option": "xpadneo"},
+  {"id": "steam-devices", "group": "Game controllers", "name": "Steam and other controllers", "about": "Lets games reach controllers and headsets", "option": "steam"},
+  {"id": "razer", "group": "Keyboards and mice", "name": "Razer devices", "about": "Lights and settings (OpenRazer)", "option": "razer"},
+  {"id": "tablet", "group": "Keyboards and mice", "name": "Drawing tablets", "about": "OpenTabletDriver, for Wacom, Huion, XP-Pen and others", "option": "tablet"},
+  {"id": "facetimehd", "group": "Cameras and readers", "name": "Apple FaceTime HD camera", "about": "MacBooks from 2013 on. Older ones work without it", "option": "facetimehd", "unfree": true},
+  {"id": "fingerprint", "group": "Cameras and readers", "name": "Fingerprint reader", "about": "Sign in with a finger, where the reader is supported", "option": "fingerprint"}
+]}

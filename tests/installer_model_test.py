@@ -136,6 +136,7 @@ class ChoicesTests(unittest.TestCase):
         args = choices.engine_args("/p")
         self.assertIn("--no-auto-login", args)
         self.assertIn("--no-nvidia", args)
+        self.assertIn("--nonfree", args)
         self.assertNotIn("--luks-file", args)
         self.assertNotIn("Accent colour", dict(choices.summary()))
 

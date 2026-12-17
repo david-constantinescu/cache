@@ -22,6 +22,12 @@ in {
     neverSleep = bool false "Never suspend, ignore the lid";
     autoUpdate = bool (m.autoUpdate or true) "Upgrade automatically";
     nvidia = bool (m.nvidia or false) "NVIDIA's proprietary driver";
+    nonfree = bool (m.nonfree or true) "Use drivers and firmware that are not free software";
+    drivers = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = m.drivers or [ ];
+      description = "Extra drivers, by their names in apps/settings/drivers.json";
+    };
     broadcomStatic = bool false "This machine always uses the Broadcom wl driver";
     accent = str (m.accent or "#0A84FF") "Default accent colour";
     sshKeys = lib.mkOption {

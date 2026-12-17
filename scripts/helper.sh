@@ -162,12 +162,15 @@ case "$action" in
     mkdir -p "$dir/local"
     [ -f "$machine" ] || echo '{}' > "$machine"
     case "$key" in
-      autoUpdate|autoLogin|nvidia)
+      autoUpdate|autoLogin|nvidia|nonfree)
         [[ "$value" =~ ^(true|false)$ ]] || die "$key must be true or false." 2
         json=$value ;;
       timeZone|keyboard)
         [[ "$value" =~ ^[A-Za-z0-9_+,/-]+$ ]] || die "That is not a valid $key." 2
         json=$(jq -n --arg v "$value" '$v') ;;
+      drivers)
+        [[ "$value" =~ ^([a-z0-9-]+(,[a-z0-9-]+)*)?$ ]] || die "drivers must be a list of names separated by commas." 2
+        json=$(jq -cn --arg v "$value" '$v | split(",")') ;;
       *) die "Unknown setting: $key" 2 ;;
     esac
     cp "$machine" "$saved/machine"

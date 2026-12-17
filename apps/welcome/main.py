@@ -320,7 +320,7 @@ class Guide(Adw.ApplicationWindow):
                       lambda: self.spawn(["nm-connection-editor"], "network settings"),
                       halign=Gtk.Align.CENTER)
         return self.page("Get online",
-                         "Pick your Wi-Fi network, or plug in a network cable. "
+                         "Pick your Wi-Fi network, plug in a cable, or share your phone's connection over USB. "
                          "Apps and updates need a connection.",
                          status, self.wifi_group, more)
 

@@ -6,6 +6,15 @@ search, settings and automatic updates. The ISO is a live desktop with the insta
 Parked for later: a server edition without a GUI (`heap-server` still in the flake, not offered by
 the installer) and a Fedora-based version.
 
+## Drivers and getting online
+
+- The stick carries every driver HeapOS has, including the Broadcom Wi-Fi one that most Macs need.
+  "Extra drivers and firmware" (in the installer, later in Settings, Drivers) turns the non-free ones
+  off or on. Settings, Drivers also adds more: USB Wi-Fi adapters, printers, scanners, controllers,
+  tablets, fingerprint readers, and shows which driver each part of the computer is using.
+- With no Wi-Fi, plug in a phone by USB, also during installation: USB tethering on Android, or
+  Personal Hotspot on an iPhone (unlock it and tap Trust).
+
 ## The desktop
 
 - The dock, a bar on top: your pinned and running apps with a dot for every open window, what is

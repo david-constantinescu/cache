@@ -12,6 +12,7 @@ PAGES = (
     ("sound", "Sound", "audio-volume-high-symbolic"),
     ("keyboard", "Keyboard", "input-keyboard-symbolic"),
     ("timezone", "Time zone", "preferences-system-time-symbolic"),
+    ("drivers", "Drivers", "application-x-addon-symbolic"),
     ("updates", "Updates", "system-software-install-symbolic"),
     ("about", "About", "help-about-symbolic"),
 )
@@ -22,6 +23,7 @@ _ALIASES = {
     "wifi": "network", "wi-fi": "network",
     "audio": "sound", "volume": "sound",
     "time": "timezone", "time-zone": "timezone", "clock": "timezone",
+    "driver": "drivers", "firmware": "drivers",
     "update": "updates", "upgrade": "updates",
     "info": "about",
 }
@@ -287,3 +289,48 @@ def size_words(count):
         if value < 1024 or unit == "TB":
             return ("%.0f %s" if unit in ("bytes", "KB", "MB") or value >= 100 else "%.1f %s") % (value, unit)
         value /= 1024
+
+
+# ---------------------------------------------------------------- drivers
+
+def driver_catalog(path):
+    """[(group name, [driver, ...])] from drivers.json, in the file's order."""
+    with open(path, encoding="utf-8") as handle:
+        drivers = json.load(handle)["drivers"]
+    groups = {}
+    for driver in drivers:
+        groups.setdefault(driver["group"], []).append(driver)
+    return list(groups.items())
+
+
+def driver_choices(path):
+    """What machine.json says about drivers, or None if it cannot be read."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            machine = json.load(handle)
+        return {"nonfree": bool(machine.get("nonfree", True)), "nvidia": bool(machine.get("nvidia", False)),
+                "drivers": sorted(str(name) for name in machine.get("drivers", []))}
+    except (OSError, ValueError, AttributeError, TypeError):
+        return None
+
+
+_DEVICE_KINDS = (("Network", "Network controller"), ("Wired network", "Ethernet controller"),
+                 ("Graphics", "VGA compatible controller"), ("Graphics", "3D controller"),
+                 ("Sound", "Audio device"), ("Camera", "Multimedia controller"))
+
+
+def hardware_drivers(lspci_output):
+    """`lspci -k` -> [(kind, device name, driver in use or None)] for the parts people ask about."""
+    found, device = [], None
+    for line in lspci_output.splitlines():
+        if line and not line[0].isspace():
+            device = None
+            for kind, words in _DEVICE_KINDS:
+                mark = " %s: " % words
+                if mark in line:
+                    device = [kind, line.split(mark, 1)[1].split(" (rev ")[0], None]
+                    found.append(device)
+                    break
+        elif device and line.strip().startswith("Kernel driver in use:"):
+            device[2] = line.split(":", 1)[1].strip()
+    return [tuple(item) for item in found]
