@@ -15,6 +15,10 @@ ENGINE_STEPS = [
     "Finishing up",
 ]
 
+# Fedora edition: nothing is downloaded, and its engine names the third step accordingly
+if os.path.exists("/usr/share/heapos/edition"):
+    ENGINE_STEPS[2] = "Checking the drive"
+
 DESKTOP = "heap-desktop"
 SERVER = "heap-server"
 
@@ -187,6 +191,7 @@ class InstallProgress:
 
     def __init__(self):
         self.step = self.total = self.done = 0
+        self.copying = False  # Fedora: the parts are percents, already shown by the bar
         self.fraction = 0.0
 
     def feed(self, line):
@@ -196,6 +201,7 @@ class InstallProgress:
         elif self.step == self.INSTALL and line.startswith("PROGRESS "):  # Fedora: percent copied
             percent = line[9:].strip()
             if percent.isdigit():
+                self.copying = True
                 self.total, self.done = 100, max(self.done, min(int(percent), 100))
         elif self.step == self.INSTALL:
             many = re.match(r"these (\d+) (?:paths will be fetched|derivations will be built)", line)
@@ -214,7 +220,7 @@ class InstallProgress:
         return self.fraction
 
     def detail(self):
-        if self.step == self.INSTALL and self.total:
+        if self.step == self.INSTALL and self.total and not self.copying:
             return f"{min(self.done, self.total)} of {self.total} parts"
         return ""
 

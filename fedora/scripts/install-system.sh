@@ -66,8 +66,10 @@ copy_system() {
     mount -o ro,loop "$live_image" "$image_mount"
     from=$image_mount
   fi
-  # the EFI partition is FAT, which cannot hold owners or labels: copied separately
-  rsync -aHAXx --no-inc-recursive --info=progress2 --exclude='/boot/efi/*' "$from/" "$mnt/" |
+  # The EFI partition is FAT, which cannot hold owners or labels: copied separately. Temporary
+  # files are left behind (they have no SELinux label, which the copy cannot reproduce).
+  rsync -aHAXx --no-inc-recursive --info=progress2 --exclude=/boot/efi --exclude='/tmp/*' \
+    --exclude='/var/tmp/*' "$from/" "$mnt/" |
     stdbuf -oL tr '\r' '\n' |
     awk '{ for (i = 1; i <= NF; i++) if ($i ~ /^[0-9]+%$/) { p = $i + 0; if (p != last) { print "PROGRESS " p; fflush(); last = p } } }'
   cp -r "$from/boot/efi/EFI" "$mnt/boot/efi/"
@@ -158,15 +160,17 @@ configure_system() {
 }
 
 install_boot() {
-  local kver cmdline
+  local kver cmdline extra
   kver=$(ls "$mnt/usr/lib/modules" | sort -V | tail -1)
-  cmdline="root=UUID=$root_uuid rootflags=subvol=root ro quiet rhgb"
-  [ -z "$luks_uuid" ] || cmdline="$cmdline rd.luks.uuid=luks-$luks_uuid"
+  # grub2-mkconfig rewrites the start-up entries from GRUB_CMDLINE_LINUX: both must agree
+  extra="quiet rhgb"
+  [ -z "$luks_uuid" ] || extra="$extra rd.luks.uuid=luks-$luks_uuid"
+  cmdline="root=UUID=$root_uuid rootflags=subvol=root ro $extra"
   mkdir -p "$mnt/etc/kernel" "$mnt/etc/default" "$mnt/etc/dracut.conf.d"
   printf '%s\n' "$cmdline" > "$mnt/etc/kernel/cmdline"
   [ -z "$luks_uuid" ] || echo 'add_dracutmodules+=" crypt "' > "$mnt/etc/dracut.conf.d/heapos.conf"
-  printf 'GRUB_TIMEOUT=2\nGRUB_DISTRIBUTOR="HeapOS"\nGRUB_DEFAULT=saved\nGRUB_TERMINAL_OUTPUT="console"\nGRUB_CMDLINE_LINUX=""\nGRUB_ENABLE_BLSCFG=true\n' \
-    > "$mnt/etc/default/grub"
+  printf 'GRUB_TIMEOUT=2\nGRUB_DISTRIBUTOR="HeapOS"\nGRUB_DEFAULT=saved\nGRUB_TERMINAL_OUTPUT="console"\nGRUB_CMDLINE_LINUX="%s"\nGRUB_ENABLE_BLSCFG=true\n' \
+    "$extra" > "$mnt/etc/default/grub"
   rm -rf "$mnt"/boot/loader/entries/* "$mnt"/boot/initramfs-* "$mnt"/boot/vmlinuz-*
   in_target kernel-install add "$kver" "/usr/lib/modules/$kver/vmlinuz"
   ls "$mnt"/boot/loader/entries/*.conf >/dev/null 2>&1 || die "The start-up entry could not be written."

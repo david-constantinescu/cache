@@ -29,7 +29,7 @@ SHORT_NAMES = {
     "org.gnome.Ptyxis": "terminal", "org.gnome.Nautilus": "files", "org.gnome.TextEditor": "text",
     "org.gnome.Papers": "pdf", "org.gnome.Loupe": "images", "org.gnome.Snapshot": "camera",
     "org.gnome.SoundRecorder": "recorder", "org.gnome.FileRoller": "archives", "org.gnome.Geary": "mail",
-    "org.gnome.Shotwell": "photos", "shotwell": "photos", "code": "code", "vscode": "code",
+    "org.gnome.Shotwell": "photos", "shotwell": "photos", "code": "code", "vscode": "code", "com.microsoft.VSCode": "code", "com.google.Chrome": "chrome",
     "org.heapos.Store": "store", "org.heapos.Settings": "settings", "org.heapos.Installer": "installer",
     "org.heapos.Welcome": "welcome", "org.gnome.World.Iotas": "notes", "io.github.mrvladus.List": "reminders",
     "com.github.johnfactotum.Foliate": "books", "apple-music": "music",

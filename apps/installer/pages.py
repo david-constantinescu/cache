@@ -822,7 +822,7 @@ class Progress(Page):
                 self.set_step(step[0])
             elif error:
                 self.failure = error
-            elif line.strip():
+            elif line.strip() and not line.startswith("PROGRESS "):
                 self.activity.set_label(line.strip())
         if lines:
             self.append_log("\n".join(lines) + "\n")

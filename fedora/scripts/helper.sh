@@ -29,6 +29,14 @@ write_json() { # file jq-filter [jq options...]
 # new apps and updates get the same short names as the rest
 rename_apps() { /usr/libexec/heapos/names || true; }
 
+# the package names are positional arguments to the filter, so the list comes in on standard input
+change_list() { # jq-filter names...
+  local filter=$1 new
+  shift
+  new=$(jq "$filter" --args "$@" < "$list")
+  printf '%s\n' "$new" > "$list"
+}
+
 root_device() { findmnt -n -o SOURCE / | sed 's/\[.*//'; }
 
 snapshot() {
@@ -113,13 +121,13 @@ case "$action" in
     [ $# -ge 1 ] || usage
     for pkg in "$@"; do valid "$pkg"; done
     dnf -y install "$@" || die "Could not install $*"
-    write_json "$list" '. + $ARGS.positional | unique' --args "$@"
+    change_list '. + $ARGS.positional | unique' "$@"
     rename_apps ;;
   remove)
     [ $# -ge 1 ] || usage
     for pkg in "$@"; do valid "$pkg"; done
     dnf -y remove "$@" || die "Could not remove $*"
-    write_json "$list" '. - $ARGS.positional' --args "$@"
+    change_list '. - $ARGS.positional' "$@"
     rename_apps ;;
   update)
     echo "Checking for updates..."

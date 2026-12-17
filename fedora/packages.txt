@@ -23,6 +23,8 @@ parted
 gdisk
 selinux-policy-targeted
 systemd-resolved
+# the part of systemd that gives each sign-in its session; without it nothing graphical starts
+systemd-pam
 NetworkManager
 NetworkManager-wifi
 NetworkManager-tui

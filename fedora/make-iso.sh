@@ -15,6 +15,7 @@ printf 'heapos\n' > "$root/etc/hostname"
 printf '127.0.0.1 localhost localhost.localdomain\n::1 localhost localhost.localdomain\n' > "$root/etc/hosts"
 : > "$root/etc/machine-id"
 rm -rf "$root"/var/log/*.log "$root"/var/cache/dnf "$root"/var/cache/libdnf5
+rm -rf "$root"/tmp/* "$root"/var/tmp/*   # what installing left behind
 
 efi=$root/boot/efi/EFI
 cp "$efi/fedora/shimx64.efi" "$work/iso/EFI/BOOT/BOOTX64.EFI"

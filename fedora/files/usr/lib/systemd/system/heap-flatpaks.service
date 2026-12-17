@@ -7,6 +7,8 @@ ConditionPathExists=!/var/lib/heap-flatpaks
 ConditionPathExists=!/etc/heap/server
 [Service]
 Type=oneshot
+# a download cut off by a power loss leaves pieces missing; without this every retry would fail
+ExecStartPre=-/usr/bin/flatpak repair --system
 ExecStart=/usr/bin/flatpak install --system -y --noninteractive flathub org.gnome.World.Iotas io.github.mrvladus.List com.github.flxzt.rnote
 ExecStart=/usr/bin/touch /var/lib/heap-flatpaks
 Restart=on-failure

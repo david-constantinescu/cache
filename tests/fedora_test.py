@@ -1,6 +1,7 @@
 """The parts that only the Fedora edition uses. Runs anywhere, like the other tests."""
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -79,6 +80,52 @@ class Manifest(unittest.TestCase):
             run = lambda *a, **k: types.SimpleNamespace(stdout="gimp\nvlc\nbash\n")
             manifest = store_system.rpm_manifest(["vlc", "gone"], catalog, run)
             self.assertEqual(manifest, {"included": {"gimp": "gimp"}, "added": {"vlc": "vlc"}})
+
+
+class Helper(unittest.TestCase):
+    """fedora/scripts/helper.sh with a fake dnf."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        bin_dir = os.path.join(self.tmp, "bin")
+        os.makedirs(os.path.join(self.tmp, "heap", "local"))
+        os.mkdir(bin_dir)
+        for name, body in {"id": "echo 0", "flock": "exit 0", "dnf": "exit 0"}.items():
+            path = os.path.join(bin_dir, name)
+            with open(path, "w") as handle:
+                handle.write("#!/bin/sh\n%s\n" % body)
+            os.chmod(path, 0o755)
+        with open(os.path.join(ROOT, "fedora/scripts/helper.sh")) as handle:
+            script = handle.read().replace("dir=/etc/heap\n", "dir=%s/heap\n" % self.tmp)
+        script = script.replace("/run/lock/heap.lock", os.path.join(self.tmp, "lock"))
+        script = script.replace("/usr/share/heapos/apps/settings/drivers.json", os.path.join(ROOT, "apps/settings/drivers.json"))
+        self.script = os.path.join(self.tmp, "helper.sh")
+        with open(self.script, "w") as handle:
+            handle.write(script)
+        with open(os.path.join(self.tmp, "heap", "packages.json"), "w") as handle:
+            handle.write("[]\n")
+        self.env = dict(os.environ, PATH=bin_dir + os.pathsep + os.environ["PATH"])
+
+    def helper(self, *args):
+        done = subprocess.run(["bash", self.script, *args], env=self.env, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def read(self, name):
+        with open(os.path.join(self.tmp, "heap", name)) as handle:
+            return json.load(handle)
+
+    @unittest.skipUnless(shutil.which("jq"), "needs jq")
+    def test_installed_and_removed_packages_are_remembered(self):
+        self.helper("install", "gnome-mines", "vlc")
+        self.assertEqual(self.read("packages.json"), ["gnome-mines", "vlc"])
+        self.helper("remove", "vlc")
+        self.assertEqual(self.read("packages.json"), ["gnome-mines"])
+
+    @unittest.skipUnless(shutil.which("jq"), "needs jq")
+    def test_a_setting_is_written(self):
+        self.helper("set", "drivers", "")
+        self.assertEqual(self.read("local/machine.json"), {"drivers": []})
 
 
 class Engine(unittest.TestCase):
