@@ -343,6 +343,8 @@ def driver_catalog(path):
     """[(group name, [driver, ...])] from drivers.json, in the file's order."""
     with open(path, encoding="utf-8") as handle:
         drivers = json.load(handle)["drivers"]
+    if os.path.exists("/usr/share/heapos/edition"):  # Fedora: only those that have a package there
+        drivers = [driver for driver in drivers if driver.get("fedora")]
     groups = {}
     for driver in drivers:
         groups.setdefault(driver["group"], []).append(driver)

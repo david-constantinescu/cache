@@ -7,6 +7,8 @@ import subprocess
 
 import model
 
+FEDORA = os.path.exists("/usr/share/heapos/edition")  # which edition of HeapOS this is
+
 SUDO = "/run/wrappers/bin/sudo"
 ENGINE = "/run/current-system/sw/bin/heap-install"
 
@@ -54,8 +56,10 @@ def list_disks(config):
 # ---- network ----------------------------------------------------------------------------------
 
 def is_online():
-    """The two places the installation downloads from."""
-    for url in ("https://cache.nixos.org/nix-cache-info", "https://github.com"):
+    """The places the installation downloads from (Fedora edition: just "is there internet")."""
+    urls = ("https://fedoraproject.org/static/hotspot.txt",) if FEDORA else \
+           ("https://cache.nixos.org/nix-cache-info", "https://github.com")
+    for url in urls:
         ok, _ = run(["curl", "-fsS", "--max-time", "8", "-o", "/dev/null", url], timeout=12)
         if not ok:
             return False

@@ -900,7 +900,8 @@ class DriversPage(Page):
         self.busy = False
         self.saved = None
         main = self.group("Extra drivers and firmware",
-                          "Changing anything here rebuilds the system, which can take a few minutes. "
+                          ("Changing anything here installs or removes packages. " if os.path.exists("/usr/share/heapos/edition")
+                           else "Changing anything here rebuilds the system, which can take a few minutes. ") +
                           "Restart afterwards so the new drivers are used.")
         self.nonfree = Adw.SwitchRow(title="Drivers that are not free software",
                                      subtitle="Broadcom Wi-Fi (most Macs), Bluetooth and camera firmware")

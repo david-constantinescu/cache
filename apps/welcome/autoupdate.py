@@ -6,6 +6,7 @@ and records what happened. No gi imports: it also runs on servers.
 """
 import json
 import os
+import re
 import ssl
 import subprocess
 import sys
@@ -13,13 +14,16 @@ import time
 import urllib.request
 from pathlib import Path
 
+FEDORA = os.path.exists("/usr/share/heapos/edition")  # which edition of HeapOS this is
+RPM_DATABASE = "/usr/lib/sysimage/rpm/rpmdb.sqlite"
 HOUR = 3600
 AFTER_SUCCESS = 20 * HOUR     # "once a day", with room for the timer's random delay
 AFTER_FAILURE = 6 * HOUR
 OVERDUE = 7 * 24 * HOUR       # this old, updating on battery is better than not updating
 MIN_BATTERY = 40
 MIN_UPTIME = 10 * 60          # leave a freshly started computer alone for a moment
-PROBE_URL = "https://cache.nixos.org/nix-cache-info"
+PROBE_URL = ("https://fedoraproject.org/static/hotspot.txt" if FEDORA
+             else "https://cache.nixos.org/nix-cache-info")
 STATUS_PATH = "/var/lib/heap-update/status.json"
 CA_FILE = "/etc/ssl/certs/ca-certificates.crt"   # where NixOS keeps the certificates
 
@@ -104,7 +108,31 @@ def wait_online(tries=6, delay=10, check=online):
     return False
 
 
+def system_state():
+    """Something that changes when an update changed the system."""
+    if FEDORA:
+        try:
+            return str(os.stat(RPM_DATABASE).st_mtime_ns)
+        except OSError:
+            return ""
+    return os.path.realpath("/run/current-system")
+
+
+def newer_kernel(running=None, modules="/usr/lib/modules"):
+    """Fedora: is there a kernel installed that is not the one running?"""
+    running = running or os.uname().release
+    try:
+        installed = os.listdir(modules)
+    except OSError:
+        return False
+    def order(version):
+        return [int(n) for n in re.findall(r"\d+", version)]
+    return any(order(version) > order(running) for version in installed)
+
+
 def needs_restart(booted="/run/booted-system", current="/run/current-system"):
+    if FEDORA and booted == "/run/booted-system":
+        return newer_kernel()
     parts = ("kernel", "initrd", "kernel-modules")
     return any(os.path.realpath(os.path.join(booted, p)) != os.path.realpath(os.path.join(current, p))
                for p in parts)
@@ -195,11 +223,11 @@ def main():
     previous = dict(status)
     status.update(last_attempt=now, result="running")
     save_status(status)
-    before = os.path.realpath("/run/current-system")
-    helper = os.environ.get("HEAP_HELPER", "/run/current-system/sw/bin/heap-helper")
+    before = system_state()
+    helper = os.environ.get("HEAP_HELPER", "/usr/bin/heap-helper" if FEDORA else "/run/current-system/sw/bin/heap-helper")
     code, last = stream(["systemd-inhibit", "--what=sleep", "--who=HeapOS",
                          "--why=Installing updates", helper, "update"])
-    result = outcome(code, before, os.path.realpath("/run/current-system"))
+    result = outcome(code, before, system_state())
 
     if result == "failed" and not online():
         previous["first_seen"] = status["first_seen"]

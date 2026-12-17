@@ -118,7 +118,8 @@ class Welcome(Page):
         return Adw.StatusPage(
             icon_name="computer-symbolic",
             title="Welcome to HeapOS",
-            description="This installs HeapOS on this computer. It needs an internet connection.\n"
+            description="This installs HeapOS on this computer. "
+                        + ("No internet is needed.\n" if system.FEDORA else "It needs an internet connection.\n") +
                         "Nothing on the computer is changed until you confirm on the review screen.",
             child=box, vexpand=True, hexpand=True)
 
@@ -203,7 +204,8 @@ class Network(Page):
     name = "network"
     nav_label = "Internet"
     title = "Connect to the internet"
-    hint = "The installation downloads its packages, so it needs a connection."
+    hint = ("Optional: HeapOS installs from the stick. A network joined now is remembered." if system.FEDORA
+            else "The installation downloads its packages, so it needs a connection.")
 
     def build(self):
         self.online = False
@@ -356,7 +358,7 @@ class Network(Page):
         in_thread(lambda: system.wifi_connect(ssid, password, hidden), done)
 
     def ready(self):
-        return self.online
+        return self.online or system.FEDORA
 
 
 class Disk(Page):

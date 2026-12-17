@@ -583,7 +583,8 @@ button.swatch:checked { box-shadow: 0 0 0 3px alpha(currentColor, 0.45); }
                        lambda: self.spawn(["heap-store"], "the software store"),
                        "pill", halign=Gtk.Align.CENTER)
         return self.page("Add apps",
-                         "Firefox, Chromium, LibreOffice, Discord and VS Code are already here. "
+                         "Firefox, %s, LibreOffice, Discord and VS Code are already here. " % ("Chrome" if logic.FEDORA else "Chromium") +
+                         
                          "Each app you add asks for your password and takes a few minutes. "
                          "You can carry on while it installs.",
                          self.app_progress, group, store)

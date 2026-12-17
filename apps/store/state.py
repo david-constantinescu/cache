@@ -3,7 +3,7 @@ import flatpak
 import system
 from catalog import App
 
-SOURCE_NAMES = {"included": "Included", "nix": "Nix", "flathub": "Flathub"}
+SOURCE_NAMES = {"included": "Included", "nix": "Fedora" if system.FEDORA else "Nix", "flathub": "Flathub"}
 
 
 class Source:

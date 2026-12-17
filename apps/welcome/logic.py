@@ -42,7 +42,9 @@ SHORTCUTS = [
     ]),
 ]
 
-# (nixpkgs attribute, name, what it is). Nothing here ships with HeapOS already.
+FEDORA = os.path.exists("/usr/share/heapos/edition")  # which edition of HeapOS this is
+
+# (package name, name, what it is). Nothing here ships with HeapOS already.
 APPS = [
     ("celluloid", "Celluloid", "Video player"),
     ("thunderbird", "Thunderbird", "Email"),
@@ -55,6 +57,8 @@ APPS = [
     ("audacity", "Audacity", "Audio recording and editing"),
     ("blender", "Blender", "3D modelling and video"),
 ]
+if FEDORA:  # Fedora's own names; what Fedora does not ship is in the store, from Flathub
+    APPS = [app for app in APPS if app[0] in ("celluloid", "thunderbird", "gimp", "inkscape", "audacity", "blender")]
 
 
 # ---- first run ----

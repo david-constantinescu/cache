@@ -177,7 +177,7 @@ class DetailPage(Page):
 
         group = Adw.PreferencesGroup(title="Details")
         if source:
-            names = {"included": "Included with HeapOS", "nix": "Nix (nixpkgs)",
+            names = {"included": "Included with HeapOS", "nix": "Fedora" if system.FEDORA else "Nix (nixpkgs)",
                      "flathub": "Flathub"}
             group.add(widgets.row("Source", names[source.kind]))
             if source.kind == "flathub":
@@ -248,7 +248,8 @@ class DetailPage(Page):
             note = ("You already have this app (%s). Installing it again gives you a second copy."
                     % SOURCE_NAMES[others[0].kind])
         elif not job and not source.installed and source.kind == "nix":
-            note = ("Installing with Nix asks for your password, rebuilds the system "
+            note = ("Installing asks for your password and takes a moment." if system.FEDORA else
+                    "Installing with Nix asks for your password, rebuilds the system "
                     "and can take a few minutes.")
         elif source.kind == "included":
             note = "This app is part of HeapOS, so it can't be removed here."
@@ -335,7 +336,7 @@ class UpdatesPage(Page):
 
         everything = Adw.PreferencesGroup()
         date = system.versions_date(win.paths)
-        subtitle = "HeapOS, apps installed with Nix and Flathub apps."
+        subtitle = "HeapOS, apps installed with %s and Flathub apps." % ("dnf" if system.FEDORA else "Nix")
         if date:
             subtitle += " Your system software is dated %d %s." % (date.day,
                                                                    date.strftime("%B %Y"))

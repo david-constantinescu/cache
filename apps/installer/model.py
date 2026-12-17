@@ -100,7 +100,7 @@ ACCENTS = [
 ]
 
 RESERVED_USERS = {
-    "root", "nixos", "nobody", "nogroup", "daemon", "messagebus", "sshd", "greeter", "wheel", "users",
+    "root", "nixos", "live", "nobody", "nogroup", "daemon", "messagebus", "sshd", "greeter", "wheel", "users",
     "audio", "video", "networkmanager", "plex", "jackett", "avahi", "polkituser", "tty", "disk", "input",
     "kvm", "render", "lp", "scanner", "podman", "dialout", "ydotool",
 }
@@ -193,6 +193,10 @@ class InstallProgress:
         found = parse_step(line)
         if found:
             self.step = found[0]
+        elif self.step == self.INSTALL and line.startswith("PROGRESS "):  # Fedora: percent copied
+            percent = line[9:].strip()
+            if percent.isdigit():
+                self.total, self.done = 100, max(self.done, min(int(percent), 100))
         elif self.step == self.INSTALL:
             many = re.match(r"these (\d+) (?:paths will be fetched|derivations will be built)", line)
             if many:

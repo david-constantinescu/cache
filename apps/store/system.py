@@ -2,6 +2,9 @@
 import datetime
 import json
 import os
+import subprocess
+
+FEDORA = os.path.exists("/usr/share/heapos/edition")  # which edition of HeapOS this is
 
 
 class Paths:
@@ -11,7 +14,7 @@ class Paths:
         self.flake_lock = "/etc/heap/flake.lock"
         self.machine = "/etc/heap/local/machine.json"
         self.manifest = "/etc/xdg/heap/store.json"
-        self.apps_dir = "/run/current-system/sw/share/applications"
+        self.apps_dir = "/usr/share/applications" if FEDORA else "/run/current-system/sw/share/applications"
         self.theme_user = os.path.join(home, ".config/heap/theme.json")
         self.theme_default = "/etc/xdg/heap/theme.json"
         self.appstream = "/var/lib/flatpak/appstream/flathub/x86_64/active"
@@ -43,9 +46,24 @@ def read_added(paths):
 
 def read_manifest(paths):
     """Written by modules/store.nix: package folders of included and added apps."""
+    if FEDORA:
+        return rpm_manifest(read_added(paths)[0])
     value, _ = read_json(paths.manifest, {})
     return {"included": dict(value.get("included") or {}),
             "added": dict(value.get("added") or {})}
+
+
+def rpm_manifest(added, catalog_path=None, run=subprocess.run):
+    """Fedora: which catalog apps are installed. The "folder" of a package is its name."""
+    catalog_path = catalog_path or os.path.join(os.path.dirname(os.path.abspath(__file__)), "catalog.json")
+    with open(catalog_path, encoding="utf-8") as handle:
+        apps = json.load(handle)["apps"]
+    try:
+        have = set(run(["rpm", "-qa", "--qf", "%{name}\\n"], capture_output=True, text=True, timeout=30).stdout.split())
+    except (OSError, subprocess.TimeoutExpired):
+        have = set()
+    return {"included": {a["id"]: a["rpm"] for a in apps if a.get("rpm") in have and a["rpm"] not in added},
+            "added": {name: name for name in added if name in have}}
 
 
 def theme_mode(paths):
@@ -63,6 +81,11 @@ def auto_update(paths):
 
 def versions_date(paths):
     """The date of the nixpkgs revision the system is built from, or None."""
+    if FEDORA:
+        try:
+            return datetime.date.fromtimestamp(os.path.getmtime("/usr/lib/sysimage/rpm"))
+        except OSError:
+            return None
     lock, _ = read_json(paths.flake_lock, {})
     try:
         stamp = lock["nodes"]["nixpkgs"]["locked"]["lastModified"]
@@ -118,8 +141,17 @@ def desktop_entries(directory):
     return sorted((e for e in entries if e and not e.hidden), key=lambda e: e.name.lower())
 
 
-def package_entries(folder):
-    return desktop_entries(os.path.join(folder, "share/applications")) if folder else []
+def package_entries(folder, run=subprocess.run):
+    if not folder:
+        return []
+    if not FEDORA:
+        return desktop_entries(os.path.join(folder, "share/applications"))
+    try:
+        files = run(["rpm", "-ql", folder], capture_output=True, text=True, timeout=30).stdout.split("\n")
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    found = (parse_desktop(f) for f in files if "/share/applications/" in f and f.endswith(".desktop"))
+    return sorted((e for e in found if e and not e.hidden), key=lambda e: e.name.lower())
 
 
 def best_entry(entries, hints):

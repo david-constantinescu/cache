@@ -63,7 +63,7 @@ _RULES = [
     (("no such remote", 'remote "flathub" not found'),
      "Flathub isn't set up yet. Connect to the internet, restart the computer and try again."),
     (("no package called",),
-     "Nix has no package by this name on this version of HeapOS."),
+     "There is no package by this name on this version of HeapOS."),
     (("nothing matches", "no remote refs found", "can't find ref"),
      "Flathub doesn't have this app any more."),
     (("not allowed", "permission denied", "not authorized"),

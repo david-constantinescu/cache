@@ -2,6 +2,7 @@
 import json
 import os
 
+FEDORA = os.path.exists("/usr/share/heapos/edition")  # which edition of HeapOS this is
 CATALOG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "catalog.json")
 
 
@@ -31,7 +32,9 @@ class Category:
 class Catalog:
     def __init__(self, data):
         self.categories = [Category(**c) for c in data["categories"]]
-        self.apps = [App(**a) for a in data["apps"]]
+        # on Fedora the distribution's own package takes the place of the Nix one
+        self.apps = [App(**{**{k: v for k, v in a.items() if k != "rpm"}, **({"nix": a.get("rpm")} if FEDORA else {})})
+                     for a in data["apps"]]
         self._by_id = {a.id: a for a in self.apps}
         self._by_nix = {a.nix: a for a in self.apps if a.nix}
         self._by_flathub = {a.flathub: a for a in self.apps if a.flathub}
