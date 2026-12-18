@@ -16,17 +16,43 @@ Control Center, the Store, `heap` commands), on a base that fits in a few hundre
 Floor: 1 GB of memory and a 2008-or-later processor is the honest minimum for the GTK 4 apps. Below that, only the
 text-mode server edition makes sense; a GTK 3 port of the bar is the way to go lower.
 
-## What has to change in the code
+## What is in the repository
 
-1. `apps/dock/hypr.py` talks to Hyprland (`hyprctl`, its socket). The dock needs a window-list backend
-   for labwc: the wlr-foreign-toplevel protocol, through a small helper, with the same interface.
-2. `desktop/hyprland.lua` becomes `lite/labwc/rc.xml`, `autostart` and `menu.xml`: same shortcuts
-   (Super+Space, Super+Q, Alt+Tab, Super+T/E/S/comma, Fn row through keyd).
-3. systemd units (`heap-dock.service`, `heap-polkit.service`, update timer) become OpenRC services.
-4. `heap` commands: `heap install` uses `apk`; Flatpak is optional because it costs memory.
-5. Build: an Alpine `mkimage` profile built in a privileged container, then booted in QEMU with `-m 1024`
-   and with 512 to measure what fails.
+All of it lives in `lite/` (and `apps/dock/labwc.py`, `apps/dock/wm.py`). Tests: `tests/lite_test.py`.
+
+| Part | Where | State |
+| --- | --- | --- |
+| Image build | `lite/build.sh`, `Containerfile`, `mkimg.heap.sh`, `genapkovl-heap.sh`, `packages.txt` | written, **never run** |
+| labwc config | `lite/files/etc/xdg/labwc/{rc.xml,menu.xml,autostart,environment}`, theme `Heap` | written, **never loaded by labwc** |
+| Fn row | `lite/files/etc/keyd/default.conf` | written, untested |
+| Dock window list | `apps/dock/labwc.py` (via `lswt -j`, `wlrctl`) behind `apps/dock/wm.py`; same functions as `hypr.py` | parsing and commands unit-tested with sample JSON; **not run against a real labwc**, and the JSON field names of `lswt` are from memory |
+| Services | OpenRC: `heap-update` (hourly through crond), `heap-zram`; dock, password window, mako etc. are kept alive by `heap-keep` from labwc's autostart | written, never booted |
+| `heap install/remove/search` | `lite/scripts/{heap,helper}.sh` use `apk` | tested with a fake `apk` |
+| systemd stand-ins | `lite/files/usr/bin/{systemctl,systemd-run,systemd-inhibit,uwsm}` answer the few calls the dock makes | written, untested |
+
+Deliberate differences from the plan: the services for the dock and the password window are not OpenRC services
+(OpenRC has no per-user session; they would start before the session bus exists), so labwc's autostart keeps them alive.
+Terminal is `foot`, files is `thunar` (Ptyxis and Nautilus are too heavy for 512 MB).
+
+## Not done / known gaps
+
+* The Store (`apps/store/system.py`) still reads the package list as on Fedora (rpm); on Lite it will not show apk apps.
+* The installer (`heap-installer`) is the Fedora/NixOS one: Lite is a live image for now, there is no install-to-disk.
+* `heap-apps` is the launcher, not the nwg-drawer grid; `heap-super` therefore toggles the launcher.
+* Lock screen and idle use `swaylock`/`swayidle`, not hyprlock/hypridle.
+* Control Center items that need systemd (night light and screen recording use the `systemd-run` stand-in) are unchecked.
+* Package names in `lite/packages.txt` are Alpine 3.21 names written from memory; `build.sh` checks them before building and stops on any that do not exist.
 
 ## Status
 
-Not started beyond this plan. Nothing here has been built or booted.
+**Not built and not booted.** On 2026-12-19 the test machine (david-heap, 192.168.100.10) was suspended and unreachable
+(no route to host), and nothing else here has podman and KVM, so the ISO was not built, no idle memory was measured and
+nothing was learned about what fails at 1024 MB or 512 MB. Those numbers belong here once the build has run:
+
+| Memory | Boots | Idle used | What failed |
+| --- | --- | --- | --- |
+| 1024 MB | not tried | – | – |
+| 512 MB | not tried | – | – |
+
+To finish: wake david-heap, then `sh lite/build.sh x86_64 ~/lite-out` on it (needs the repository copied there), then
+`qemu-system-x86_64 -enable-kvm -m 1024 -cdrom ~/lite-out/*.iso` (and `-m 512`).
