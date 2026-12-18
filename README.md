@@ -47,6 +47,25 @@ the installer) and a Fedora-based version.
 
 A text installer is on Ctrl+Alt+F2: `heap-install`.
 
+### Install and set up over SSH
+
+The stick runs an SSH server and shows up as `heap-installer.local`. The public keys in `installer/authorized_keys`
+(put yours there before building) log in as the live user (`live` on Fedora, `nixos` on NixOS) with no password:
+
+    ssh live@heap-installer.local
+    sudo heap-install          # asks for what is missing, or give every option: heap-install --help
+
+No key on the stick? Press "Allow a password for that" on the installer's first page, or run `heap-remote on` on
+the stick: it prints a one-time password. `heap-remote off` takes it away. Add `heap.remote=1` to the boot line to get
+the password on the console of a computer with no screen to click on.
+
+Remote access on the installed computer is chosen in the installer (Options) or with
+`--ssh`, `--no-ssh`, `--ssh-key 'ssh-ed25519 ...'`, `--ssh-key-file FILE`, `--ssh-password-login`. A server has it on;
+a desktop has it on if the stick carries keys. With keys, passwords stop working over SSH unless you allow them.
+Afterwards, from any SSH session (Fedora edition): `heap ssh status`, `heap ssh add-key KEY|FILE|github:NAME`,
+`heap ssh keys`, `heap ssh remove-key N`, `heap ssh password yes|no`, `heap ssh on|off`. The rest of `heap`
+(`install`, `remove`, `update`, `set ...`) works the same way over SSH.
+
 ## Use
 
 - Super+Space: search. Super+S: store. Super+,: settings. Super+T: terminal. Super+Q: close.

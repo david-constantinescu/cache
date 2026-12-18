@@ -12,7 +12,7 @@ snapshots=/var/lib/heap-snapshots
 catalog=/usr/share/heapos/apps/settings/drivers.json
 
 die() { echo "$1" >&2; exit "${2:-1}"; }
-usage() { die "usage: heap-helper install NAME... | remove NAME... | update | rebuild | rollback | connect | set KEY VALUE" 2; }
+usage() { die "usage: heap-helper install NAME... | remove NAME... | update | rebuild | rollback | connect | set KEY VALUE | ssh on|off|password yes|no|keys|add-key KEY|remove-key N|status" 2; }
 [ "$(id -u)" = 0 ] || die "heap-helper must run as root"
 exec 9>/run/lock/heap.lock
 if ! flock -n 9; then echo "Waiting for another HeapOS change to finish..."; flock 9; fi
@@ -35,6 +35,101 @@ change_list() { # jq-filter names...
   shift
   new=$(jq "$filter" --args "$@" < "$list")
   printf '%s\n' "$new" > "$list"
+}
+
+# ---- remote access (SSH) ----------------------------------------------------
+
+sshd_conf=${HEAP_SSHD_CONF:-/etc/ssh/sshd_config.d/10-heapos.conf}
+key_re='^(ssh-(ed25519|rsa|dss)|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp256@openssh\.com) [A-Za-z0-9+/]+=*( [^[:cntrl:]]*)?$'
+
+# the user whose keys these are: the one who was set up first
+ssh_user() { jq -r '.user // empty' "$machine" 2>/dev/null; }
+ssh_home() { getent passwd "$1" | cut -d: -f6; }
+ssh_file() {
+  local user home
+  user=$(ssh_user); [ -n "$user" ] || die "No user is set up on this computer."
+  home=${HEAP_SSH_HOME:-$(ssh_home "$user")}
+  [ -n "$home" ] || die "The home folder of $user was not found."
+  printf '%s/.ssh/authorized_keys' "$home"
+}
+ssh_key_count() { local f n=0; f=$(ssh_file); if [ -r "$f" ]; then n=$(grep -cE '^(ssh-|ecdsa-|sk-)' "$f" || true); fi; echo "${n:-0}"; }
+ssh_password_allowed() { ! grep -qiE '^PasswordAuthentication[[:space:]]+no' "$sshd_conf" 2>/dev/null; }
+
+ssh_reload() { if systemctl is-active -q sshd; then systemctl reload sshd; fi; }
+
+ssh_set_password() { # yes|no
+  mkdir -p "${sshd_conf%/*}"
+  printf 'PermitRootLogin no\nPasswordAuthentication %s\n' "$1" > "$sshd_conf"
+  ssh_reload
+}
+
+ssh_add_key() { # a key, a file, or github:NAME
+  local source=$1 text file user home
+  case "$source" in
+    github:*)
+      [[ "${source#github:}" =~ ^[A-Za-z0-9-]{1,39}$ ]] || die "That is not a GitHub user name." 2
+      text=$(curl -fsS --max-time 20 "https://github.com/${source#github:}.keys") || die "The keys of ${source#github:} could not be fetched."
+      [ -n "$text" ] || die "${source#github:} has no public keys on GitHub." ;;
+    ssh-*|ecdsa-*|sk-*) text=$source ;;
+    *) [ -r "$source" ] || die "Give a public key, a file of public keys, or github:NAME." 2
+       text=$(cat "$source") ;;
+  esac
+  file=$(ssh_file); user=$(ssh_user); home=${file%/.ssh/authorized_keys}
+  install -d -m 700 -o "$user" -g "$user" "${file%/*}" 2>/dev/null || install -d -m 700 "${file%/*}"
+  [ -e "$file" ] || { : > "$file"; chmod 600 "$file"; chown "$user:$user" "$file" 2>/dev/null || true; }
+  local added=0 line
+  while IFS= read -r line; do
+    line=${line%$'\r'}
+    [ -n "$line" ] && [[ "$line" != \#* ]] || continue
+    [[ "$line" =~ $key_re ]] || die "That is not a public key: ${line:0:50}" 2
+    grep -qxF "$line" "$file" || { printf '%s\n' "$line" >> "$file"; added=$((added + 1)); }
+  done <<<"$text"
+  restorecon -R "${file%/*}" 2>/dev/null || true
+  echo "Added $added key(s)."
+}
+
+ssh_command() {
+  local what=${1:-status}
+  shift || true
+  case "$what" in
+    on)
+      [ "$(ssh_key_count)" -gt 0 ] || ssh_password_allowed || die "Turn on a key first: with the password off and no key, nobody could log in."
+      systemctl enable --now sshd; write_json "$machine" '.ssh = true'
+      echo "Remote access is on. Log in with: ssh $(ssh_user)@$(hostname).local" ;;
+    off) systemctl disable --now sshd; write_json "$machine" '.ssh = false'; echo "Remote access is off." ;;
+    password)
+      case "${1:-}" in
+        yes|on) ssh_set_password yes; echo "The password now works over SSH." ;;
+        no|off)
+          [ "$(ssh_key_count)" -gt 0 ] || die "Add a key first (heap ssh add-key ...): with no key and no password nobody could log in." 
+          ssh_set_password no; echo "Only keys work over SSH now." ;;
+        *) die "usage: heap ssh password yes|no" 2 ;;
+      esac ;;
+    keys)
+      local f; f=$(ssh_file)
+      if [ -r "$f" ]; then
+        local n=0 line
+        while IFS= read -r line; do
+          [[ "$line" =~ ^(ssh-|ecdsa-|sk-) ]] || continue
+          n=$((n + 1)); printf '%d  %s\n' "$n" "$(ssh-keygen -lf /dev/stdin <<<"$line" 2>/dev/null | cut -d' ' -f1-4)"
+        done < "$f"
+        [ "$n" -gt 0 ] || echo "No keys."
+      else echo "No keys."; fi ;;
+    add-key) [ $# -ge 1 ] || die "usage: heap ssh add-key KEY | FILE | github:NAME" 2; ssh_add_key "$1" ;;
+    remove-key)
+      [[ "${1:-}" =~ ^[0-9]+$ ]] || die "usage: heap ssh remove-key NUMBER (see heap ssh keys)" 2
+      local f; f=$(ssh_file)
+      [ -r "$f" ] || die "There are no keys."
+      if [ "$(ssh_key_count)" -le 1 ] && ! ssh_password_allowed; then die "That is the last key and the password is off: nobody could log in."; fi
+      local keep; keep=$(awk -v n="$1" '/^(ssh-|ecdsa-|sk-)/ { c++; if (c == n) next } { print }' "$f")
+      printf '%s\n' "$keep" > "$f"; echo "Removed key $1." ;;
+    status)
+      echo "SSH server:  $(systemctl is-active sshd 2>/dev/null || true) ($(systemctl is-enabled sshd 2>/dev/null || echo disabled))"
+      echo "Password login: $(ssh_password_allowed && echo yes || echo no)"
+      echo "Keys: $(ssh_key_count)"
+      echo "Log in with: ssh $(ssh_user)@$(hostname).local" ;;
+    *) usage ;;
+  esac
 }
 
 root_device() { findmnt -n -o SOURCE / | sed 's/\[.*//'; }
@@ -161,11 +256,16 @@ case "$action" in
   rebuild) apply_files; rename_apps ;;
   rollback) rollback ;;
   connect) connect "${1:-}" ;;
+  ssh) ssh_command "$@" ;;
   set)
     [ $# -eq 2 ] || usage
     key=$1 value=$2
     [ -f "$machine" ] || { mkdir -p "${machine%/*}"; echo '{}' > "$machine"; }
     case "$key" in
+      ssh)
+        [[ "$value" =~ ^(true|false)$ ]] || die "ssh must be true or false." 2
+        if [ "$value" = true ]; then ssh_command on; else ssh_command off; fi
+        exit 0 ;;
       autoUpdate|autoLogin|nvidia|nonfree)
         [[ "$value" =~ ^(true|false)$ ]] || die "$key must be true or false." 2
         json=$value ;;

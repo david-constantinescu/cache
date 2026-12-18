@@ -31,6 +31,8 @@ in {
     };
     broadcomStatic = bool false "This machine always uses the Broadcom wl driver";
     accent = str (m.accent or "#0A84FF") "Default accent colour";
+    ssh = bool (m.ssh or false) "Run an SSH server so this computer can be reached from another one";
+    sshPassword = bool (m.sshPassword or ((m.sshKeys or [ ]) == [ ])) "Let the password log in over SSH as well as keys";
     sshKeys = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = m.sshKeys or [ ];

@@ -1,5 +1,6 @@
 """The screens of the installer."""
 import os
+import shutil
 import threading
 
 from gi.repository import Adw, GLib, Gtk, Pango
@@ -112,6 +113,12 @@ class Welcome(Page):
             box.append(text("Check that Wi-Fi, sound and the screen work. Nothing on this computer changes.",
                             "dim-label"))
         box.append(text("Prefer a text installer? Press Ctrl+Alt+F2 and type heap-install.", "dim-label"))
+        if shutil.which("heap-remote"):
+            self.remote_note = text("Or install from another computer over SSH.", "dim-label")
+            box.append(self.remote_note)
+            box.append(button("Allow a password for that", self.allow_remote))
+            in_thread(lambda: system.run(["heap-remote", "status"]),
+                      lambda result: self.remote_note.set_label(result[1].strip()) if result[0] else None)
         self.error = text("", "error")
         box.append(self.error)
         box.append(button("Shut down", self.shut_down, "pill"))
@@ -122,6 +129,15 @@ class Welcome(Page):
                         + ("No internet is needed.\n" if system.FEDORA else "It needs an internet connection.\n") +
                         "Nothing on the computer is changed until you confirm on the review screen.",
             child=box, vexpand=True, hexpand=True)
+
+    def allow_remote(self):
+        """Gives the stick a one-time password for SSH and shows how to use it."""
+        def done(result):
+            ok, output = result
+            self.remote_note.set_label(output.strip() if ok else "That did not work: " + output)
+
+        in_thread(lambda: system.run([system.SUDO if os.path.exists(system.SUDO) else "sudo", "-n",
+                                      "heap-remote", "on"]), done)
 
     def try_it(self):
         system.run(["notify-send", "You are trying HeapOS",
@@ -609,10 +625,13 @@ class Options(Page):
         self.nonfree = Adw.SwitchRow(
             title="Extra drivers and firmware",
             subtitle="Wi-Fi, Bluetooth and camera drivers that are not free software. Change later in Settings.")
-        for row in (self.updates, self.login, self.nonfree, self.nvidia):
+        self.remote = Adw.SwitchRow(
+            title="Remote access (SSH)",
+            subtitle="Log in from another computer. Keys made for this stick are used; with none, your password.")
+        for row in (self.updates, self.login, self.nonfree, self.nvidia, self.remote):
             general.add(row)
 
-        for row in (self.encrypt, self.updates, self.login, self.nonfree, self.nvidia):
+        for row in (self.encrypt, self.updates, self.login, self.nonfree, self.nvidia, self.remote):
             row.connect("notify::active", lambda _r, _p: self.read())
         for row in (self.phrase, self.phrase_again):
             row.connect("changed", lambda _r: self.read())
@@ -632,6 +651,7 @@ class Options(Page):
         self.login.set_active(c.auto_login)
         self.nvidia.set_active(c.nvidia)
         self.nonfree.set_active(c.nonfree)
+        self.remote.set_active(c.remote)
         self.login.set_visible(c.desktop)
         self.nvidia.set_visible(c.desktop)
         self.filling = False
@@ -646,6 +666,7 @@ class Options(Page):
         c.auto_login = self.login.get_active()
         c.nvidia = self.nvidia.get_active()
         c.nonfree = self.nonfree.get_active()
+        c.ssh = self.remote.get_active()
         c.passphrase = self.phrase.get_text() if c.encrypt else ""
         self.phrase.set_visible(c.encrypt)
         self.phrase_again.set_visible(c.encrypt)

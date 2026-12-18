@@ -115,6 +115,59 @@ class Helper(unittest.TestCase):
         with open(os.path.join(self.tmp, "heap", name)) as handle:
             return json.load(handle)
 
+    def run_helper(self, *args):
+        return subprocess.run(["bash", self.script, *args], env=self.env, capture_output=True, text=True)
+
+    @unittest.skipUnless(shutil.which("jq") and shutil.which("ssh-keygen"), "needs jq and ssh-keygen")
+    def test_remote_access_keys_and_password(self):
+        home = os.path.join(self.tmp, "home")
+        os.makedirs(home)
+        with open(os.path.join(self.tmp, "heap", "local", "machine.json"), "w") as handle:
+            handle.write('{"user": "ana"}\n')
+        conf = os.path.join(self.tmp, "sshd.conf")
+        self.env.update(HEAP_SSH_HOME=home, HEAP_SSHD_CONF=conf)
+        for name in ("systemctl", "restorecon", "chown"):
+            path = os.path.join(self.tmp, "bin", name)
+            with open(path, "w") as handle:
+                handle.write("#!/bin/sh\nexit 0\n")
+            os.chmod(path, 0o755)
+        key_file = os.path.join(self.tmp, "k")
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "me@mac", "-f", key_file], check=True)
+        with open(key_file + ".pub") as handle:
+            key = handle.read().strip()
+        authorized = os.path.join(home, ".ssh", "authorized_keys")
+
+        # no key yet: the password cannot be turned off, or nobody could log in
+        refused = self.run_helper("ssh", "password", "no")
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn("nobody could log in", refused.stderr)
+
+        self.helper("ssh", "add-key", key)
+        self.helper("ssh", "add-key", key + "\n")  # the same key again changes nothing
+        with open(authorized) as handle:
+            self.assertEqual(handle.read().splitlines(), [key])
+        self.assertEqual(oct(os.stat(authorized).st_mode & 0o777), "0o600")
+        bad = self.run_helper("ssh", "add-key", "ssh-ed25519 not*a*key")
+        self.assertNotEqual(bad.returncode, 0)
+
+        self.helper("ssh", "password", "no")
+        with open(conf) as handle:
+            self.assertIn("PasswordAuthentication no", handle.read())
+        keys = self.run_helper("ssh", "keys")
+        self.assertEqual(keys.returncode, 0)
+        self.assertIn("1  256", keys.stdout)
+        # the last key cannot go while only keys work
+        last = self.run_helper("ssh", "remove-key", "1")
+        self.assertNotEqual(last.returncode, 0)
+        self.helper("ssh", "password", "yes")
+        self.helper("ssh", "remove-key", "1")
+        self.assertEqual(self.run_helper("ssh", "keys").stdout.strip(), "No keys.")
+
+        self.helper("set", "ssh", "true")
+        self.assertTrue(self.read("local/machine.json")["ssh"])
+        self.helper("ssh", "off")
+        self.assertFalse(self.read("local/machine.json")["ssh"])
+
     @unittest.skipUnless(shutil.which("jq"), "needs jq")
     def test_installed_and_removed_packages_are_remembered(self):
         self.helper("install", "gnome-mines", "vlc")

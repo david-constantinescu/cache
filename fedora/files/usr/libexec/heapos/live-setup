@@ -11,6 +11,10 @@ printf 'polkit.addRule(function(action, subject) { if (subject.user == "live") r
   > /etc/polkit-1/rules.d/49-heap-live.rules
 echo live > /etc/heap-live
 /usr/libexec/heapos/names
+# reachable from another computer as heap-installer.local; keys only, until heap-remote on
+hostnamectl set-hostname heap-installer 2>/dev/null || echo heap-installer > /etc/hostname
+mkdir -p /etc/ssh/sshd_config.d
+printf 'PasswordAuthentication no\nPermitRootLogin no\n' > /etc/ssh/sshd_config.d/10-heap-live.conf
 keys=/usr/share/heapos/installer/authorized_keys
 if grep -q '^ssh-' "$keys" 2>/dev/null; then
   install -d -m 700 -o live -g live /home/live/.ssh
@@ -20,6 +24,8 @@ if grep -q '^ssh-' "$keys" 2>/dev/null; then
   restorecon -R /home/live/.ssh 2>/dev/null || true
   systemctl --no-block start sshd
 fi
+# no screen needed: start the stick with heap.remote=1 on the boot line and the password is on the console
+if grep -qw heap.remote=1 /proc/cmdline; then /usr/bin/heap-remote on >/dev/null 2>&1 || true; fi
 cat >> /etc/greetd/config.toml <<'TOML'
 
 [initial_session]

@@ -140,6 +140,25 @@ class ChoicesTests(unittest.TestCase):
         self.assertNotIn("--luks-file", args)
         self.assertNotIn("Accent colour", dict(choices.summary()))
 
+    def test_remote_access_follows_the_edition_and_the_keys(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            keys, none = os.path.join(folder, "keys"), os.path.join(folder, "empty")
+            with open(keys, "w") as handle:
+                handle.write("# comment\nssh-ed25519 AAAA me@mac\n")
+            with open(none, "w") as handle:
+                handle.write("# nothing here\n")
+            self.assertTrue(model.stick_has_keys((os.path.join(folder, "missing"), keys)))
+            self.assertFalse(model.stick_has_keys((none, os.path.join(folder, "missing"))))
+        choices = model.Choices()
+        choices.disk = {"path": "/dev/sda", "size": 1, "model": "x"}
+        choices.set_config(model.SERVER)
+        self.assertTrue(choices.remote)
+        self.assertIn("--ssh", choices.engine_args("/p"))
+        choices.ssh = False
+        self.assertIn("--no-ssh", choices.engine_args("/p"))
+        self.assertEqual(dict(choices.summary())["Remote access (SSH)"], "No")
+
     def test_saved_state_has_no_secrets(self):
         choices = model.Choices()
         choices.password, choices.passphrase = "hunter22", "correct horse"

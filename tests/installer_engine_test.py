@@ -22,7 +22,7 @@ from installer_helpers import BUSY, ENGINE, FREE, STICK, device, environment, fa
 model = helpers.load_model()
 
 CONTRACT_KEYS = {"user", "fullName", "hostName", "disk", "encrypt", "timeZone", "locale", "keyboard",
-                 "autoLogin", "autoUpdate", "nvidia", "nonfree", "accent", "sshKeys"}
+                 "autoLogin", "autoUpdate", "nvidia", "nonfree", "accent", "sshKeys", "ssh", "sshPassword"}
 
 
 @unittest.skipUnless(shutil.which("jq"), "jq is not installed")
@@ -125,6 +125,37 @@ class Check(unittest.TestCase):
         self.assertEqual(head, "CONFIG heap-server")
         self.assertEqual((settings["hostName"], settings["keyboard"], settings["accent"], settings["autoUpdate"]),
                          ("heap-server", "us", "#0A84FF", True))
+
+    def test_remote_access_choices(self):
+        key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGivenKeyForTheTestsOnly1234567890abcde test@mac"
+        base = ["--config", "desktop", "--disk", FREE, "--user", "ana", "--check"]
+        # a desktop with no key has no remote access; the password would be the only way in if it were on
+        _, off = self.settings(run_engine(base, self.env))
+        self.assertEqual((off["ssh"], off["sshKeys"]), (False, []))
+        # a key given on the command line turns it on, key only
+        _, on = self.settings(run_engine(base + ["--ssh-key", key], self.env))
+        self.assertEqual((on["ssh"], on["sshKeys"], on["sshPassword"]), (True, [key], False))
+        # a file of keys, with comments and a repeated line
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "keys.pub")
+            with open(path, "w") as handle:
+                handle.write("# my laptop\n%s\n%s\n\n" % (key, key))
+            _, filed = self.settings(run_engine(base + ["--ssh-key-file", path, "--ssh-password-login"], self.env))
+            self.assertEqual((filed["sshKeys"], filed["sshPassword"]), ([key], True))
+        # a server is reached over SSH even before any key exists, so the password works
+        _, server = self.settings(run_engine(
+            ["--config", "server", "--disk", FREE, "--user", "ana", "--check"], self.env))
+        self.assertEqual((server["ssh"], server["sshPassword"]), (True, True))
+        # --no-ssh wins over keys
+        _, none = self.settings(run_engine(base + ["--ssh-key", key, "--no-ssh"], self.env))
+        self.assertEqual((none["ssh"], none["sshKeys"]), (False, []))
+
+    def test_bad_keys_and_lockouts_are_refused(self):
+        base = ["--config", "desktop", "--disk", FREE, "--user", "ana"]
+        self.refused(base + ["--ssh-key", "not a key"], "not a public key")
+        self.refused(base + ["--ssh-key", "ssh-ed25519 AAAA\nssh-rsa BBBB"], "not a public key")
+        self.refused(base + ["--ssh-key-file", "/nonexistent/keys"], "cannot be read")
+        self.refused(base + ["--ssh", "--no-ssh-password-login"], "lock you out")
 
     def refused(self, args, words):
         result = run_engine(args + ["--check"], self.env)

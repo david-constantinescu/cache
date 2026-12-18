@@ -35,6 +35,12 @@ Installs HeapOS and ERASES the chosen drive. Anything not given is asked for.
   --nonfree | --no-nonfree   drivers and firmware that are not free software (default: yes)
   --auto-login | --no-auto-login
   --auto-update | --no-auto-update
+  --ssh | --no-ssh       remote access over SSH (default: on for a server, and for a desktop that
+                         has a key; the keys built into the stick are always offered)
+  --ssh-key 'ssh-ed25519 AAAA... name'   one more public key that may log in (repeat for more)
+  --ssh-key-file FILE    a file of public keys, one per line (repeat for more)
+  --ssh-password-login | --no-ssh-password-login
+                         allow the password over SSH (default: only when there is no key)
   --yes                  do not ask anything; fail if something is missing
 
   --list-disks           print the drives as JSON and change nothing
@@ -51,6 +57,7 @@ step() { current=$2; say "STEP $1/$total $2"; }
 config="" disk="" username="" full_name="" password_file="" host_name=""
 timezone="" locale="" keyboard="" encrypt="" luks_file="" accent=""
 nvidia="" auto_login="" auto_update="" nonfree=""
+ssh="" ssh_password="" key_files=() key_lines=()
 yes=0 mode=install password="" passphrase="" work="" installing=0 disk_id=""
 
 need() { [ $# -ge 2 ] && [ -n "$2" ] || die "The option $1 needs a value."; }
@@ -69,6 +76,12 @@ parse_args() {
       --keyboard) need "$@"; keyboard=$2; shift ;;
       --luks-file) need "$@"; luks_file=$2; shift ;;
       --accent) need "$@"; accent=$2; shift ;;
+      --ssh-key) need "$@"; key_lines+=("$2"); shift ;;
+      --ssh-key-file) need "$@"; key_files+=("$2"); shift ;;
+      --ssh) ssh=true ;;
+      --no-ssh) ssh=false ;;
+      --ssh-password-login) ssh_password=true ;;
+      --no-ssh-password-login) ssh_password=false ;;
       --encrypt) encrypt=true ;;
       --no-encrypt) encrypt=false ;;
       --nvidia) nvidia=true ;;
@@ -217,20 +230,53 @@ apply_defaults() {
   [ -n "$nonfree" ] || nonfree=true
   [ -n "$auto_login" ] || auto_login=false
   if [ "$config" = heap-server ]; then auto_login=false; nvidia=false; fi
+  # remote access: the keys that may log in decide the defaults
+  collect_keys
+  if [ -z "$ssh" ]; then
+    if [ "$config" = heap-server ] || [ "$(jq length <<<"$keys_json")" -gt 0 ]; then ssh=true; else ssh=false; fi
+  fi
+  [ "$ssh" = true ] || keys_json='[]'
+  if [ -z "$ssh_password" ]; then
+    if [ "$(jq length <<<"$keys_json")" -gt 0 ]; then ssh_password=false; else ssh_password=true; fi
+  fi
+  if [ "$ssh" = true ] && [ "$ssh_password" = false ] && [ "$(jq length <<<"$keys_json")" -eq 0 ]; then
+    die "Remote access without a key and without the password would lock you out. Give --ssh-key or --ssh-key-file, or allow the password."
+  fi
 }
 
-# the SSH keys the stick was built with, as a JSON list
-ssh_keys() {
-  local file="$source_dir/installer/authorized_keys"
-  if [ -r "$file" ]; then jq -Rnc '[inputs | select(startswith("ssh-"))]' < "$file"; else echo '[]'; fi
+# Public keys that may log in over SSH: the ones the stick was built with, then those given.
+key_re='^(ssh-(ed25519|rsa|dss)|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp256@openssh\.com) [A-Za-z0-9+/]+=*( [^[:cntrl:]]*)?$'
+keys_json='[]'
+collect_keys() {
+  local file="$source_dir/installer/authorized_keys" all="" line
+  [ -r "$file" ] || file=/usr/share/heapos/installer/authorized_keys  # the Fedora edition keeps it here
+  [ ! -r "$file" ] || all=$(grep -E '^(ssh-|ecdsa-|sk-)' "$file" || true)
+  for file in ${key_files[@]+"${key_files[@]}"}; do
+    [ -r "$file" ] || die "The key file $file cannot be read."
+    all+=$'\n'$(grep -vE '^[[:space:]]*(#|$)' "$file" || true)
+  done
+  for line in ${key_lines[@]+"${key_lines[@]}"}; do
+    [[ $line != *$'\n'* ]] || die "One of the SSH keys is not a public key: it has more than one line."
+    all+=$'\n'$line
+  done
+  keys_json=$(printf '%s\n' "$all" | sed 's/\r$//' | { grep -v '^$' || true; } | while IFS= read -r line; do
+    [[ $line =~ $key_re ]] || { echo "BAD $line"; continue; }
+    printf '%s\n' "$line"
+  done | awk '!seen[$0]++' | jq -Rsc 'split("\n") | map(select(length > 0))')
+  if jq -e 'any(.[]; startswith("BAD "))' <<<"$keys_json" >/dev/null; then
+    die "One of the SSH keys is not a public key: $(jq -r '[.[] | select(startswith("BAD "))][0][4:60]' <<<"$keys_json")"
+  fi
 }
+
+ssh_keys() { printf '%s' "$keys_json"; }
 
 machine_json() {
   jq -n --arg user "$username" --arg fullName "$full_name" --arg hostName "$host_name" \
     --arg disk "$disk_id" --arg timeZone "$timezone" --arg locale "$locale" --arg keyboard "$keyboard" \
     --arg accent "$accent" --argjson encrypt "$encrypt" --argjson autoLogin "$auto_login" \
     --argjson autoUpdate "$auto_update" --argjson nvidia "$nvidia" --argjson nonfree "$nonfree" --argjson sshKeys "$(ssh_keys)" \
-    '{user: $user, fullName: $fullName, hostName: $hostName, disk: $disk, encrypt: $encrypt,
+    --argjson ssh "$ssh" --argjson sshPassword "$ssh_password" \
+    '{ssh: $ssh, sshPassword: $sshPassword, user: $user, fullName: $fullName, hostName: $hostName, disk: $disk, encrypt: $encrypt,
       timeZone: $timeZone, locale: $locale, keyboard: $keyboard, autoLogin: $autoLogin,
       autoUpdate: $autoUpdate, nvidia: $nvidia, nonfree: $nonfree, accent: $accent, sshKeys: $sshKeys}'
 }

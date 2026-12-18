@@ -127,16 +127,18 @@ configure_system() {
       "$username" >> "$mnt/etc/greetd/config.toml"
   fi
 
+  # remote access: who may log in, and whether the password works too (heap ssh changes this later)
   keys=$(ssh_keys | jq -r '.[]')
   if [ -n "$keys" ]; then
     in_target install -d -m 700 -o "$username" -g "$username" "/home/$username/.ssh"
     printf '%s\n' "$keys" > "$mnt/home/$username/.ssh/authorized_keys"
     in_target chown "$username:$username" "/home/$username/.ssh/authorized_keys"
     in_target chmod 600 "/home/$username/.ssh/authorized_keys"
-    mkdir -p "$mnt/etc/ssh/sshd_config.d"
-    printf 'PasswordAuthentication no\nPermitRootLogin no\n' > "$mnt/etc/ssh/sshd_config.d/10-heapos.conf"
   fi
-  if [ -n "$keys" ] || [ "$config" = heap-server ]; then in_target systemctl -q enable sshd; fi
+  mkdir -p "$mnt/etc/ssh/sshd_config.d"
+  printf 'PermitRootLogin no\nPasswordAuthentication %s\n' "$([ "$ssh_password" = true ] && echo yes || echo no)" \
+    > "$mnt/etc/ssh/sshd_config.d/10-heapos.conf"
+  if [ "$ssh" = true ]; then in_target systemctl -q enable sshd; else in_target systemctl -q disable sshd || true; fi
   if [ "$auto_update" != true ]; then in_target systemctl -q disable heap-update.timer; fi
 
   if [ "$nonfree" != true ]; then

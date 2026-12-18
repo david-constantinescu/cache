@@ -23,6 +23,11 @@ let
     export PATH=${lib.makeBinPath (with pkgs; [ coreutils util-linux jq git curl gawk cryptsetup kbd ckbcomp networkmanager ])}:/run/wrappers/bin:/run/current-system/sw/bin:$PATH
     ${builtins.readFile ../scripts/install.sh}
   '';
+  # install from another computer: heap-remote on gives the stick a one-time password for SSH
+  remote = pkgs.writeShellScriptBin "heap-remote" ''
+    export PATH=${lib.makeBinPath (with pkgs; [ coreutils gnused gawk iproute2 shadow ])}:/run/wrappers/bin:/run/current-system/sw/bin:$PATH
+    ${builtins.readFile ../scripts/remote.sh}
+  '';
   kiosk = pkgs.writeShellScript "heap-kiosk" ''
     export PATH=${lib.makeBinPath [ pkgs.coreutils pkgs.cage ]}:$PATH
     # draw in software, so it also works where the desktop could not start
@@ -75,10 +80,14 @@ in {
     disko.packages.x86_64-linux.disko
     app
     engine
+    remote
   ];
 
   system.nixos.distroName = "HeapOS";
-  networking.hostName = "heap-live";
+  networking.hostName = "heap-installer"; # reachable as heap-installer.local
+  # the stick's own keys work at once; passwords are allowed but the account has none until heap-remote on
+  services.openssh.settings = { PasswordAuthentication = lib.mkForce true; PermitEmptyPasswords = lib.mkForce false; PermitRootLogin = lib.mkForce "no"; };
+  services.avahi.publish = { enable = true; addresses = true; };
   networking.networkmanager.enable = true;
   # (leave networking.wireless alone: NetworkManager turns it on to get wpa_supplicant, and without
   # that there is no Wi-Fi at all)

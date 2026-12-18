@@ -311,6 +311,21 @@ def wifi_error(message):
     return text.removeprefix("Error: ") or "Could not connect."
 
 
+KEY_FILES = ("/etc/heap/installer/authorized_keys", "/usr/share/heapos/installer/authorized_keys")
+
+
+def stick_has_keys(paths=KEY_FILES):
+    """Whether the stick was made with SSH keys that may log in to what it installs."""
+    for path in paths:
+        try:
+            with open(path, encoding="utf-8") as handle:
+                if any(line.startswith(("ssh-", "ecdsa-", "sk-")) for line in handle):
+                    return True
+        except OSError:
+            continue
+    return False
+
+
 def has_nvidia(lspci_output):
     """Input: `lspci -nn`."""
     return any("[10de:" in line and re.search(r"VGA compatible|3D controller|Display controller", line)
@@ -357,7 +372,7 @@ class Choices:
     """What the user picked. Passwords are never written to the saved state."""
 
     SAVED = ["config", "disk", "user", "full_name", "hostname", "timezone", "locale", "keyboard",
-             "accent", "encrypt", "auto_login", "auto_update", "nvidia", "nonfree"]
+             "accent", "encrypt", "auto_login", "auto_update", "nvidia", "nonfree", "ssh"]
 
     def __init__(self):
         self.config = DESKTOP
@@ -374,12 +389,20 @@ class Choices:
         self.auto_update = True
         self.nvidia = False
         self.nonfree = True
+        self.ssh = None             # None: what the engine would do (on for a server or if the stick has keys)
         self.password = ""
         self.passphrase = ""
 
     @property
     def desktop(self):
         return self.config != SERVER
+
+    @property
+    def remote(self):
+        """Remote access over SSH on the installed system."""
+        if self.ssh is not None:
+            return self.ssh
+        return self.config == SERVER or stick_has_keys()
 
     def set_config(self, config):
         if config == self.config:
@@ -408,6 +431,7 @@ class Choices:
             flag("auto-update", self.auto_update),
             flag("nvidia", self.desktop and self.nvidia),
             flag("nonfree", self.nonfree),
+            flag("ssh", self.remote),
             "--yes",
         ]
         if self.encrypt:
@@ -430,6 +454,7 @@ class Choices:
             ("Drive encryption", yes_no(self.encrypt)),
             ("Automatic updates", yes_no(self.auto_update)),
             ("Extra drivers and firmware", yes_no(self.nonfree)),
+            ("Remote access (SSH)", yes_no(self.remote)),
         ]
         if self.desktop:
             rows += [

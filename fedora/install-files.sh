@@ -99,6 +99,7 @@ cp -r --no-preserve=ownership "$src/fedora/files/." "$root/"
 install -m755 "$src/fedora/scripts/helper.sh" "$root/usr/bin/heap-helper"
 install -m755 "$src/fedora/scripts/heap.sh" "$root/usr/bin/heap"
 install -m755 "$src/scripts/firstboot-server.sh" "$root/usr/bin/heap-setup"
+install -m755 "$src/scripts/remote.sh" "$root/usr/bin/heap-remote"
 # the installer: the shared engine with the Fedora way of installing put in before it starts
 { sed '/^main "\$@"$/d' "$src/scripts/install.sh"; cat "$src/fedora/scripts/install-system.sh"; echo 'main "$@"'; } \
   > "$root/usr/bin/heap-install"
