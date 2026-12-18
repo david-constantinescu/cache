@@ -85,6 +85,7 @@ class Namespace(types.ModuleType):
                 made = Constants(name, (Widget,), {})
                 made.new = classmethod(lambda cls, *args: cls())
                 made.new_from_icon_name = classmethod(lambda cls, *args: cls())
+                made.new_from_file = classmethod(lambda cls, *args: cls())
                 made.add_provider_for_display = staticmethod(lambda *args: None)
                 made.get_default = classmethod(lambda cls: MagicMock())
             else:
