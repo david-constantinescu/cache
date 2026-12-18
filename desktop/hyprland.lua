@@ -69,7 +69,7 @@ hl.window_rule({ name = "float-all", match = { class = ".*" }, float = true })
 -- new windows fill the screen under the dock; all stay that size however many are open
 hl.window_rule({
   name = "open-full", match = { class = "negative:polkit-(gnome|mate)-authentication-agent-1", modal = false },
-  size = "monitor_w monitor_h-44", move = "0 44",
+  size = "monitor_w monitor_h-36", move = "0 36",
 })
 hl.window_rule({ name = "password-window", match = { class = "polkit-(gnome|mate)-authentication-agent-1" }, center = true })
 

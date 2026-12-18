@@ -2,7 +2,7 @@
 import math
 import os
 
-from gi.repository import Gdk, GLib, Gtk, Pango, PangoCairo
+from gi.repository import GLib, Gtk, Pango, PangoCairo
 
 import docklib
 
@@ -46,9 +46,22 @@ class Dots(Gtk.DrawingArea):
             cr.fill()
 
 
-def logo_name():
-    """The icon of the distribution this is built on: Fedora's logo, or Nix's snowflake."""
-    return "start-here" if os.path.exists("/usr/share/heapos/edition") else "nix-snowflake"
+def logo_file(env=None):
+    """The logo of the distribution this is built on (Fedora's, or the Nix snowflake), or None.
+
+    Looked up by file in the generic icon folder: the icon theme's own "start-here" is an Apple.
+    """
+    env = os.environ if env is None else env
+    fedora = os.path.exists("/usr/share/heapos/edition")
+    relative = ("icons/hicolor/scalable/places/start-here.svg" if fedora
+                else "icons/hicolor/scalable/apps/nix-snowflake.svg")
+    folders = (env.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
+    folders += ["/run/current-system/sw/share", "/usr/share"]
+    for folder in folders:
+        path = os.path.join(folder, relative)
+        if folder and os.path.exists(path):
+            return path
+    return None
 
 
 class Mark(Gtk.Box):
@@ -56,10 +69,11 @@ class Mark(Gtk.Box):
 
     def __init__(self):
         super().__init__(valign=Gtk.Align.CENTER)
-        display = Gdk.Display.get_default()
-        name = logo_name()
-        if display and Gtk.IconTheme.get_for_display(display).has_icon(name):
-            self.append(Gtk.Image(icon_name=name, pixel_size=20))
+        path = logo_file()
+        if path:
+            image = Gtk.Image.new_from_file(path)
+            image.set_pixel_size(20)
+            self.append(image)
         else:
             self.append(HeapMark())
 
