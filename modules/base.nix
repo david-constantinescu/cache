@@ -32,6 +32,9 @@
     openssh.authorizedKeys.keys = config.heap.sshKeys;
   };
 
+  # administrators (the wheel group, which the main user is in) use sudo with their own password
+  security.sudo = { enable = true; wheelNeedsPassword = lib.mkDefault true; };
+
   networking.networkmanager.enable = lib.mkDefault true;
   time.timeZone = lib.mkDefault config.heap.timeZone;
   i18n.defaultLocale = lib.mkDefault config.heap.locale;

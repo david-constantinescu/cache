@@ -1,0 +1,9 @@
+{
+  "cleanUrls": true,
+  "headers": [
+    { "source": "/(.*)\\.sh", "headers": [
+      { "key": "Content-Type", "value": "text/x-shellscript; charset=utf-8" },
+      { "key": "Cache-Control", "value": "public, max-age=300" } ] },
+    { "source": "/img/(.*)", "headers": [ { "key": "Cache-Control", "value": "public, max-age=86400" } ] }
+  ]
+}
