@@ -267,7 +267,7 @@ class UpdateRun(Temp):
         self.assertIn("last_success", status)
         self.assertEqual(told, ["Updates installed"])
         self.assertEqual(ran[0][0], "systemd-inhibit")
-        self.assertEqual(ran[0][-2:], ["/run/current-system/sw/bin/heap-helper", "update"])
+        self.assertEqual(ran[0][-2:], ["/run/current-system/sw/bin/heap-helper", "security"])
         self.assertIn("Updates were installed", logic.update_summary(status))
 
     def test_failure_is_reported_once_a_day(self):

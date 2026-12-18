@@ -74,8 +74,18 @@ class UpdateAndRollback(unittest.TestCase):
     def exists(self, name):
         return os.path.exists(os.path.join(self.installed, name))
 
+    def test_check_for_updates_only_touches_apps_and_security_only_the_system(self):
+        out = self.helper("update")
+        self.assertIn("Apps are up to date", out)
+        self.assertEqual(self.read("modules/a.nix"), "old\n")       # HeapOS itself is not replaced
+        self.helper("security")
+        self.assertEqual(self.read("modules/a.nix"), "old\n")       # nor by the background update
+        self.assertFalse(self.exists("modules/added.nix"))
+        self.helper("upgrade")
+        self.assertEqual(self.read("modules/a.nix"), "new\n")       # only an upgrade brings it
+
     def test_update_brings_new_code_and_keeps_this_computers_files(self):
-        self.helper("update")
+        self.helper("upgrade")
         self.assertEqual(self.read("modules/a.nix"), "new\n")
         self.assertTrue(self.exists("modules/added.nix"))
         self.assertFalse(self.exists("modules/gone.nix"))
@@ -101,12 +111,12 @@ class UpdateAndRollback(unittest.TestCase):
 
     def test_without_a_key_only_packages_update(self):
         self.env["HEAP_KEYS"] = os.path.join(self.tmp, "nothing")
-        self.assertIn("heap connect", self.helper("update"))
+        self.assertIn("heap connect", self.helper("upgrade"))
         self.assertEqual(self.read("modules/a.nix"), "old\n")
 
     def test_without_an_address_only_packages_update(self):
         del self.env["HEAP_REPO"]
-        self.assertIn("heap connect", self.helper("update"))
+        self.assertIn("heap connect", self.helper("upgrade"))
         self.assertEqual(self.read("modules/a.nix"), "old\n")
 
 

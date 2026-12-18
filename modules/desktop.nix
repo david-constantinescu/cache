@@ -47,6 +47,12 @@ let
       exec nwg-drawer -open
     '';
   };
+  # Super on its own: the grid of apps, or closes what is open
+  super = pkgs.writeShellApplication {
+    name = "heap-super";
+    runtimeInputs = [ apps pkgs.nwg-drawer pkgs.glib pkgs.gnugrep pkgs.hyprland ];
+    text = builtins.readFile ../scripts/super.sh;
+  };
   # the bar at the top, its control center and the app switcher
   dock = (import ../lib/pyapp.nix { inherit pkgs; }) {
     name = "heap-dock";
@@ -201,7 +207,7 @@ in {
   environment.etc."xdg/hypr/hyprland.lua".source = ../desktop/hyprland.lua;
   environment.etc."xdg/hypr/hypridle.conf".source = ../desktop/hypridle.conf;
   environment.etc."xdg/hypr/hyprlock.conf".source = ../desktop/hyprlock.conf;
-  environment.systemPackages = [ power screenshot clipboard apps dock icons pkgs.whitesur-icon-theme ] ++ (with pkgs; [
+  environment.systemPackages = [ power screenshot clipboard apps super dock icons pkgs.whitesur-icon-theme ] ++ (with pkgs; [
     nwg-drawer gtk3 fuzzel mako swaybg swayosd hypridle
     brightnessctl playerctl hyprsunset hyprpicker wf-recorder networkmanagerapplet pavucontrol udiskie cliphist wl-clipboard
     libnotify xdg-user-dirs adw-gtk3 adwaita-icon-theme nixos-icons glib gsettings-desktop-schemas

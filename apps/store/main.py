@@ -160,6 +160,8 @@ class StoreWindow(Adw.ApplicationWindow):
         find.connect("activate", lambda *_: self.entry.grab_focus())
         self.add_action(find)
         self.get_application().set_accels_for_action("win.search", ["<Control>f"])
+        # Ctrl+W closes the window, as in every Mac app (a busy store asks first, in _close_requested)
+        self.get_application().set_accels_for_action("window.close", ["<Control>w"])
 
     # Navigation
 

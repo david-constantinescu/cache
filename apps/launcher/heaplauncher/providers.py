@@ -2,12 +2,13 @@
 import os
 from dataclasses import dataclass, field
 
-from . import calculator, web
+from . import calculator, semantic, web
 from .ranking import score
 
 MAX_RESULTS = 8
 MAX_FILES = 5
 APP_BONUS, ACTION_BONUS, RECENT_BONUS = 12, 8, 6
+SEMANTIC_BASE, SEMANTIC_RANGE = 18, 30   # meaning alone ranks below a good match on the name
 
 
 @dataclass
@@ -32,6 +33,18 @@ class Engine:
         self.index = None       # files.FileIndex of the whole home folder
         self.extra = None       # files.FileIndex of what is newer than that
         self.recent = []
+        self.meaning = semantic.Index()
+
+    @staticmethod
+    def build_meaning(apps, actions):
+        """Index every app and setting by meaning. Takes milliseconds, so it runs in the background."""
+        installed = {a.id for a in apps}
+        items = [(f"app:{a.id}", a.name, a.generic, a.keywords, a.comment, a.categories) for a in apps]
+        items += [(f"action:{a.key}", a.title, a.subtitle, a.keywords, "", ()) for a in actions
+                  if not a.app_id or a.app_id not in installed]
+        index = semantic.Index()
+        index.build(items)
+        return index
 
     def short(self, path):
         if path == self.home:
@@ -150,6 +163,18 @@ class Engine:
             bonus = -10 if action.confirm else ACTION_BONUS
             results.append(self._action(action,
                                         value + bonus + self.usage.boost(f"action:{action.key}")))
+        if len(query) >= 3:
+            have = {r.key for r in results}
+            apps = {f"app:{a.id}": a for a in self.apps}
+            actions = {f"action:{a.key}": a for a in self._listed_actions()}
+            for key, similarity in self.meaning.search(query):
+                if key in have:
+                    continue
+                value = SEMANTIC_BASE + SEMANTIC_RANGE * similarity + self.usage.boost(key)
+                if key in apps:
+                    results.append(self._app(apps[key], value))
+                elif key in actions and not actions[key].confirm:
+                    results.append(self._action(actions[key], value))
         results += self._files(query)
 
         results.sort(key=lambda r: (-r.score, len(r.title), r.title.lower()))

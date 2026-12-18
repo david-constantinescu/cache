@@ -137,6 +137,7 @@ class Guide(Adw.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title="welcome")
         self.set_default_size(820, 700)
+        app.set_accels_for_action("window.close", ["<Control>w"])  # as in every Mac app
         self.accent, self.mode = logic.read_theme()
         self.changes = Queue()      # heap-helper: installs and settings
         self.looks = Queue()        # heap-theme

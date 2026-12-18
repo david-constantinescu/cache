@@ -6,6 +6,7 @@ import threading
 
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
+import options
 import pages
 import settingslib
 from window_tools import last_line, run_command
@@ -36,6 +37,11 @@ class SettingsWindow(Adw.ApplicationWindow):
         self.pages = {name: pages.PAGE_TYPES[name](self) for name, _, _ in settingslib.PAGES}
         self._build()
         self.connect("close-request", self._on_close)
+        # Ctrl+W closes the window, as in every Mac app
+        keys = Gtk.ShortcutController()
+        keys.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Control>w"),
+                                           Gtk.CallbackAction.new(lambda *_: (self.close(), True)[1])))
+        self.add_controller(keys)
         self.theme_command([])
 
     # ------------------------------------------------------------ layout
@@ -287,6 +293,39 @@ class SettingsWindow(Adw.ApplicationWindow):
             self.toast("A change is still being applied. Close this window when it has finished.")
             return True
         return False
+
+    # ------------------------------------------------------------ options
+
+    def set_option(self, option, value, done=None):
+        """Change one option from options.py: save it, write what the desktop reads and tell what is running."""
+        if option.target == "helper":
+            fedora = os.path.exists("/usr/share/heapos/edition")
+            word = "true" if value else "false"
+            if option.key == "sshPassword" and fedora:
+                arguments = ["ssh", "password", "yes" if value else "no"]
+            else:
+                arguments = ["set", option.key, word]
+            state = "on" if value else "off"
+            self.change_system(arguments, "Changing %s" % option.title.lower(),
+                               "%s is %s" % (option.title, state), done)
+            return
+        file = options.path(os.environ)
+
+        def work():
+            values = options.load(file)
+            values[option.id] = value
+            options.save(file, values)
+            options.write_outputs(values)
+            return [run_command(argv) for argv in options.effects(option, values)]
+
+        def finished(results):
+            failed = [r for r in results if r[0] not in (0, 127)]
+            if failed:
+                self.toast("%s: %s" % (option.title, last_line(failed[0][2] or failed[0][1])))
+            if done:
+                done(True)
+
+        self.background(work, finished)
 
     # ------------------------------------------------------------ theme
 

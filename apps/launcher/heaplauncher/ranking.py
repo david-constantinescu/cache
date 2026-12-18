@@ -1,11 +1,13 @@
 """How well a typed query matches a name."""
 import re
 import unicodedata
+from functools import lru_cache
 
 _CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 _NOT_WORD = re.compile(r"[\W_]+")
 
 
+@lru_cache(maxsize=8192)
 def fold(text):
     """Lower case without accents, so 'stiri' finds 'Știri'."""
     if text.isascii():
@@ -14,11 +16,13 @@ def fold(text):
     return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
 
 
+@lru_cache(maxsize=8192)
 def compact(text):
     """'Wi-Fi' and 'wifi' become the same thing."""
     return _NOT_WORD.sub("", fold(text))
 
 
+@lru_cache(maxsize=8192)
 def words(text):
     """Words of a name, also splitting 'LibreOffice' into 'libre' and 'office'."""
     return [w for w in _NOT_WORD.split(fold(_CAMEL.sub(" ", text))) if w]

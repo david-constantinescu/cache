@@ -7,7 +7,7 @@ machine="$dir/local/machine.json"
 hold="$dir/local/hold-updates"
 
 die() { echo "$1" >&2; exit "${2:-1}"; }
-usage() { die "usage: heap-helper install NAME... | remove NAME... | update | rebuild | rollback | connect | set KEY VALUE (KEY: autoUpdate autoLogin nvidia nonfree ssh sshPassword sshKey timeZone keyboard drivers)" 2; }
+usage() { die "usage: heap-helper install NAME... | remove NAME... | update | upgrade | security | rebuild | rollback | connect | set KEY VALUE (KEY: autoUpdate autoLogin nvidia nonfree ssh sshPassword sshKey timeZone keyboard drivers)" 2; }
 
 [ "$(id -u)" = 0 ] || die "heap-helper must run as root"
 name=$(cat "$dir/local/config-name" 2>/dev/null) ||
@@ -107,11 +107,20 @@ case "$action" in
     for pkg in "$@"; do valid "$pkg"; done
     change_list '. - $ARGS.positional' Remove "$@" ;;
   update)
+    # Check for updates: the apps. Programs on NixOS come with the system itself, so only the Flatpak
+    # apps are brought up to date here; "upgrade" brings the rest.
+    echo "Checking for updates..."
+    if command -v flatpak >/dev/null; then flatpak update --system -y --noninteractive || true; fi
+    echo "Apps are up to date. Upgrade brings the system and its programs up to date."
+    rm -f "$hold" ;;
+  upgrade | security)
+    # upgrade: the whole system, HeapOS itself, firmware and apps. security: what the hourly background
+    # update does: the system moves to the newest fixes of its release, nothing else, and it never asks.
     had_lock=0
     if [ -f "$dir/flake.lock" ]; then cp "$dir/flake.lock" "$saved/lock"; had_lock=1; fi
     echo "Checking for updates..."
     got_code=0
-    if fetch_code; then
+    if [ "$action" = upgrade ] && fetch_code; then
       # take the new files, dropping the ones that no longer exist upstream
       present=()
       for f in "${code[@]}"; do
@@ -127,10 +136,13 @@ case "$action" in
       if [ "$had_lock" = 1 ]; then restore lock "$dir/flake.lock"; fi
       exit 1
     fi
-    rm -f "$hold"
+    [ "$action" = upgrade ] && rm -f "$hold"
     commit "Update"
     if command -v flatpak >/dev/null; then flatpak update --system -y --noninteractive || true; fi
-    if command -v fwupdmgr >/dev/null; then fwupdmgr refresh --force >/dev/null 2>&1 || true; fwupdmgr update -y --no-reboot-check --no-metadata-check || true; fi ;;
+    if [ "$action" = upgrade ] && command -v fwupdmgr >/dev/null; then
+      fwupdmgr refresh --force >/dev/null 2>&1 || true
+      fwupdmgr update -y --no-reboot-check --no-metadata-check || true
+    fi ;;
   connect)
     connect "${2:-}" ;;
   rebuild)

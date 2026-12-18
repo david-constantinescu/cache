@@ -2,6 +2,8 @@
 import shutil
 from dataclasses import dataclass, field
 
+from .settings_index import ENTRIES
+
 LOCK_CONFIG = "/etc/xdg/hypr/hyprlock.conf"
 SETTINGS_APP = "org.heapos.Settings.desktop"
 
@@ -85,6 +87,13 @@ ACTIONS = [
 ]
 
 
+def setting_actions():
+    """One entry for every single setting, each opening the page it is on."""
+    return [Action("setting:" + key, title, page_title, "preferences-system-symbolic",
+                   ["heap-settings", "--page", page], "setting", list(keywords))
+            for key, title, page_title, page, keywords in ENTRIES]
+
+
 def available(which=shutil.which):
     """Only actions whose programs exist, so nothing in the list is dead."""
-    return [action for action in ACTIONS if which(action.argv[0])]
+    return [action for action in ACTIONS + setting_actions() if which(action.argv[0])]

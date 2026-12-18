@@ -12,6 +12,8 @@ class App:
     generic: str = ""
     icon: str = ""
     keywords: list = field(default_factory=list)
+    comment: str = ""
+    categories: list = field(default_factory=list)
 
 
 def data_dirs(env):
@@ -138,6 +140,8 @@ def app_from_entry(entry, app_id, path, desktops, locales, which=shutil.which):
         generic=_unescape(_localized(entry, "GenericName", locales)),
         icon=_unescape(_localized(entry, "Icon", locales)),
         keywords=list(dict.fromkeys(keywords)),
+        comment=_unescape(_localized(entry, "Comment", locales)),
+        categories=split_list(entry.get("Categories", "")),
     )
 
 

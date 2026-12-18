@@ -1,5 +1,6 @@
 """The panel itself: the only part of the launcher that needs a display."""
 import ctypes
+import gc
 import os
 import shutil
 import sys
@@ -60,6 +61,7 @@ class Launcher(Adw.Application):
         self.indexing = False
         self.app_signature = None
         self.index_stamp = None
+        self.last_refresh = 0.0
         self.tree = {}
         self.theme = None
         self.window = None
@@ -145,9 +147,9 @@ class Launcher(Adw.Application):
         listbox.add_css_class("cl-list")
         listbox.set_selection_mode(Gtk.SelectionMode.BROWSE)
         listbox.connect("row-activated", lambda _box, row: self.choose(row.get_index()))
-        listbox.connect("row-selected", lambda _box, _row: self.show_hint())
 
         status = Gtk.Label(xalign=0)
+        status.set_visible(False)  # only ever shows a problem
         status.add_css_class("cl-status")
         status.set_ellipsize(Pango.EllipsizeMode.END)
         status.set_max_width_chars(70)
@@ -190,13 +192,32 @@ class Launcher(Adw.Application):
         self.window.set_visible(True)
         self.window.present()
         self.entry.grab_focus_without_selecting()
-        self.refresh()
-        self.maybe_index()
+        # the chores wait until the panel is up; and not at all when it was looked at a moment ago
+        if time.monotonic() - self.last_refresh > 10:
+            GLib.timeout_add(350, self.after_show)
+
+    def after_show(self):
+        if self.window.get_visible():
+            self.last_refresh = time.monotonic()
+            self.refresh()
+            self.maybe_index()
+        return False
 
     def hide_panel(self):
         self.had_focus = False
         self.confirming = None
         self.window.set_visible(False)
+        GLib.timeout_add_seconds(2, self.give_back_memory)
+
+    def give_back_memory(self):
+        """While hidden the panel needs very little: hand back what Python and the C library kept."""
+        if not self.window.get_visible():
+            gc.collect()
+            try:
+                ctypes.CDLL("libc.so.6").malloc_trim(0)
+            except (OSError, AttributeError):
+                pass
+        return False
 
     def on_close_request(self, _window):
         self.hide_panel()
@@ -264,7 +285,7 @@ class Launcher(Adw.Application):
         if row is not None:
             self.listbox.select_row(row)
         self.listbox.set_visible(bool(self.results))
-        self.show_hint()
+        self.clear_problem()
 
     def make_icon(self, result):
         image = Gtk.Image()
@@ -320,27 +341,13 @@ class Launcher(Adw.Application):
         row.set_focus_on_click(False)  # typing stays in the text box
         return row
 
-    def show_hint(self):
-        row = self.listbox.get_selected_row()
-        kind = None
-        if row is not None and 0 <= row.get_index() < len(self.results):
-            kind = self.results[row.get_index()].kind
-        if kind in ("file", "folder"):
-            text = "Enter opens  ·  Ctrl+Enter shows it in its folder  ·  Esc closes"
-        elif kind == "calc":
-            text = "Enter copies the answer  ·  Esc closes"
-        elif kind is None:
-            text = "Type to search  ·  Esc closes"
-        else:
-            text = "Enter opens  ·  Up and Down choose  ·  Esc closes"
-        if self.indexing and not self.tree:
-            text = "Still reading your files for the first time  ·  Esc closes"
-        self.status.remove_css_class("cl-error")
-        self.status.set_text(text)
+    def clear_problem(self):
+        self.status.set_visible(False)
 
     def show_problem(self, message):
         self.status.add_css_class("cl-error")
         self.status.set_text(message)
+        self.status.set_visible(True)
 
     # carrying out a choice --------------------------------------------------
 
@@ -443,6 +450,7 @@ class Launcher(Adw.Application):
                 update["apps"] = desktop_entries.scan(os.environ)
                 update["actions"] = actions.available()
                 update["signature"] = signature
+                update["meaning"] = providers.Engine.build_meaning(update["apps"], update["actions"])
             update["recent"] = recent.load(recent.default_path(os.environ))
             try:
                 stamp = os.stat(self.index_path).st_mtime_ns
@@ -467,6 +475,7 @@ class Launcher(Adw.Application):
             self.app_signature = update["signature"]
             self.engine.apps = update["apps"]
             self.engine.actions = update["actions"]
+            self.engine.meaning = update["meaning"]
         if "recent" in update:
             self.engine.recent = update["recent"]
         if "index" in update:

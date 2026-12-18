@@ -12,7 +12,7 @@ snapshots=/var/lib/heap-snapshots
 catalog=/usr/share/heapos/apps/settings/drivers.json
 
 die() { echo "$1" >&2; exit "${2:-1}"; }
-usage() { die "usage: heap-helper install NAME... | remove NAME... | update | rebuild | rollback | connect | set KEY VALUE | ssh on|off|password yes|no|keys|add-key KEY|remove-key N|status" 2; }
+usage() { die "usage: heap-helper install NAME... | remove NAME... | update | upgrade | security | rebuild | rollback | connect | set KEY VALUE | ssh on|off|password yes|no|keys|add-key KEY|remove-key N|status" 2; }
 [ "$(id -u)" = 0 ] || die "heap-helper must run as root"
 exec 9>/run/lock/heap.lock
 if ! flock -n 9; then echo "Waiting for another HeapOS change to finish..."; flock 9; fi
@@ -244,6 +244,22 @@ case "$action" in
     change_list '. - $ARGS.positional' "$@"
     rename_apps ;;
   update)
+    # Check for updates: the apps. The kernel, the system and the desktop stay as they are (no restart
+    # needed); "upgrade" brings those up to date too.
+    echo "Checking for updates..."
+    before=$(system_state)
+    snapshot
+    dnf -y upgrade --refresh --exclude='kernel*' --exclude='systemd*' --exclude='glibc*' --exclude='grub2*' \
+      --exclude='shim*' --exclude='dracut*' --exclude='selinux-policy*' --exclude='mesa*' \
+      --exclude='NetworkManager*' --exclude='greetd*' --exclude='hyprland*' --exclude='akmod*' \
+      --exclude='kmod*' || { keep_snapshot_if_changed "$before"; die "Update failed, keeping the current versions."; }
+    keep_snapshot_if_changed "$before"
+    rm -f "$hold"
+    if command -v flatpak >/dev/null; then flatpak update --system -y --noninteractive || true; fi
+    if dnf -q check-upgrade >/dev/null 2>&1; then echo "Apps are up to date."
+    else echo "Apps are up to date. System updates are waiting: choose Upgrade."; fi
+    rename_apps ;;
+  upgrade)
     echo "Checking for updates..."
     before=$(system_state)
     snapshot
@@ -252,8 +268,18 @@ case "$action" in
     keep_snapshot_if_changed "$before"
     rm -f "$hold"
     if command -v flatpak >/dev/null; then flatpak update --system -y --noninteractive || true; fi
-    if command -v fwupdmgr >/dev/null; then fwupdmgr refresh --force >/dev/null 2>&1 || true; fwupdmgr update -y --no-reboot-check --no-metadata-check || true; fi
+    if command -v fwupdmgr >/dev/null; then
+      fwupdmgr refresh --force >/dev/null 2>&1 || true
+      fwupdmgr update -y --no-reboot-check --no-metadata-check || true
+    fi
     rename_apps ;;
+  security)
+    # what the hourly background update does: only security fixes, never asks, never touches the desktop
+    before=$(system_state)
+    snapshot
+    dnf -y upgrade --refresh --security || { keep_snapshot_if_changed "$before"; die "Update failed, keeping the current versions."; }
+    keep_snapshot_if_changed "$before"
+    if command -v flatpak >/dev/null; then flatpak update --system -y --noninteractive || true; fi ;;
   rebuild) apply_files; rename_apps ;;
   rollback) rollback ;;
   connect) connect "${1:-}" ;;

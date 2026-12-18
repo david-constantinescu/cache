@@ -10,6 +10,7 @@ sys.dont_write_bytecode = True
 SETTINGS = os.path.join(os.path.dirname(__file__), "..", "apps", "settings")
 sys.path.insert(0, SETTINGS)
 
+import options  # noqa: E402
 import settingslib  # noqa: E402
 import window_tools  # noqa: E402
 
@@ -28,7 +29,11 @@ class Pages(unittest.TestCase):
             tree = ast.parse(handle.read())
         mapping = next(node.value for node in tree.body if isinstance(node, ast.Assign)
                        and node.targets[0].id == "PAGE_TYPES")
-        self.assertEqual([key.value for key in mapping.keys], [page[0] for page in settingslib.PAGES])
+        # the older pages are listed in pages.py, the rest in pages_more.py: from options.py, and these three
+        listed = [key.value for key in mapping.keys] + [name for name, *_ in options.PAGES] + [
+            "storage", "defaults"]
+        self.assertEqual(sorted(set(listed)), sorted(page[0] for page in settingslib.PAGES))
+        self.assertEqual(len(listed), len(set(listed)), "a page is listed twice")
 
 
 class Drivers(unittest.TestCase):

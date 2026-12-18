@@ -4,18 +4,36 @@ import os
 import re
 import tempfile
 
-# name (for --page), title, icon
+import options
+
+_BY_NAME = {name: (title, icon) for name, title, icon, _about in options.PAGES}
+
+
+def _page(name):
+    return (name,) + _BY_NAME[name]
+
+
+# name (for --page), title, icon: in the order of the sidebar
 PAGES = (
     ("appearance", "Appearance", "preferences-desktop-appearance-symbolic"),
     ("dock", "Dock & Control Center", "view-app-grid-symbolic"),
+    _page("windows"),
     ("displays", "Displays", "video-display-symbolic"),
     ("network", "Network", "network-wireless-symbolic"),
     ("bluetooth", "Bluetooth", "bluetooth-symbolic"),
     ("sound", "Sound", "audio-volume-high-symbolic"),
+    _page("notifications"),
+    _page("energy"),
+    _page("input"),
     ("keyboard", "Keyboard", "input-keyboard-symbolic"),
+    _page("typing"),
+    _page("access"),
+    _page("privacy"),
+    ("defaults", "Default Apps", "applications-other-symbolic"),
+    ("storage", "Storage", "drive-harddisk-symbolic"),
     ("timezone", "Time zone", "preferences-system-time-symbolic"),
     ("drivers", "Drivers", "application-x-addon-symbolic"),
-    ("updates", "Updates", "system-software-install-symbolic"),
+    ("updates", "Software Update", "system-software-install-symbolic"),
     ("about", "About", "help-about-symbolic"),
 )
 
@@ -27,8 +45,17 @@ _ALIASES = {
     "time": "timezone", "time-zone": "timezone", "clock": "timezone",
     "bar": "dock", "topbar": "dock", "top-bar": "dock", "control-center": "dock",
     "driver": "drivers", "firmware": "drivers",
-    "update": "updates", "upgrade": "updates",
+    "update": "updates", "upgrade": "updates", "software-update": "updates",
     "info": "about",
+    "mouse": "input", "trackpad": "input", "touchpad": "input", "pointer": "input",
+    "animations": "windows", "animation": "windows", "window": "windows", "gaps": "windows",
+    "battery": "energy", "sleep": "energy", "power": "energy", "lock": "energy",
+    "notification": "notifications", "dnd": "notifications", "focus": "notifications",
+    "ssh": "privacy", "security": "privacy", "remote": "privacy", "sharing": "privacy",
+    "accessibility": "access", "a11y": "access", "text-size": "access",
+    "default-apps": "defaults", "apps": "defaults", "browser": "defaults",
+    "disk": "storage", "space": "storage", "trash": "storage",
+    "repeat": "typing", "key-repeat": "typing",
 }
 
 # blue first, as on macOS
@@ -38,7 +65,7 @@ ACCENTS = (
 )
 
 # the dock's options: (key, default). The dock reads the same file (apps/dock/docklib.py)
-DOCK_DEFAULTS = {"clock24": False, "date": True, "seconds": False, "player": True, "search": True,
+DOCK_DEFAULTS = {"clock24": False, "date": True, "seconds": False, "player": True,
                  "battery_percent": True}
 
 
@@ -397,3 +424,75 @@ def hardware_drivers(lspci_output):
         elif device and line.strip().startswith("Kernel driver in use:"):
             device[2] = line.split(":", 1)[1].strip()
     return [tuple(item) for item in found]
+
+
+def machine_value(path, key, default=None):
+    """One key of machine.json (what heap-helper keeps for this computer); the default if it is missing."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, ValueError):
+        return default
+    return data.get(key, default) if isinstance(data, dict) else default
+
+
+def logo_file(fedora, folders=None, exists=os.path.exists):
+    """The logo of what this is built on (Fedora's, or the Nix snowflake), or None."""
+    relative = ("icons/hicolor/scalable/places/start-here.svg" if fedora
+                else "icons/hicolor/scalable/apps/nix-snowflake.svg")
+    folders = (folders or (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")) + [
+        "/run/current-system/sw/share", "/usr/share"]
+    for folder in folders:
+        candidate = os.path.join(folder, relative)
+        if folder and exists(candidate):
+            return candidate
+    return None
+
+
+# macOS-style marketing names for the Mac models this was made for; others show the maker's own name
+MAC_NAMES = {
+    "MacBookPro9,2": "MacBook Pro (13-inch, Mid 2012)", "MacBookPro9,1": "MacBook Pro (15-inch, Mid 2012)",
+    "MacBookPro10,1": "MacBook Pro (Retina, 15-inch, Mid 2012)",
+    "MacBookPro10,2": "MacBook Pro (Retina, 13-inch, Late 2012)",
+    "MacBookAir5,2": "MacBook Air (13-inch, Mid 2012)", "MacBookAir5,1": "MacBook Air (11-inch, Mid 2012)",
+    "MacBookAir6,2": "MacBook Air (13-inch, Early 2014)", "MacBookAir6,1": "MacBook Air (11-inch, Early 2014)",
+    "MacBookPro11,1": "MacBook Pro (Retina, 13-inch, Late 2013)",
+    "Macmini6,2": "Mac mini (Late 2012)", "iMac13,2": "iMac (27-inch, Late 2012)",
+}
+
+
+def model_name(vendor, product, version=""):
+    """What to call this computer: a Mac by its Apple name, else the maker and model."""
+    if product in MAC_NAMES:
+        return MAC_NAMES[product]
+    vendor, product, version = (vendor or "").strip(), (product or "").strip(), (version or "").strip()
+    if product and version and version.lower() not in ("none", "default string", "to be filled by o.e.m.") \
+            and not version.startswith("0") and vendor.lower().startswith("lenovo"):
+        product = version  # a ThinkPad keeps its name in the version field
+    return " ".join(part for part in (vendor, product) if part)
+
+
+def graphics_name(lspci_output):
+    """The graphics chip from `lspci` output, or None."""
+    for line in lspci_output.splitlines():
+        if re.search(r"VGA compatible controller|3D controller|Display controller", line):
+            name = line.split(": ", 1)[-1]
+            name = re.sub(r"\s*\(rev [0-9a-f]+\)\s*$", "", name)
+            name = re.sub(r"^(Intel Corporation|Advanced Micro Devices, Inc\. \[AMD/ATI\]|NVIDIA Corporation)\s*", r"\1 ", name)
+            return " ".join(name.split())
+    return None
+
+
+def uptime_words(seconds):
+    seconds = int(seconds)
+    days, rest = divmod(seconds, 86400)
+    hours, rest = divmod(rest, 3600)
+    minutes = rest // 60
+    parts = []
+    if days:
+        parts.append("%d day%s" % (days, "" if days == 1 else "s"))
+    if hours:
+        parts.append("%d hour%s" % (hours, "" if hours == 1 else "s"))
+    if not parts:
+        parts.append("%d minute%s" % (minutes, "" if minutes == 1 else "s"))
+    return ", ".join(parts)

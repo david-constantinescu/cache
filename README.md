@@ -18,17 +18,20 @@ the installer) and a Fedora-based version.
 ## The desktop
 
 - The dock, a bar on top: the HeapOS menu and the names of the open apps (a dot for every window) on the
-  left, what is playing (with its controls) in the very middle, and search, the Control Center and the
+  left, what is playing (with its controls) in the very middle, and the Control Center and the
   date and time on the right. Only what is open is in the bar; start things with Super, Super+Space or the
   menu. Right-click a name for its windows, New Window and Quit.
 - The Control Center has Wi-Fi, Bluetooth, Airplane Mode, Do Not Disturb, Night Shift, brightness,
   keyboard light, sound and microphone, battery and Low Power Mode, screenshot, screen recording (without
-  sound), Keep Awake and more. Edit Controls at the bottom adds, removes, resizes and rearranges them.
+  sound), Keep Awake and more. It hangs from the top right corner to the screen's edge. Right-click it (or
+  Settings, Dock & Control Center, Edit…) to add, remove, resize and rearrange controls. Super, Esc or a click
+  elsewhere closes it.
 - American formats by default: 6:41 PM, "December 17, 2026", letter paper, inches and °F, whatever the
   language. Settings, Dock & Control Center has 24-hour time and what the bar shows. The time zone is
   separate (Settings, Time zone).
   One desktop, no numbered workspaces, no title bars added to windows.
-- Super on its own shows every app, Super+Space searches, Super+Q or Alt+F4 closes, Alt+Tab or Super+Tab
+- Super on its own shows every app, and again closes it (it also closes the Control Center and open menus),
+  Super+Space searches, Ctrl+W closes the window of a HeapOS app (Settings, Store, Welcome), Super+Q or Alt+F4 closes, Alt+Tab or Super+Tab
   switches apps as on a Mac (Alt+` cycles one app's windows),
   Super+F or Fn+F is full screen (Fn+F needs a keyboard whose Fn key the system can see, as Apple's).
 - On Apple keyboards F1 to F12 are ordinary keys and Fn gives their special jobs. On other laptops
@@ -36,6 +39,14 @@ the installer) and a Fedora-based version.
 - Trackpad scrolls as on a Mac, a mouse the usual way. Both can be changed in Settings, Keyboard.
 - Dark, with a blue accent (change it in Settings, Appearance). The wallpaper is one of the national
   park photos, picked at random; Settings can change it every day, week or month, or use your own.
+- Settings has pages for Appearance, Dock & Control Center, Windows (animations, gaps, corners, blur, shadows),
+  Displays, Network, Bluetooth, Sound, Notifications, Energy (lock, display off and sleep timers), Mouse &
+  Trackpad, Keyboard, Typing, Accessibility, Privacy & Security (remote login, disk encryption), Default Apps,
+  Storage, Time zone, Drivers, Software Update and About (laid out as "About This Mac"). Choices are kept in
+  `~/.config/heap/options.json`; the desktop reads what they write.
+- Search (Super+Space) finds apps, settings (every single option), files and calculations. It also finds them by
+  what they are for: "edit photos", "browse the internet", "bigger text". That is a small built-in word-meaning
+  index over each app's description and keywords, not a neural model, so it costs almost no memory or time.
 
 ## Install
 
@@ -77,7 +88,8 @@ Afterwards, from any SSH session (Fedora edition): `heap ssh status`, `heap ssh 
 |---|---|
 | `heap install NAME...` / `heap remove NAME...` | add or remove apps (common names such as `firefox-dev`, `textedit`) |
 | `heap search WORD` / `heap info NAME` / `heap list` | find apps in the catalog, nixpkgs or dnf, and Flathub |
-| `heap update` (same as `heap upgrade`) | everything below, in one go |
+| `heap update` | check for updates: brings the apps up to date (Flatpaks; on Fedora also the installed programs, but not the system) |
+| `heap upgrade` | upgrade the whole system: HeapOS's own code, the system and its programs, Flatpaks, firmware |
 | `heap rebuild` | apply `/etc/heap` as it is now, without updating anything |
 | `heap rollback` | undo the last change (NixOS: previous generation; Fedora: the snapshot taken before it) |
 | `heap set KEY VALUE` | `autoUpdate autoLogin nvidia nonfree ssh sshPassword sshKey timeZone keyboard drivers` |
@@ -89,18 +101,27 @@ sudo or pkexec, takes one change at a time, and commits each applied change to t
 
 ## Updates
 
-`heap update` (and the automatic update, which runs hourly when Automatic updates is on) does all of this:
+There are three kinds, so that checking is quick and upgrading is deliberate:
 
-1. If the computer is connected (see below), fetches HeapOS's own code: desktop, store, scripts and modules.
-   Your choices in `/etc/heap/local/` and your package list are never replaced.
-2. Updates the system. NixOS: `nix flake update`, then a rebuild of `/etc/heap` and a switch. Fedora: a snapshot,
-   then `dnf upgrade --refresh`.
-3. Updates the Flatpak apps (Flathub).
-4. Updates firmware through fwupd, when the hardware has any. Some firmware needs a restart to finish.
+- **Check for updates** (`heap update`, Settings > Software Update > Check Now). Only apps: the Flatpaks, and on
+  Fedora the installed programs except the system itself (kernel, systemd, graphics, desktop). On NixOS the
+  programs come with the system, so this is Flatpaks only.
+- **Upgrade** (`heap upgrade`, Settings > Software Update > Upgrade…) does all of this:
+  1. If the computer is connected (see below), fetches HeapOS's own code: desktop, store, scripts and modules.
+     Your choices in `/etc/heap/local/` and your package list are never replaced.
+  2. Updates the system. NixOS: `nix flake update`, then a rebuild of `/etc/heap` and a switch. Fedora: a
+     snapshot, then `dnf upgrade --refresh`.
+  3. Updates the Flatpak apps (Flathub).
+  4. Updates firmware through fwupd, when the hardware has any. Some firmware needs a restart to finish.
+- **Security patches** (`heap-helper security`) are installed in the background, without asking, hourly when
+  "Keep the system safe automatically" is on (the default). Fedora: `dnf upgrade --security`. NixOS: the system moves
+  to the newest fixes of its release (nixpkgs follows the release branch, which gets fixes only), plus the
+  Flatpaks. Neither fetches new HeapOS code or touches firmware, and neither runs while an update hold from
+  a rollback is in place.
 
-If step 1 or 2 fails, the current versions are kept. Steps 3 and 4 never fail the update.
+If step 1 or 2 of an upgrade fails, the current versions are kept. Steps 3 and 4 never fail it.
 
-Without `heap connect`, only packages, Flatpaks and firmware update. To receive HeapOS's own changes too, run
+Without `heap connect`, an upgrade brings only packages, Flatpaks and firmware. To receive HeapOS's own changes too, run
 `heap connect git@github.com:OWNER/NAME.git` once on the installed computer and add the key it prints to that repository
 (Settings > Deploy keys, read-only). Whatever is pushed to `main` is then installed with administrator rights,
 so guard the GitHub account. The configuration itself lives in `/etc/heap` on the computer, and rebuilds use that

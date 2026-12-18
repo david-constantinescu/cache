@@ -1,7 +1,7 @@
 """The control center: switches, sliders and shortcuts, which the user can rearrange."""
 import json
 
-from gi.repository import Gdk, GLib, GObject, Gtk, Pango
+from gi.repository import Gdk, GLib, GObject, Gtk, Gtk4LayerShell as Layer, Pango
 
 import controls
 import docklib
@@ -11,6 +11,7 @@ from run import command
 from widgets import icon_button
 
 WIDTH = 336
+BAR = 36  # the height of the bar it hangs from
 
 
 def label(text, *classes, **options):
@@ -158,10 +159,23 @@ class BatteryCard(Gtk.Box):
 
 # ---------------------------------------------------------------- the panel
 
-class Panel(Gtk.Popover):
+class Panel(Gtk.Window):
+    """A panel that hangs from the bar at the right edge of the screen, touching the edge."""
+
     def __init__(self, status_changed, prefs_path):
-        super().__init__(has_arrow=False, position=Gtk.PositionType.BOTTOM, halign=Gtk.Align.END)
+        super().__init__(application=Gtk.Application.get_default(), decorated=False, resizable=False,
+                         title="Control Center")
         self.add_css_class("panel")
+        self.add_css_class("control-center")
+        Layer.init_for_window(self)
+        Layer.set_namespace(self, "heap-control")
+        Layer.set_layer(self, Layer.Layer.OVERLAY)
+        Layer.set_anchor(self, Layer.Edge.TOP, True)
+        Layer.set_anchor(self, Layer.Edge.RIGHT, True)
+        Layer.set_margin(self, Layer.Edge.TOP, BAR)
+        Layer.set_exclusive_zone(self, -1)  # placed by the margin, whatever the bar reserves
+        Layer.set_keyboard_mode(self, Layer.KeyboardMode.ON_DEMAND)
+        self.was_active = False
         self.status_changed, self.prefs_path = status_changed, prefs_path
         self.layout = controls.clean_layout(docklib.load_prefs(prefs_path)["controls"])
         self.editing, self.selected, self.widgets, self.pages = False, None, {}, {}
@@ -175,7 +189,45 @@ class Panel(Gtk.Popover):
         self.stack.add_named(self.scroller, "main")
         self.set_child(self.stack)
         self.connect("map", lambda _w: self._opened())
-        self.connect("closed", lambda _w: self._closed())
+        self.connect("unmap", lambda _w: self._closed())
+        # a click anywhere else takes the focus away, and that closes it, as does Escape
+        self.connect("notify::is-active", self._focus_changed)
+        keys = Gtk.EventControllerKey()
+        keys.connect("key-pressed", self._key)
+        self.add_controller(keys)
+        # right-click for arranging the controls: a way in that takes no room in the panel
+        click = Gtk.GestureClick(button=3)
+        click.connect("pressed", lambda *_: self._set_editing(True) if not self.editing else None)
+        self.main.add_controller(click)
+
+    def popup(self):
+        self.present()
+
+    def popdown(self):
+        self.set_visible(False)
+
+    def toggle(self):
+        if self.get_visible():
+            self.popdown()
+        else:
+            self.popup()
+
+    def edit_controls(self):
+        """Open with the controls ready to arrange (Settings has a button for it)."""
+        self.popup()
+        GLib.idle_add(lambda: (self._set_editing(True), False)[1])
+
+    def _focus_changed(self, *_args):
+        if self.is_active():
+            self.was_active = True
+        elif self.was_active and self.get_visible():
+            self.popdown()
+
+    def _key(self, _controller, keyval, _keycode, _state):
+        if keyval == Gdk.KEY_Escape:
+            self.popdown()
+            return True
+        return False
 
     def reload(self):
         """The saved layout changed (Settings can put the usual one back)."""
@@ -194,10 +246,11 @@ class Panel(Gtk.Popover):
     # ---- opening
 
     def _opened(self):
-        surface = self.get_native().get_surface()
+        surface = self.get_surface()
         monitor = self.get_display().get_monitor_at_surface(surface) if surface else None
         height = monitor.get_geometry().height if monitor else 800
-        self.scroller.set_max_content_height(height - 90)  # the rest scrolls
+        self.scroller.set_max_content_height(height - BAR - 8)  # the rest scrolls
+        self.was_active = False
         self.editing, self.selected = False, None
         self.stack.set_visible_child_name("main")
         self._build()
@@ -226,11 +279,7 @@ class Panel(Gtk.Popover):
         self.main.append(grid)
         if self.editing:
             self._build_editor()
-        else:
-            edit = Gtk.Button(label="Edit Controls", halign=Gtk.Align.CENTER)
-            edit.add_css_class("edit")
-            edit.connect("clicked", lambda _b: self._set_editing(True))
-            self.main.append(edit)
+        # (arranging: right-click, or Settings > Dock & Control Center)
 
     def _control(self, control, width):
         name = control.id

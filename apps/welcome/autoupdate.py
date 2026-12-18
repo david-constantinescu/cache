@@ -1,7 +1,7 @@
 """HeapOS's automatic updates. heap-update.service runs this as root.
 
 A timer starts it every hour. It installs updates at most once a day, waits for a
-better moment when the computer is offline or on battery, runs `heap-helper update`
+better moment when the computer is offline or on battery, runs `heap-helper security` (security fixes, no questions asked)
 and records what happened. No gi imports: it also runs on servers.
 """
 import json
@@ -226,7 +226,7 @@ def main():
     before = system_state()
     helper = os.environ.get("HEAP_HELPER", "/usr/bin/heap-helper" if FEDORA else "/run/current-system/sw/bin/heap-helper")
     code, last = stream(["systemd-inhibit", "--what=sleep", "--who=HeapOS",
-                         "--why=Installing updates", helper, "update"])
+                         "--why=Installing updates", helper, "security"])
     result = outcome(code, before, system_state())
 
     if result == "failed" and not online():

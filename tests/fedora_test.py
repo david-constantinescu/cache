@@ -169,6 +169,32 @@ class Helper(unittest.TestCase):
         self.assertFalse(self.read("local/machine.json")["ssh"])
 
     @unittest.skipUnless(shutil.which("jq"), "needs jq")
+    def test_update_upgrade_and_security_ask_dnf_for_different_things(self):
+        snapshots, calls = os.path.join(self.tmp, "snapshots"), os.path.join(self.tmp, "dnf-calls")
+        fakes = {"rpm": "echo kernel-1", "findmnt": "exit 0", "flatpak": "exit 0", "fwupdmgr": "exit 0",
+                 "btrfs": 'case "$3" in snapshot) mkdir -p "$5" ;; delete) rmdir "$4" ;; esac',
+                 "date": "echo 20261218-010101", "dnf": 'echo "$@" >> %s' % calls}
+        for name, body in fakes.items():
+            path = os.path.join(self.tmp, "bin", name)
+            with open(path, "w") as handle:
+                handle.write("#!/bin/sh\n%s\n" % body)
+            os.chmod(path, 0o755)
+        with open(self.script) as handle:
+            script = handle.read().replace("snapshots=/var/lib/heap-snapshots", "snapshots=" + snapshots)
+        with open(self.script, "w") as handle:
+            handle.write(script)
+        self.env["HEAP_KEYS"] = os.path.join(self.tmp, "keys")
+        for action in ("update", "upgrade", "security"):
+            self.helper(action)
+        with open(calls) as handle:
+            update, check, upgrade, security = handle.read().splitlines()[:4]
+        self.assertIn("--exclude=kernel*", update)       # the apps only: the system stays as it is
+        self.assertNotIn("--security", update)
+        self.assertEqual(upgrade.strip(), "-y upgrade --refresh")  # everything
+        self.assertIn("--security", security)            # what the background does
+        self.assertNotIn("--exclude", security)
+
+    @unittest.skipUnless(shutil.which("jq"), "needs jq")
     def test_installed_and_removed_packages_are_remembered(self):
         self.helper("install", "gnome-mines", "vlc")
         self.assertEqual(self.read("packages.json"), ["gnome-mines", "vlc"])

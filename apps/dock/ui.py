@@ -168,8 +168,7 @@ class Status(Gtk.Button):
         self.set_tooltip_text("Control Center")
         self.update_property([Gtk.AccessibleProperty.LABEL], ["Control Center"])
         self.panel = Panel(self.refresh, docklib.prefs_path(os.environ))
-        self.panel.set_parent(self)
-        self.connect("clicked", lambda _b: self.panel.popup())
+        self.connect("clicked", lambda _b: self.panel.toggle())
         self.refresh()
         # told about changes as they happen; the slow round is for signal strength and the battery
         self.watches = [Follow(["nmcli", "monitor"], lambda _line: True, self.show_network),
@@ -227,13 +226,20 @@ class Dock(Adw.Application):
     def do_startup(self):
         Adw.Application.do_startup(self)
         Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)  # as its own css is
-        for name, run in (("switch-next", lambda: self.switcher.move(1)),
+        for name, run in (("close-panel", self.close_panels), ("edit-controls", lambda: self.status.panel.edit_controls()),
+                          ("switch-next", lambda: self.switcher.move(1)),
                           ("switch-prev", lambda: self.switcher.move(-1)),
                           ("switch-commit", lambda: self.switcher.commit()),
                           ("switch-windows", self.cycle_windows)):
             action = Gio.SimpleAction.new(name, None)
             action.connect("activate", lambda _a, _p, act=run: self.window and act())
             self.add_action(action)
+
+    def close_panels(self):
+        """Super pressed again, or the like: whatever the bar has open goes away."""
+        self.status.panel.popdown()
+        self.system_menu.popover.popdown()
+        self.clock_popover.popdown()
 
     def do_activate(self):
         if self.window:
@@ -251,7 +257,8 @@ class Dock(Adw.Application):
 
         # three parts, as on a Mac: menu and apps, what is playing in the very middle, then the rest
         left = Gtk.Box(hexpand=True)
-        left.append(SystemMenu())
+        self.system_menu = SystemMenu()
+        left.append(self.system_menu)
         self.names = Gtk.Box()
         # asks for no width of its own, so each side gets exactly half of what the player leaves, and with
         # very many apps open the names scroll instead of pushing the player off centre
@@ -264,8 +271,6 @@ class Dock(Adw.Application):
         stop = icon_button("media-record-symbolic", "Stop recording", self._stop_recording, "recording")
         stop.set_visible(False)
         right.append(stop)
-        self.search = icon_button("system-search-symbolic", "Search", lambda: hypr.run("heap-launcher"), "search")
-        right.append(self.search)
         self.status = Status(stop)
         right.append(self.status)
         right.append(self._clock())
@@ -321,6 +326,7 @@ class Dock(Adw.Application):
         popover.add_css_class("panel")
         popover.set_parent(button)
         button.connect("clicked", lambda _b: popover.popup())
+        self.clock_popover = popover
 
         def tick():
             button.set_label(docklib.clock_text(time.localtime(), self.prefs))
@@ -337,7 +343,6 @@ class Dock(Adw.Application):
     def _apply_prefs(self):
         self.prefs = docklib.load_prefs(docklib.prefs_path(os.environ))
         self.tick()
-        self.search.set_visible(self.prefs["search"])
         self.playing.wanted = self.prefs["player"]
         self.playing.show_state(self.playing.state)
         self.status.battery.number = self.prefs["battery_percent"]

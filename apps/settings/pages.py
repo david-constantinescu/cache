@@ -85,7 +85,6 @@ class DockPage(Page):
                     ("seconds", "Show seconds", ""))),
                 ("Dock", "The bar along the top", (
                     ("player", "Now playing", "What is playing, in the middle"),
-                    ("search", "Search button", "Command and Space opens search either way"),
                     ("battery_percent", "Battery percentage", "The number inside the battery")))):
             group = self.group(title, description)
             for key, name, hint in rows:
@@ -93,8 +92,10 @@ class DockPage(Page):
                 switch.connect("notify::active", self.on_switch, key)
                 group.add(switch)
                 self.switches[key] = switch
-        center = self.group("Control Center", "To add, remove, resize or rearrange controls, open the "
-                                              "Control Center and choose Edit Controls at the bottom.")
+        center = self.group("Control Center", "It hangs from the top right corner. Right-click inside it, or use "
+                                              "the button here, to add, remove, resize or rearrange controls.")
+        center.add(row("Arrange the controls", "Opens the Control Center ready to edit",
+                       button("Edit…", self.edit_controls, suggested=True)))
         center.add(row("Restore the usual controls", "Puts every control back where it started",
                        button("Restore", self.restore)))
         self.updating = False
@@ -124,6 +125,10 @@ class DockPage(Page):
                        "org.gtk.gtk4.Settings.FileChooser")
             self.window.background(lambda: [run_command(["gsettings", "set", schema, "clock-format", format])
                                             for schema in schemas], lambda _results: None)
+
+    def edit_controls(self):
+        self.window.command(["gapplication", "action", "org.heapos.Dock", "edit-controls"], None,
+                            "The Control Center could not be opened")
 
     def restore(self):
         try:
@@ -812,20 +817,30 @@ class UpdatesPage(Page):
         now = self.group("This system")
         self.version = row("Installed version", "Checking…")
         now.add(self.version)
-        self.automatic = Adw.SwitchRow(title="Automatic updates",
-                                       subtitle="Install new versions without asking")
-        self.automatic.connect("notify::active", self.on_automatic)
-        now.add(self.automatic)
         self.last = row("Last automatic update", "")
         now.add(self.last)
 
-        actions = self.group("Actions")
-        self.update = button("Update", self.on_update, suggested=True)
-        actions.add(row("Update now", "Download and install the newest versions", self.update))
+        actions = self.group("Software Update", "Checking is quick and only touches your apps. Upgrading takes "
+                                                 "longer and brings the whole system up to date.")
+        self.check = button("Check Now", self.on_check, suggested=True)
+        actions.add(row("Check for updates", "Brings your apps up to date: Flatpak apps and, on Fedora, the "
+                                              "programs you installed. The system itself stays as it is.", self.check))
+        self.upgrade = button("Upgrade…", self.on_upgrade)
+        actions.add(row("Upgrade the system", "Brings everything up to date: the system and its programs, HeapOS "
+                                               "itself, firmware and apps. Restart afterwards if asked.", self.upgrade))
+
+        auto = self.group("Automatic")
+        self.automatic = Adw.SwitchRow(title="Keep the system safe automatically",
+                                       subtitle="Security patches are installed in the background without asking, "
+                                                "whenever there is a connection")
+        self.automatic.connect("notify::active", self.on_automatic)
+        auto.add(self.automatic)
+
+        undo = self.group("Undo")
         self.rollback = button("Roll back…", self.on_rollback, destructive=True)
         self.rollback_row = row("Go back to the previous version",
                                 "If something stopped working after a change", self.rollback)
-        actions.add(self.rollback_row)
+        undo.add(self.rollback_row)
 
     def refresh(self):
         def work():
@@ -855,7 +870,8 @@ class UpdatesPage(Page):
     def set_busy(self, busy):
         self.busy = busy
         self.automatic.set_sensitive(not busy)
-        self.update.set_sensitive(not busy)
+        self.check.set_sensitive(not busy)
+        self.upgrade.set_sensitive(not busy)
         has_previous = bool(self.versions and self.versions["previous"] is not None)
         self.rollback.set_sensitive(not busy and has_previous)
         self.rollback_row.set_subtitle("If something stopped working after a change" if has_previous
@@ -877,9 +893,17 @@ class UpdatesPage(Page):
                                   "Turning automatic updates %s" % ("on" if wanted else "off"),
                                   "Automatic updates are %s" % ("on" if wanted else "off"), done)
 
-    def on_update(self):
-        self.window.change_system(["update"], "Updating HeapOS", "HeapOS is up to date",
+    def on_check(self):
+        self.window.change_system(["update"], "Checking for updates", "Your apps are up to date",
                                   lambda ok: self.refresh())
+
+    def on_upgrade(self):
+        self.window.confirm(
+            "Upgrade the whole system?",
+            "This brings the system, its programs, HeapOS itself and the firmware up to date. It can take a while "
+            "and may need a restart afterwards. You can go back with Roll back.",
+            "Upgrade", lambda: self.window.change_system(
+                ["upgrade"], "Upgrading HeapOS", "HeapOS is up to date", lambda ok: self.refresh()))
 
     def on_rollback(self):
         self.window.confirm(
@@ -1002,44 +1026,76 @@ class DriversPage(Page):
 # ---------------------------------------------------------------- about
 
 class AboutPage(Page):
+    """What "About This Mac" shows: the logo, the name, the version, then what the computer is."""
+    ROWS = (("name", "Name"), ("model", "Model"), ("cpu", "Processor"), ("gpu", "Graphics"),
+            ("memory", "Memory"), ("disk", "Startup disk"), ("kernel", "Linux"), ("uptime", "Up for"))
+
     def build(self):
-        system = self.group("HeapOS")
-        computer = self.group("This computer")
-        self.rows = {}
-        for group, key, title in (
-                (system, "version", "Version"), (system, "kernel", "Linux kernel"),
-                (computer, "name", "Name"), (computer, "model", "Model"), (computer, "cpu", "Processor"),
-                (computer, "memory", "Memory"), (computer, "disk", "Storage")):
-            widget = row(title, "…")
-            widget.set_subtitle_selectable(True)
-            group.add(widget)
-            self.rows[key] = widget
+        group = self.group()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, halign=Gtk.Align.CENTER,
+                      margin_top=24, margin_bottom=16)
+        logo = settingslib.logo_file(os.path.exists("/usr/share/heapos/edition"))
+        self.logo = Gtk.Image.new_from_file(logo) if logo else Gtk.Image.new_from_icon_name("computer-symbolic")
+        self.logo.set_pixel_size(112)
+        self.logo.set_margin_bottom(10)
+        box.append(self.logo)
+        self.title = Gtk.Label(label="HeapOS")
+        self.title.add_css_class("title-1")
+        box.append(self.title)
+        self.release = Gtk.Label(label="")
+        self.release.add_css_class("dim-label")
+        box.append(self.release)
+
+        grid = Gtk.Grid(column_spacing=14, row_spacing=7, halign=Gtk.Align.CENTER, margin_top=22)
+        self.values = {}
+        for index, (key, title) in enumerate(self.ROWS):
+            name = Gtk.Label(label=title, xalign=1)
+            name.add_css_class("dim-label")
+            value = Gtk.Label(label="…", xalign=0, selectable=True, wrap=True, max_width_chars=44)
+            grid.attach(name, 0, index, 1, 1)
+            grid.attach(value, 1, index, 1, 1)
+            self.values[key] = value
+        box.append(grid)
+
+        buttons = Gtk.Box(spacing=10, halign=Gtk.Align.CENTER, margin_top=22)
+        buttons.append(button("More Info…", lambda: self.window.open_page("storage")))
+        buttons.append(button("Software Update…", lambda: self.window.open_page("updates")))
+        box.append(buttons)
+        group.add(box)
 
     def refresh(self):
         def work():
             release = settingslib.parse_os_release(read_file("/etc/os-release") or "")
-            vendor = (read_file("/sys/class/dmi/id/sys_vendor") or "").strip()
             product = (read_file("/sys/class/dmi/id/product_name") or "").strip()
+            vendor = (read_file("/sys/class/dmi/id/sys_vendor") or "").strip()
+            version = (read_file("/sys/class/dmi/id/product_version") or "").strip()
             memory = settingslib.memory_bytes(read_file("/proc/meminfo") or "")
             try:
                 disk = shutil.disk_usage("/")
-                storage = "%s free of %s" % (settingslib.size_words(disk.free),
-                                             settingslib.size_words(disk.total))
+                storage = "%s (%s available)" % (settingslib.size_words(disk.total), settingslib.size_words(disk.free))
             except OSError:
                 storage = None
+            status, lspci, _ = run_command(["lspci"])
+            try:
+                uptime = settingslib.uptime_words(float((read_file("/proc/uptime") or "0").split()[0]))
+            except (ValueError, IndexError):
+                uptime = None
+            fedora = os.path.exists("/usr/share/heapos/edition")
             return {
-                "version": release.get("PRETTY_NAME") or "HeapOS",
-                "kernel": platform.release(),
+                "release": "Version %s" % (release.get("VERSION_ID") or release.get("PRETTY_NAME") or "?")
+                           + (" · built on Fedora" if fedora else " · built on NixOS"),
                 "name": platform.node(),
-                "model": " ".join(part for part in (vendor, product) if part),
+                "model": settingslib.model_name(vendor, product, version),
                 "cpu": settingslib.processor_name(read_file("/proc/cpuinfo") or ""),
+                "gpu": settingslib.graphics_name(lspci) if status == 0 else None,
                 "memory": settingslib.size_words(memory) if memory else None,
-                "disk": storage,
+                "disk": storage, "kernel": platform.release(), "uptime": uptime,
             }
 
         def done(values):
+            self.release.set_label(values.pop("release"))
             for key, value in values.items():
-                self.rows[key].set_subtitle(value or "Unknown")
+                self.values[key].set_label(value or "Unknown")
 
         self.window.background(work, done)
 
@@ -1057,3 +1113,7 @@ PAGE_TYPES = {
     "updates": UpdatesPage,
     "about": AboutPage,
 }
+
+import pages_more  # noqa: E402  (its pages share the look of these)
+
+PAGE_TYPES.update(pages_more.PAGE_TYPES)

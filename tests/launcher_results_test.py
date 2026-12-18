@@ -64,7 +64,7 @@ class Engine(unittest.TestCase):
         self.assertEqual(self.titles("volume")[0], "Sound")
         self.assertEqual(self.titles("lock")[0], "Lock screen")
         self.assertEqual(self.titles("screenshot")[0], "Screenshot")
-        self.assertEqual(self.titles("upgrade")[0], "Updates")
+        self.assertEqual(self.titles("upgrade")[0], "Upgrade the system")
         self.assertIn("Theme and colours", self.titles("theme"))
 
     def test_the_store_is_not_listed_twice(self):
