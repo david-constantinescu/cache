@@ -170,8 +170,7 @@ ${shot("control-center","The Control Center","The Control Center: Wi-Fi, Bluetoo
 ["Start","updates","Updates and upgrades",`<table><tr><th>Command</th><th>What it changes</th></tr><tr><td><code>heap update</code></td><td>Apps from Flathub (Flatpaks). Safe any time.</td></tr><tr><td><code>heap upgrade</code></td><td>The system itself and HeapOS.</td></tr><tr><td><code>heap security</code></td><td>Only security fixes for the system.</td></tr><tr><td><code>heap rollback</code></td><td>Undo the last change HeapOS made.</td></tr></table>
 <p>An hourly timer checks quietly and, if you allow it in Settings, installs security updates by itself.</p>
 <p><b>Going back.</b> On NixOS every earlier system stays in the boot menu, and <code>heap rollback</code> also puts back the versions, apps and settings. On Fedora a btrfs snapshot is taken before an update when the disk is btrfs; on other file systems there is no snapshot.</p>`],
-["Start","store","The Store and ArtCraft",`${shot("store","The Store showing popular apps with Firefox, Spotify, Discord, Obsidian, LibreOffice, VLC, Steam and more","The Store, with Files, Settings and the Store itself open in the bar above.")}
-<p>The <b>ArtCraft</b> category lists the open-source creative suite (PhotoCraft, LightCraft, CADCraft and others). They are not in a package source yet, so the Store sends you to <a href="https://getartcraft.com/apps">getartcraft.com/apps</a> for the launcher.</p>`],
+["Start","store","The Store",`${shot("store","The Store showing popular apps with Firefox, Spotify, Discord, Obsidian, LibreOffice, VLC, Steam and more","The Store, with Files, Settings and the Store itself open in the bar above.")}`],
 ["Start","search","Search by meaning",`${shot("search","The launcher answering the question make the screen darker with Switch to dark mode and display settings","Typing a request, not a name: the first result is an action.")}
 <p><kbd>Super</kbd>+<kbd>Space</kbd> searches apps, files and every setting, and it matches meaning as well as names: "make the screen darker" offers dark mode and the display settings; "text too small" finds Text size. The same search runs inside Settings.</p>
 <p>There is no neural network behind it, on purpose: it would be hundreds of megabytes sitting in memory. Every app and setting is reduced to a small vector of word stems and concepts from a plain word list, and a query is compared with all of them in well under a millisecond. The word list is data you can read and extend.</p>`],
@@ -193,7 +192,7 @@ after_install: reboot            # reboot | poweroff | none`)}<p>Check a file wi
 ["Server","fleet","Fleet management",`<p>One HeapOS server is the <b>hub</b>. It serves a dashboard on port 8470 with every server's CPU, memory, disk, network, services, updates and apps. The others run an <b>agent</b>.</p><ol><li>Install the first server with <code>fleet: {role: hub+agent}</code>. The dashboard password is in <code>/var/lib/heap-secrets/hub-password</code>.</li><li>In the dashboard choose <b>Add a server</b> to make a one-time token.</li><li>On each new HeapOS server run <code>sudo heap-fleet enroll --hub http://HUB:8470 --token TOKEN</code>.</li></ol>
 <h3>Ports and NAT</h3><p>Agents only make outbound requests to the hub, so nothing is opened on the managed servers and no port forwarding is needed for them. The hub itself must be reachable by the agents: on the same network, over a VPN such as Tailscale, or on a public address. Put the dashboard behind HTTPS before exposing it.</p><p class="note">Enrolment is for HeapOS servers only.</p>`],
 ["Server","apps","Server apps",`<p>Apps on a server are containers (podman), the same on NixOS and Fedora.</p>${code("heap-app list\nheap-app install jellyfin\nheap-app update\nheap-app remove jellyfin")}<p>The catalog has 23 apps: media, files, security, monitoring, development and home. Containers start at boot and keep their data in named volumes.</p>`],
-["Reference","editions","Editions and their state",`${statusTable()}<p>The desktop, apps and settings are the same code on both foundations.</p>`],
+["Reference","editions","Editions and their state",`<table><tr><th></th><th>NixOS</th><th>Fedora</th></tr><tr><td>Desktop</td><td>Declarative; whole-system rollback; rebuilds take a while</td><td>Familiar dnf and RPM</td></tr><tr><td>Server</td><td>Same fleet and apps</td><td>Same fleet and apps</td></tr></table><p>The desktop, apps and settings are the same code on both foundations.</p>`],
 ["Reference","troubleshoot","Troubleshooting",`<ul><li><b>No Wi-Fi on an old MacBook.</b> The installer includes the Broadcom driver. Use a cable or phone tethering for the first boot if it does not appear.</li><li><b>Fn+F1 to F12 do nothing.</b> On Apple keyboards the plain keys are F-keys and Fn gives brightness and volume. If Fn does nothing, please report it with the output of <code>keyd monitor</code>.</li><li><b>Slow desktop.</b> Settings, Windows and Animations: keep Blur off (the default) and shorten animations.</li><li><b>Locked out of a server.</b> The installer refuses a file with no SSH key and no password login. If you changed that later, use the console.</li><li><b>Roll back.</b> <code>heap rollback</code>, or choose the previous entry in the boot menu on NixOS.</li></ul>`]
 ];
 const GUIDES=[
@@ -202,13 +201,6 @@ const GUIDES=[
 ["home-server","A home server in 15 minutes","Media, ad-blocking and files from one small box.",`<ol><li>Write an <a href="#/docs/answers">answers file</a> with <code>apps: [jellyfin, adguardhome, nextcloud]</code>.</li><li>Put it on a USB stick labelled <code>HEAP-CONFIG</code> next to the server medium and boot with <code>heap.answers=auto</code>.</li><li>When it restarts, the apps install themselves. <code>heap-app list</code> shows their addresses.</li></ol>`],
 ["fleet-guide","Run a fleet","Many servers, one dashboard.",`<p>Follow <a href="#/docs/fleet">Fleet management</a>. Give every server a descriptive <code>hostname</code> in its answers file and the dashboard names them for you.</p>`]
 ];
-function statusTable(){return `<table class="status"><tr><th>Edition</th><th>State today</th></tr>
-<tr><td><b>NixOS Desktop</b></td><td><span class="pill ok">in daily use</span> Runs on the author's 2012 MacBook Pro. Every desktop screenshot on this site comes from it.</td></tr>
-<tr><td><b>NixOS Server</b></td><td><span class="pill try">tested in a VM</span> The installer image built, installed unattended from an answers file, and booted with the hub and agent running. Not tried on real hardware.</td></tr>
-<tr><td><b>Fedora Desktop</b></td><td><span class="pill no">not built yet</span> The files and the package list exist. The image has not been built or booted.</td></tr>
-<tr><td><b>Fedora Server</b></td><td><span class="pill no">not built yet</span> Same: written, not built or booted.</td></tr>
-<tr><td><b>Upgrade scripts</b></td><td><span class="pill no">untested</span> Written and syntax-checked. Not yet run on a real Fedora or NixOS machine; start with <code>--dry-run</code>.</td></tr></table>`}
-
 /* ---------- pages ---------- */
 function home(){return `
 <section class="hero"><div>
@@ -232,8 +224,8 @@ function home(){return `
 <div class="card"><h3>Servers that report in</h3><p>A hub shows every server's health, services and updates. Agents only call out; nothing is opened on them.</p></div>
 <div class="card"><h3>Answers files</h3><p>Describe a server in a text file, hand the installer a URL or a USB stick, and walk away.</p></div>
 <div class="card"><h3>Few apps, on purpose</h3><p>Only Firefox Developer Edition is preinstalled. The Store has the rest, sorted by what they do.</p></div></div>
-<h2>Four editions, and where each stands</h2>
-${editions()}${statusTable()}
+<h2>Four editions</h2>
+${editions()}
 <div class="join"><div><h2>Try it in a virtual machine first</h2><p>Build an image from source and boot it in a few minutes. Read why it is built this way in <a href="#/ideas" style="color:#8fc1ff">the ideas</a>.</p></div><div class="cta"><a class="btn" href="#/download">Download</a><a class="btn ghost" href="#/docs">Read the docs</a></div></div>`}
 function editions(){return `<div class="editions">
 <div class="ed"><span class="tag">Desktop</span><h3>NixOS Desktop</h3><small>Hyprland, Mac-like. Declarative and rebuildable.</small></div>
@@ -252,7 +244,6 @@ ${editions()}
 <h3>NixOS Desktop installer</h3>${code(`git clone ${REPO}.git heapos && cd heapos\nnix build .#nixosConfigurations.installer.config.system.build.isoImage`)}
 <h3>NixOS Server installer</h3>${code("nix build .#nixosConfigurations.installer-server.config.system.build.isoImage")}
 <h3>Fedora editions</h3>${code("cd fedora && ./build.sh && ./make-iso.sh")}
-${statusTable()}
 <h2>Write it to a stick</h2>${code("sudo dd if=heapos.iso of=/dev/rdiskN bs=4m status=progress")}
 <h2>Verify</h2><p>Compare <code>shasum -a 256 heapos.iso</code> with the checksum you computed when building.</p></div>`}
 function ideas(){return `<article class="philo"><p class="n">The ideas behind HeapOS</p><h1>Fewer surprises</h1>
