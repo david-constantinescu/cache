@@ -17,6 +17,9 @@
       in {
         heap-desktop = host (common ++ gui ++ [ ./hosts/generic { networking.hostName = nixpkgs.lib.mkDefault "heap-desktop"; } ]);
         heap-server = host (common ++ [ ./hosts/generic { networking.hostName = nixpkgs.lib.mkDefault "heap-server"; heap.neverSleep = true; } ]);
+        # an ordinary NixOS turned into HeapOS in place: see scripts/upgrade-nixos.sh
+        heap-desktop-upgrade = host ([ ./modules/base.nix ./modules/server.nix ./modules/desktop.nix ./modules/apps.nix ./modules/agents.nix ./hosts/upgrade ./hosts/upgrade/desktop.nix ]);
+        heap-server-upgrade = host ([ ./modules/base.nix ./modules/server.nix ./hosts/upgrade ]);
         # USB stick with all drivers, your SSH key and this repo
         installer = nixpkgs.lib.nixosSystem {
           system = "x86_64-linux";
