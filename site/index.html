@@ -241,7 +241,11 @@ function editions(){return `<div class="editions">
 <div class="ed"><span class="tag">Server</span><h3>NixOS Server</h3><small>Text console, fleet agent or hub, container apps.</small></div>
 <div class="ed"><span class="tag">Server</span><h3>Fedora Server</h3><small>Same fleet and apps on Fedora.</small></div></div>`}
 function download(){return `<div class="article" style="padding-top:44px"><h1>Download</h1>
-<p class="note warn">Ready-made installer images are not published yet. Build one from source today; this page will list checksummed images when they are.</p>
+<p class="note">The NixOS Desktop installer is on GitHub Releases, in two parts because the image is 3.4 GB and GitHub allows 2 GB a file. The other editions are not published yet: build them from source below, or upgrade a Fedora or NixOS you already run.</p>
+<h2>NixOS Desktop installer</h2>
+<p><a class="btn" href="https://github.com/david-constantinescu/heapos-nix-desktop/releases/latest">Go to the download</a></p>
+${code("cat HeapOS-nixos-desktop.iso.part* > HeapOS-nixos-desktop.iso\nshasum -a 256 -c SHA256SUMS\nsudo dd if=HeapOS-nixos-desktop.iso of=/dev/rdiskN bs=4m status=progress")}
+<p>SHA-256 of the joined image: <code>673a2464352b2e02b43bde3dcbf44a6544b373908917b66fba2c9467c7d17af7</code></p>
 ${editions()}
 <h2>Build an image</h2>
 <p>You need a Linux machine (or a container) with Nix or Podman, and about 20 GB free.</p>
