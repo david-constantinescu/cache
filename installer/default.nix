@@ -87,7 +87,7 @@ in {
   networking.hostName = "heap-installer"; # reachable as heap-installer.local
   # the stick's own keys work at once; passwords are allowed but the account has none until heap-remote on
   services.openssh.settings = { PasswordAuthentication = lib.mkForce true; PermitEmptyPasswords = lib.mkForce false; PermitRootLogin = lib.mkForce "no"; };
-  services.avahi.publish = { enable = true; addresses = true; };
+  services.avahi.settings.publish = { "disable-publishing" = false; "publish-addresses" = true; };
   networking.networkmanager.enable = true;
   # (leave networking.wireless alone: NetworkManager turns it on to get wpa_supplicant, and without
   # that there is no Wi-Fi at all)
