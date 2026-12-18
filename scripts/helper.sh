@@ -7,7 +7,7 @@ machine="$dir/local/machine.json"
 hold="$dir/local/hold-updates"
 
 die() { echo "$1" >&2; exit "${2:-1}"; }
-usage() { die "usage: heap-helper install NAME... | remove NAME... | update | rebuild | rollback | connect | set KEY VALUE" 2; }
+usage() { die "usage: heap-helper install NAME... | remove NAME... | update | rebuild | rollback | connect | set KEY VALUE (KEY: autoUpdate autoLogin nvidia nonfree ssh sshPassword sshKey timeZone keyboard drivers)" 2; }
 
 [ "$(id -u)" = 0 ] || die "heap-helper must run as root"
 name=$(cat "$dir/local/config-name" 2>/dev/null) ||
@@ -162,12 +162,20 @@ case "$action" in
     mkdir -p "$dir/local"
     [ -f "$machine" ] || echo '{}' > "$machine"
     case "$key" in
-      autoUpdate|autoLogin|nvidia|nonfree)
+      autoUpdate|autoLogin|nvidia|nonfree|ssh|sshPassword)
         [[ "$value" =~ ^(true|false)$ ]] || die "$key must be true or false." 2
         json=$value ;;
       timeZone|keyboard)
         [[ "$value" =~ ^[A-Za-z0-9_+,/-]+$ ]] || die "That is not a valid $key." 2
         json=$(jq -n --arg v "$value" '$v') ;;
+      sshKey) # adds a public key that may log in over SSH
+        [[ "$value" =~ ^(ssh-(ed25519|rsa)|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh\.com)\ [A-Za-z0-9+/]+=*(\ [^[:cntrl:]]*)?$ ]] || die "That is not a public key." 2
+        cp "$machine" "$saved/machine"
+        jq --arg v "$value" '.sshKeys = ((.sshKeys // []) + [$v] | unique) | .ssh = true' "$saved/machine" > "$saved/new"
+        cp "$saved/new" "$machine"
+        apply || { restore machine "$machine"; exit 1; }
+        commit "Allow another SSH key"
+        exit 0 ;;
       drivers)
         [[ "$value" =~ ^([a-z0-9-]+(,[a-z0-9-]+)*)?$ ]] || die "drivers must be a list of names separated by commas." 2
         json=$(jq -cn --arg v "$value" '$v | split(",")') ;;

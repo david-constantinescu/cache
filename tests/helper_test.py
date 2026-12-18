@@ -1,4 +1,5 @@
 """The update and rollback paths of scripts/helper.sh, against real git repositories and fake nix."""
+import json
 import os
 import shutil
 import subprocess
@@ -85,6 +86,18 @@ class UpdateAndRollback(unittest.TestCase):
         self.assertEqual(self.read("modules/a.nix"), "old\n")
         self.assertTrue(self.exists("modules/gone.nix"))
         self.assertFalse(self.exists("modules/added.nix"))
+
+    def test_remote_access_settings_and_keys(self):
+        key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGivenKeyForTheTestsOnly1234567890abcde me@mac"
+        self.helper("set", "ssh", "true")
+        self.helper("set", "sshKey", key)
+        self.helper("set", "sshKey", key)  # the same key twice is one key
+        self.helper("set", "sshPassword", "false")
+        machine = json.loads(self.read("local/machine.json"))
+        self.assertEqual((machine["ssh"], machine["sshPassword"], machine["sshKeys"]), (True, False, [key]))
+        bad = subprocess.run(["bash", "-euo", "pipefail", os.path.join(self.tmp, "helper.sh"), "set", "sshKey", "nope"],
+                             env=self.env, capture_output=True, text=True)
+        self.assertNotEqual(bad.returncode, 0)
 
     def test_without_a_key_only_packages_update(self):
         self.env["HEAP_KEYS"] = os.path.join(self.tmp, "nothing")
