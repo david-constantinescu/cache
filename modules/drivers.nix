@@ -25,7 +25,7 @@ in {
   systemd.services.heap-wifi-watchdog = {
     description = "Bring Wi-Fi back when the driver wedges";
     after = [ "NetworkManager.service" ];
-    path = [ pkgs.networkmanager pkgs.iproute2 pkgs.iputils pkgs.kmod pkgs.util-linux pkgs.coreutils pkgs.gnugrep pkgs.systemd ];
+    path = [ pkgs.gawk pkgs.networkmanager pkgs.iproute2 pkgs.iputils pkgs.kmod pkgs.util-linux pkgs.coreutils pkgs.gnugrep pkgs.systemd ];
     serviceConfig = { Type = "oneshot"; StateDirectory = "heap-wifi"; };
     script = ''
       state=/var/lib/heap-wifi/fails
