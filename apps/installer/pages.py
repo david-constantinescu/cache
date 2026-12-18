@@ -822,7 +822,7 @@ class Progress(Page):
                 self.set_step(step[0])
             elif error:
                 self.failure = error
-            elif line.strip() and not line.startswith("PROGRESS "):
+            elif line.strip() and not line.startswith("PROGRESS ") and "/dev/log" not in line:  # dracut's harmless "[E]"
                 self.activity.set_label(line.strip())
         if lines:
             self.append_log("\n".join(lines) + "\n")
