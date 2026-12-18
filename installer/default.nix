@@ -102,6 +102,8 @@ in {
   isoImage.volumeID = lib.mkForce "HEAP_INSTALL";
   # much quicker to build than the default, and quicker to run from a stick
   isoImage.squashfsCompression = "zstd -Xcompression-level 6";
+  # the stick's boot menu wears HeapOS's skin: the wallpaper, a rounded selection
+  isoImage.grubTheme = import ../lib/grub-theme.nix { inherit pkgs; wallpaper = ../assets/wallpapers/grand-canyon-evening.jpg; logo = ../apps/installer/logo.svg; };
 
   services.getty.helpLine = lib.mkForce ''
 

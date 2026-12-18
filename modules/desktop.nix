@@ -92,7 +92,7 @@ let
     alias_icon com.github.johnfactotum.Foliate books org.gnome.Books
   '';
 in {
-  imports = [ ./peripherals.nix ./nvidia.nix ./launcher.nix ./store.nix ./theme.nix ./welcome.nix ];
+  imports = [ ./peripherals.nix ./nvidia.nix ./launcher.nix ./login.nix ./store.nix ./theme.nix ./welcome.nix ];
 
   # The app grid and search, as tidy as a Mac's: tools that Settings or the dock already reach are
   # left out (gvim is not even installed), and two apps go by the names the dock gives them.
@@ -155,8 +155,6 @@ in {
   services.gnome.evolution-data-server.enable = true; # calendar, contacts, reminders
   services.gvfs.enable = true;
   services.printing.enable = true;
-  boot.plymouth.enable = true;
-  boot.kernelParams = [ "quiet" ];
 
   # login screen; machines with heap.autoLogin go straight to the desktop once
   services.displayManager.regreet = {

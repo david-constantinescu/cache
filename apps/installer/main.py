@@ -1,4 +1,5 @@
 """HeapOS installer: a full-screen wizard around scripts/install.sh."""
+import os
 import sys
 
 import gi
@@ -19,7 +20,7 @@ STYLE = """
 button.swatch { min-width: 40px; min-height: 40px; padding: 0; border-radius: 999px; }
 button.swatch:checked { outline: 3px solid white; outline-offset: 3px; }
 .sidebar { background-color: alpha(white, 0.04); border-right: 1px solid alpha(white, 0.08); padding: 24px 14px; }
-.brand { font-size: 22px; font-weight: 800; letter-spacing: 3px; color: var(--accent-bg-color); }
+.brand { font-size: 19px; font-weight: 700; }
 .step { padding: 7px 10px; border-radius: 10px; }
 .step .mark { min-width: 24px; min-height: 24px; border-radius: 999px; background-color: alpha(white, 0.12);
               font-size: 12px; font-weight: bold; }
@@ -74,9 +75,14 @@ class Wizard:
         self.sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         self.sidebar.add_css_class("sidebar")
         self.sidebar.set_size_request(236, -1)
-        brand = Gtk.Label(label="HeapOS", xalign=0, margin_start=10, margin_bottom=18)
+        lockup = Gtk.Box(spacing=11, margin_start=10, margin_bottom=20, margin_top=4)
+        logo = Gtk.Image.new_from_file(os.path.join(os.path.dirname(os.path.abspath(__file__)), "logo.svg"))
+        logo.set_pixel_size(34)
+        lockup.append(logo)
+        brand = Gtk.Label(label="HeapOS", xalign=0, valign=Gtk.Align.CENTER)
         brand.add_css_class("brand")
-        self.sidebar.append(brand)
+        lockup.append(brand)
+        self.sidebar.append(lockup)
         self.step_rows = []
 
         body = Gtk.Box()
