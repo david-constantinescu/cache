@@ -205,3 +205,15 @@ class Controls(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NotesTest(unittest.TestCase):
+    def test_history_newest_first(self):
+        import notes
+        text = json.dumps({"type": "aa{sv}", "data": [[
+            {"id": {"type": "u", "data": 1}, "summary": {"type": "s", "data": "Old"}, "body": {"type": "s", "data": ""}, "app-name": {"type": "s", "data": "x"}},
+            {"id": {"type": "u", "data": 3}, "summary": {"type": "s", "data": "New"}, "body": {"type": "s", "data": "hello"}, "app-name": {"type": "s", "data": "y"}},
+            {"id": {"type": "u", "data": 2}, "summary": {"type": "s", "data": ""}, "body": {"type": "s", "data": ""}}]]})
+        got = notes.parse_history(text)
+        self.assertEqual([n["summary"] for n in got], ["New", "Old"])
+        self.assertEqual(notes.parse_history("not json"), [])

@@ -379,6 +379,29 @@ def size_words(count):
         value /= 1024
 
 
+def firmware_name(vendor, version, date):
+    """"Apple Inc. MBP91.00D3.B0C, 03/05/2019", whichever parts the firmware reports."""
+    head = " ".join(part for part in (vendor, version) if part)
+    return ", ".join(part for part in (head, date) if part) or None
+
+
+def battery_health(full, design):
+    """Charge capacity now against new, as "87% of its original capacity"; None when unknown."""
+    try:
+        full, design = float(full), float(design)
+    except (TypeError, ValueError):
+        return None
+    if design <= 0 or full <= 0:
+        return None
+    return "%d%% of its original capacity" % round(min(full / design, 1.0) * 100)
+
+
+def first_address(ip_output):
+    """The first global IPv4 address in `ip -4 -o addr show scope global` output, or None."""
+    match = re.search(r"inet (\d+\.\d+\.\d+\.\d+)", ip_output or "")
+    return match.group(1) if match else None
+
+
 # ---------------------------------------------------------------- drivers
 
 def driver_catalog(path):

@@ -40,7 +40,7 @@ ENTRIES = [
     ('open_full', 'Open windows full size', 'Windows & Animations', 'windows', ('maximize', 'maximise', 'new windows fill the screen under the top bar')),
     ('spacing', 'Space between windows', 'Windows & Animations', 'windows', ('gaps', 'margins', 'the gap around and between windows')),
     ('rounding', 'Window corners', 'Windows & Animations', 'windows', ('rounded corners', 'how round the corners are')),
-    ('blur', 'Blur behind windows', 'Windows & Animations', 'windows', ('transparency', 'glass', 'frosted', 'frosted glass where windows are see-through')),
+    ('blur', 'Blur behind windows', 'Windows & Animations', 'windows', ('transparency', 'glass', 'frosted', 'frosted glass where windows are see-through (slower on older graphics)')),
     ('shadows', 'Window shadows', 'Windows & Animations', 'windows', ('shadow', 'a soft shadow under every window')),
     ('lock_after', 'Lock the screen after', 'Energy', 'energy', ('lock', 'screen lock', 'asks for your password to come back')),
     ('display_off_after', 'Turn the display off after', 'Energy', 'energy', ('screen off', 'screen timeout', 'dim', 'saves power while you are away')),

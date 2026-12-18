@@ -42,6 +42,11 @@ Installs HeapOS and ERASES the chosen drive. Anything not given is asked for.
   --ssh-password-login | --no-ssh-password-login
                          allow the password over SSH (default: only when there is no key)
   --yes                  do not ask anything; fail if something is missing
+  --answers SOURCE       take every setting from an answers file instead of asking: a path, an
+                         http(s) address, 'auto' (looks on every plugged-in disk) or /dev/sdb1:/file.
+                         Options given on the command line win. The file must say
+                         install.confirm_erase: true; nothing is asked. See docs/server-install.md
+  --answers-sha256 HEX   refuse the answers file unless it has this checksum
 
   --list-disks           print the drives as JSON and change nothing
   --check                check the options, print the settings and change nothing
@@ -59,6 +64,7 @@ timezone="" locale="" keyboard="" encrypt="" luks_file="" accent=""
 nvidia="" auto_login="" auto_update="" nonfree=""
 ssh="" ssh_password="" key_files=() key_lines=()
 yes=0 mode=install password="" passphrase="" work="" installing=0 disk_id=""
+answers="" answers_sha="" password_hash="" network_json=null fleet_json=null apps_json='[]' after_install="" hub_password="" fleet_token=""
 
 need() { [ $# -ge 2 ] && [ -n "$2" ] || die "The option $1 needs a value."; }
 
@@ -93,6 +99,8 @@ parse_args() {
       --auto-update) auto_update=true ;;
       --no-auto-update) auto_update=false ;;
       --yes) yes=1 ;;
+      --answers) need "$@"; answers=$2; shift ;;
+      --answers-sha256) need "$@"; answers_sha=$2; shift ;;
       --list-disks) mode=list ;;
       --check) mode=check ;;
       -h|--help) usage; exit 0 ;;
@@ -276,7 +284,8 @@ machine_json() {
     --arg accent "$accent" --argjson encrypt "$encrypt" --argjson autoLogin "$auto_login" \
     --argjson autoUpdate "$auto_update" --argjson nvidia "$nvidia" --argjson nonfree "$nonfree" --argjson sshKeys "$(ssh_keys)" \
     --argjson ssh "$ssh" --argjson sshPassword "$ssh_password" \
-    '{ssh: $ssh, sshPassword: $sshPassword, user: $user, fullName: $fullName, hostName: $hostName, disk: $disk, encrypt: $encrypt,
+    --argjson fleet "$(jq -c 'if . == null then {role: "none"} else {role: .role, hub: (.hub // ""), hubPort: (.hub_port // 8470)} end' <<<"$fleet_json")" \
+    '{fleet: $fleet, ssh: $ssh, sshPassword: $sshPassword, user: $user, fullName: $fullName, hostName: $hostName, disk: $disk, encrypt: $encrypt,
       timeZone: $timeZone, locale: $locale, keyboard: $keyboard, autoLogin: $autoLogin,
       autoUpdate: $autoUpdate, nvidia: $nvidia, nonfree: $nonfree, accent: $accent, sshKeys: $sshKeys}'
 }
@@ -375,6 +384,11 @@ online() {
 ask_missing() {
   local choice disks count default_accent='#0A84FF'
   [ -t 0 ] || die "Something is missing and there is no keyboard to ask. Run heap-install --help."
+  # a server can take all its answers from a file instead
+  if [ -z "$answers" ] && [ -z "$disk" ] && { [ -z "$config" ] || [ "$config" = heap-server ]; } && command -v heap-answers >/dev/null 2>&1; then
+    ask choice "Answers file: a path, a web address, auto (a plugged-in disk), or Enter to answer the questions here" ""
+    if [ -n "$choice" ]; then answers=$choice; load_answers; return 0; fi
+  fi
   [ -n "$config" ] || config=heap-desktop
   valid_config "$config" || die "Choose what to install: heap-desktop or heap-server."
   [ -n "$keyboard" ] || ask_valid keyboard "Keyboard layout (us, gb, ro, de, fr, ...)" us valid_keyboard
@@ -428,6 +442,87 @@ ask_missing() {
   fi
 }
 
+
+# ---- answers file ------------------------------------------------------------
+
+# Fills in every setting that was not given on the command line from an answers file (see
+# fleet/heapfleet/answers.py, which reads and checks it). Nothing is asked afterwards.
+load_answers() {
+  local json tmp args=("$answers") only_disk count
+  command -v heap-answers >/dev/null 2>&1 || die "heap-answers is missing from this installer."
+  [ -z "$answers_sha" ] || args+=(--sha256 "$answers_sha")
+  say "Reading the answers file ($answers)..."
+  tmp=$(mktemp)   # private (mode 600): the settings include the password
+  if ! heap-answers "${args[@]}" --json >"$tmp" 2>"$tmp.err"; then
+    sed 's/^ERROR //; s/^/ERROR /' "$tmp.err"; rm -f "$tmp" "$tmp.err"; err_shown=1; exit 1
+  fi
+  json=$(cat "$tmp"); rm -f "$tmp" "$tmp.err"
+  jq_ () { jq -r "$1 | if . == null then empty else tostring end" <<<"$json"; }
+  [ -n "$config" ] || config=heap-server
+  [ -n "$disk" ] || disk=$(jq_ .disk)
+  if [ "$disk" = auto ]; then
+    only_disk=$(list_disks | jq -r '[.[] | select(.reason == null and (.removable | not))] | map(.path) | .[]')
+    count=$(printf '%s\n' "$only_disk" | grep -c . || true)
+    [ "$count" = 1 ] || die "disk: auto needs exactly one internal drive that can be used, and this computer has $count. Name one: disk: /dev/sda"
+    disk=$only_disk
+  fi
+  [ -n "$username" ] || username=$(jq_ .username)
+  [ -n "$full_name" ] || full_name=$(jq_ .full_name)
+  [ -n "$host_name" ] || host_name=$(jq_ .host_name)
+  [ -n "$timezone" ] || timezone=$(jq_ .timezone)
+  [ -n "$locale" ] || locale=$(jq_ .locale)
+  [ -n "$keyboard" ] || keyboard=$(jq_ .keyboard)
+  [ -n "$encrypt" ] || encrypt=$(jq_ .encrypt)
+  [ -n "$passphrase" ] || passphrase=$(jq_ .luks_passphrase)
+  [ -n "$auto_update" ] || auto_update=$(jq_ .auto_update)
+  [ -n "$password" ] || password=$(jq_ .password)
+  [ -n "$password_hash" ] || password_hash=$(jq_ .password_hash)
+  [ -n "$ssh_password" ] || ssh_password=$(jq_ .ssh_password)
+  [ -n "$ssh" ] || ssh=true
+  while IFS= read -r line; do [ -z "$line" ] || key_lines+=("$line"); done < <(jq -r '.ssh_keys[]?' <<<"$json")
+  network_json=$(jq -c '.network' <<<"$json")
+  fleet_json=$(jq -c '.fleet' <<<"$json")
+  apps_json=$(jq -c '.apps' <<<"$json")
+  after_install=$(jq_ .after_install)
+  hub_password=$(jq -r '.fleet.hub_password // empty' <<<"$json")
+  fleet_token=$(jq -r '.fleet.token // empty' <<<"$json")
+  yes=1
+}
+
+# What only a server needs, written into the new system: the network, the fleet and its secrets,
+# and the apps to install at first start. Both editions call this just before they finish.
+server_extras() {
+  local net_mode iface addr gw dns uuid role dir="$mnt/var/lib/heap-secrets"
+  [ "$config" = heap-server ] || return 0
+  net_mode=$(jq -r '.mode // "dhcp"' <<<"$network_json" 2>/dev/null || echo dhcp)
+  if [ "$net_mode" = static ]; then
+    iface=$(jq -r '.interface // "auto"' <<<"$network_json")
+    addr=$(jq -r '.address' <<<"$network_json"); gw=$(jq -r '.gateway' <<<"$network_json")
+    dns=$(jq -r '.dns | map(. + ";") | join("")' <<<"$network_json")
+    uuid=$(cat /proc/sys/kernel/random/uuid 2>/dev/null || uuidgen)
+    install -d -m 700 "$mnt/etc/NetworkManager/system-connections"
+    ( umask 077
+      { echo "[connection]"; echo "id=heap-static"; echo "uuid=$uuid"; echo "type=ethernet"; echo "autoconnect=true"
+        [ "$iface" = auto ] || echo "interface-name=$iface"
+        echo; echo "[ipv4]"; echo "method=manual"; echo "address1=$addr,$gw"; echo "dns=$dns"
+        echo; echo "[ipv6]"; echo "method=auto"
+      } > "$mnt/etc/NetworkManager/system-connections/heap-static.nmconnection" )
+  fi
+  role=$(jq -r '.role // "none"' <<<"$fleet_json" 2>/dev/null || echo none)
+  install -d -m 700 "$dir"
+  if [ "$role" = hub ] || [ "$role" = hub+agent ]; then
+    if [ -z "$hub_password" ]; then
+      hub_password=$(head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 16)
+      say "NOTE The dashboard password was made for you. After the first start, read it with: sudo cat /var/lib/heap-secrets/hub-password"
+    fi
+    ( umask 077; printf '%s\n' "$hub_password" > "$dir/hub-password" )
+  fi
+  if [ -n "$fleet_token" ] && [ "$role" = agent ]; then ( umask 077; printf '%s\n' "$fleet_token" > "$dir/enroll-token" ); fi
+  if [ "$(jq 'length' <<<"$apps_json" 2>/dev/null || echo 0)" -gt 0 ]; then
+    jq -r '.[]' <<<"$apps_json" > "$mnt/var/lib/heap-apps-wanted"
+  fi
+}
+
 confirm_erase() {
   local typed name entry
   name=${disk##*/}
@@ -468,7 +563,7 @@ on_exit() {
 }
 
 install_system() {
-  local device script attr memory f
+  local device script attr memory f chpasswd_flag
 
   step 1 "Checking this computer"
   [ -d /sys/firmware/efi ] || die "This computer started in legacy BIOS mode. Turn on UEFI in its start-up settings and start the installer again."
@@ -516,8 +611,9 @@ install_system() {
   nixos-install --root "$mnt" --flake "$work#$config" --no-root-passwd --no-channel-copy </dev/null
 
   step 6 "Setting up your account"
-  printf '%s:%s\n' "$username" "$password" |
-    nixos-enter --root "$mnt" -c /nix/var/nix/profiles/system/sw/bin/chpasswd
+  if [ -n "$password_hash" ]; then chpasswd_flag=-e; else chpasswd_flag=""; fi
+  printf '%s:%s\n' "$username" "${password_hash:-$password}" |
+    nixos-enter --root "$mnt" -c "/nix/var/nix/profiles/system/sw/bin/chpasswd $chpasswd_flag"
   awk -F: -v u="$username" '$1 == u && substr($2, 1, 1) == "$" { ok = 1 } END { exit !ok }' "$mnt/etc/shadow" ||
     die "The password for $username could not be set."
 
@@ -534,6 +630,7 @@ install_system() {
     # a network limited to the installer's own user would be useless afterwards
     ( umask 077; sed '/^permissions=/d' "$f" > "$mnt/etc/NetworkManager/system-connections/${f##*/}" )
   done
+  server_extras
   sync
   release_disk
   say "DONE HeapOS is installed."
@@ -541,6 +638,7 @@ install_system() {
 
 main() {
   parse_args "$@"
+  [ -z "$answers" ] || load_answers
 
   if [ "$mode" = list ]; then list_disks; return; fi
 
@@ -568,7 +666,7 @@ main() {
   else
     [ -n "$config" ] || die "--config is missing."
     [ -n "$disk" ] || die "--disk is missing."
-    [ -n "$password" ] || die "--password-file is missing."
+    [ -n "$password" ] || [ -n "$password_hash" ] || die "--password-file is missing."
     [ -n "$username" ] || die "--user is missing."
   fi
   apply_defaults

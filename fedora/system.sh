@@ -15,9 +15,6 @@ depmod "$kver"
 modinfo -k "$kver" wl >/dev/null
 
 npm install -g opencode-ai
-git clone --depth 1 --branch 2026-09-10 https://github.com/vinceliuice/WhiteSur-icon-theme /tmp/whitesur
-/tmp/whitesur/install.sh -d /usr/share/icons
-rm -rf /tmp/whitesur
 
 /bin/bash /tmp/heapos/fedora/install-files.sh /
 flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo

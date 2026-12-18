@@ -62,27 +62,21 @@ let
     runtimeDeps = [ pkgs.pulseaudio ]; # pactl, to hear about volume changes
     wrapperArgs = [ "--set HEAP_LAYER_SHELL ${pkgs.gtk4-layer-shell}/lib/libgtk4-layer-shell.so.0" ];
   };
-  # app icons in the style of macOS: WhiteSur, plus its pictures under the names our apps ask for
+  # app icons in the style of GNOME and Ubuntu: Yaru, plus its pictures under the names our apps ask for
   icons = pkgs.runCommand "heap-icons" { } ''
     theme=$out/share/icons/HeapOS
     mkdir -p $theme/apps
-    printf '%s\n' '[Icon Theme]' 'Name=HeapOS' 'Inherits=WhiteSur-dark,WhiteSur,Adwaita,hicolor' \
+    printf '%s\n' '[Icon Theme]' 'Name=HeapOS' 'Inherits=Yaru,Adwaita,hicolor' \
       'Directories=apps' '[apps]' 'Size=128' 'MinSize=16' 'MaxSize=512' 'Type=Scalable' 'Context=Applications' \
       > $theme/index.theme
-    # give app $1 the first of the other names that WhiteSur has; without one it keeps its own icon
+    # give app $1 the first of the other names that Yaru has; without one it keeps its own icon
     alias_icon() {
       name=$1; shift
       for other in "$@"; do
-        found=$(find -L ${pkgs.whitesur-icon-theme}/share/icons/WhiteSur* -path '*apps*' -name "$other.svg" -print -quit || true)
+        found=$(find -L ${pkgs.yaru-theme}/share/icons/Yaru* -path '*apps*' -name "$other.svg" -print -quit || true)
         if [ -n "$found" ]; then cp -L "$found" "$theme/apps/$name.svg"; return 0; fi
       done
     }
-    alias_icon heap-whatsapp whatsapp
-    alias_icon heap-apple-music apple-music itunes multimedia-audio-player
-    alias_icon heap-instagram instagram
-    alias_icon heap-chatgpt chatgpt
-    alias_icon heap-claude claude
-    alias_icon heap-gemini gemini
     alias_icon heap-store org.gnome.Software softwarecenter
     alias_icon org.heapos.Settings preferences-system org.gnome.Settings
     alias_icon firefox-devedition firefox-developer-edition firefox-nightly firefox
@@ -202,10 +196,11 @@ in {
         ignore: true
   '';
 
+  environment.etc."xdg/mako/config".source = ../fedora/files/etc/xdg/mako/config;
   environment.etc."xdg/hypr/hyprland.lua".source = ../desktop/hyprland.lua;
   environment.etc."xdg/hypr/hypridle.conf".source = ../desktop/hypridle.conf;
   environment.etc."xdg/hypr/hyprlock.conf".source = ../desktop/hyprlock.conf;
-  environment.systemPackages = [ power screenshot clipboard apps super dock icons pkgs.whitesur-icon-theme ] ++ (with pkgs; [
+  environment.systemPackages = [ power screenshot clipboard apps super dock icons pkgs.yaru-theme ] ++ (with pkgs; [
     nwg-drawer gtk3 fuzzel mako swaybg swayosd hypridle
     brightnessctl playerctl hyprsunset hyprpicker wf-recorder networkmanagerapplet pavucontrol udiskie cliphist wl-clipboard
     libnotify xdg-user-dirs adw-gtk3 adwaita-icon-theme nixos-icons glib gsettings-desktop-schemas

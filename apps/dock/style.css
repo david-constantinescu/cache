@@ -6,7 +6,7 @@
 @define-color bar_fg #f2f2f7;
 
 window.dock { background: @bar_bg; color: @bar_fg; font-family: Inter, sans-serif; font-size: 13px; }
-window.dock > * { min-height: 36px; }
+window.dock > * { min-height: 32px; }
 window.dock button {
   min-width: 0; min-height: 0; padding: 0; margin: 0; border: none; box-shadow: none;
   background: none; color: @bar_fg; border-radius: 8px; font-weight: 500;
@@ -16,7 +16,7 @@ window.dock button:focus-visible { outline: 2px solid @accent_text; outline-offs
 window.dock separator { margin: 10px 5px; background: alpha(@bar_fg, 0.22); min-width: 1px; }
 
 window.dock button.system { padding: 7px 10px; margin: 0 6px 0 8px; }
-window.dock button.app { padding: 0 6px 5px 6px; }
+window.dock button.app { padding: 3px 6px 0 6px; }
 window.dock button.app label.bold { font-weight: 700; }
 window.dock button.app label.plain { font-weight: 400; }
 window.dock button.clock { margin-right: 6px; padding: 6px 10px; font-weight: 600; font-feature-settings: "tnum"; }

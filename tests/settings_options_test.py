@@ -61,7 +61,7 @@ class Saving(unittest.TestCase):
             json.dump({"rounding": 7, "blur": "yes", "animation_speed": 1.5}, handle)
         loaded = options.load(file)
         self.assertEqual(loaded["rounding"], 10)       # not one of the choices
-        self.assertEqual(loaded["blur"], True)         # not a switch value
+        self.assertEqual(loaded["blur"], False)        # not a switch value: the default
         self.assertEqual(loaded["animation_speed"], 1.5)
         with open(file, "w", encoding="utf-8") as handle:
             handle.write("{broken")
@@ -139,3 +139,13 @@ class AboutHelpers(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AboutHelpers(unittest.TestCase):
+    def test_about_helpers(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "apps", "settings"))
+        import settingslib
+        self.assertEqual(settingslib.battery_health("4300000", "5000000"), "86% of its original capacity")
+        self.assertIsNone(settingslib.battery_health("", "5"))
+        self.assertEqual(settingslib.first_address("2: eth0    inet 192.168.1.5/24 brd x"), "192.168.1.5")
+        self.assertEqual(settingslib.firmware_name("Apple Inc.", "MBP91", "03/05/2019"), "Apple Inc. MBP91, 03/05/2019")

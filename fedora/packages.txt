@@ -146,14 +146,6 @@ sane-airscan
 sane-backends
 solaar-udev
 firefox-devedition
-google-chrome-stable
-code
-discord
-libreoffice-writer
-libreoffice-calc
-libreoffice-impress
-libreoffice-draw
-libreoffice-gtk4
 foliate
 gnome-calendar
 gnome-contacts
@@ -168,6 +160,7 @@ gnome-weather
 gnome-sound-recorder
 snapshot
 nautilus
+yaru-theme
 file-roller
 gnome-text-editor
 ptyxis

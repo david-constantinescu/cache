@@ -8,7 +8,7 @@ CATALOG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "catalog
 
 class App:
     def __init__(self, id, name, summary="", category=None, nix=None, flathub=None,
-                 icon=None, keywords=""):
+                 icon=None, keywords="", website=None):
         self.id = id
         self.name = name
         self.summary = summary
@@ -17,6 +17,7 @@ class App:
         self.flathub = flathub
         self.icon = icon
         self.keywords = keywords
+        self.website = website  # apps that are not in any package source: a page to get them from
 
     def __repr__(self):
         return "App(%r)" % self.id

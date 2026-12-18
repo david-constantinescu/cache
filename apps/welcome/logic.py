@@ -25,7 +25,8 @@ SHORTCUTS = [
         (["Super", "Shift", "V"], "Clipboard history"),
     ]),
     ("Windows", [
-        (["Super", "Q"], "Close the window (Alt + F4 does the same)"),
+        (["Super", "Q"], "Quit the app: all its windows close, as Cmd + Q"),
+        (["Super", "W"], "Close this window (Alt + F4 does the same)"),
         (["Super", "F"], "Full screen (Fn + F does the same)"),
         (["Super", "V"], "Switch between floating and tiled"),
         (["Alt", "Tab"], "Switch apps: hold, press Tab, let go (Super + Tab does the same)"),

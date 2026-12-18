@@ -48,44 +48,26 @@ entry org.heapos.Store store "Install, remove and update apps" heap-store heap-s
 entry org.heapos.Settings settings "Change how HeapOS looks and works" heap-settings org.heapos.Settings Settings StartupWMClass=org.heapos.Settings
 entry org.heapos.Welcome "welcome" "Set up HeapOS and learn your way around" heap-welcome heap-welcome System StartupWMClass=org.heapos.Welcome
 entry org.heapos.Installer installer "Put HeapOS on this computer" heap-installer heap-installer System StartupWMClass=org.heapos.Installer
-web() { # name title url
-  local host=${3#https://}
-  host=${host%%/*}
-  entry "$1" "$2" "$2" "/usr/bin/google-chrome-stable --app=$3" "heap-$1" Network "StartupWMClass=chrome-${host}__-Default"
-}
-web whatsapp whatsapp https://web.whatsapp.com
-web chatgpt chatgpt https://chatgpt.com
-web gemini gemini https://gemini.google.com
-web claude claude https://claude.ai
-web apple-music "apple music" https://music.apple.com
-web instagram instagram https://www.instagram.com
 
 icons=$root/usr/share/icons/hicolor/scalable/apps
-cp "$src"/apps/webicons/*.svg "$icons/"
 cp "$src/apps/settings/icon.svg" "$icons/org.heapos.Settings.svg"
 cp "$src/apps/store/data/heap-store.svg" "$icons/heap-store.svg"
 cp "$src/apps/welcome/icon.svg" "$icons/heap-welcome.svg"
 cp "$src/installer/icon.svg" "$icons/heap-installer.svg"
 
-# the HeapOS icon theme: WhiteSur, with the right pictures for names it does not know
+# the HeapOS icon theme: Yaru, with the right pictures for names it does not know
 theme=$root/usr/share/icons/HeapOS
 rm -rf "$theme" && mkdir -p "$theme/apps"
-printf '%s\n' '[Icon Theme]' 'Name=HeapOS' 'Inherits=WhiteSur-dark,WhiteSur,Adwaita,hicolor' \
+printf '%s\n' '[Icon Theme]' 'Name=HeapOS' 'Inherits=Yaru,Adwaita,hicolor' \
   'Directories=apps' '[apps]' 'Size=128' 'MinSize=16' 'MaxSize=512' 'Type=Scalable' 'Context=Applications' > "$theme/index.theme"
 alias_icon() {
   local name=$1 other found
   shift
   for other in "$@"; do
-    found=$(find -L "$root"/usr/share/icons/WhiteSur* -path '*apps*' -name "$other.svg" -print -quit 2>/dev/null || true)
+    found=$(find -L "$root"/usr/share/icons/Yaru* -path '*apps*' -name "$other.svg" -print -quit 2>/dev/null || true)
     if [ -n "$found" ]; then cp -L "$found" "$theme/apps/$name.svg"; return 0; fi
   done
 }
-alias_icon heap-whatsapp whatsapp
-alias_icon heap-apple-music apple-music itunes multimedia-audio-player
-alias_icon heap-instagram instagram
-alias_icon heap-chatgpt chatgpt
-alias_icon heap-claude claude
-alias_icon heap-gemini gemini
 alias_icon heap-store org.gnome.Software softwarecenter
 alias_icon org.heapos.Settings preferences-system org.gnome.Settings
 alias_icon firefox-devedition firefox-developer-edition firefox-nightly firefox

@@ -60,8 +60,8 @@ hl.config({
     col = { active_border = "rgba(5a5a5fff)", inactive_border = "rgba(3a3a3eff)" },
   },
   decoration = {
-    rounding = options.rounding or 10, blur = { enabled = options.blur ~= false, size = 3, passes = 1 },
-    shadow = { enabled = options.shadows ~= false, range = 22, render_power = 3, color = "rgba(00000099)", color_inactive = "rgba(00000044)" },
+    rounding = options.rounding or 10, blur = { enabled = options.blur == true, size = 3, passes = 1 },
+    shadow = { enabled = options.shadows ~= false, range = 14, render_power = 3, color = "rgba(00000099)", color_inactive = "rgba(00000044)" },
   },
   animations = { enabled = options.animations ~= false },
   input = {
@@ -77,13 +77,14 @@ hl.config({
       scroll_factor = options.scroll_speed or 1.0,
     },
   },
-  misc = { disable_hyprland_logo = true, force_default_wallpaper = 0, focus_on_activate = true },
+  ecosystem = { no_update_news = true, no_donation_nag = true }, -- no text splashes at the bottom of the screen
+  misc = { disable_splash_rendering = true, disable_hyprland_logo = true, force_default_wallpaper = 0, focus_on_activate = true },
 })
 
 -- Window animations as on macOS: a window grows in from just under its size while it fades in, and shrinks
 -- slightly as it leaves; the search panel and menus fade in a hair faster; spaces slide.
 -- "animation_speed" (Settings > Windows and Animations) scales every duration: 0.5 is twice as fast.
-local pace = tonumber(options.animation_speed) or 1
+local pace = tonumber(options.animation_speed) or 0.75
 local function ms(n) return n * pace end
 hl.curve("mac",       { type = "bezier", points = { { 0.25, 0.1 },  { 0.25, 1 } } })       -- ease, the macOS default
 hl.curve("macOut",    { type = "bezier", points = { { 0.16, 1 },    { 0.3, 1 } } })        -- opening: quick start, soft landing
@@ -108,12 +109,13 @@ hl.window_rule({ name = "float-all", match = { class = ".*" }, float = true })
 if options.open_full ~= false then
   hl.window_rule({
     name = "open-full", match = { class = "negative:polkit-(gnome|mate)-authentication-agent-1", modal = false },
-    size = "monitor_w monitor_h-36", move = "0 36",
+    size = "monitor_w monitor_h-32", move = "0 32",
   })
 end
 hl.window_rule({ name = "password-window", match = { class = "polkit-(gnome|mate)-authentication-agent-1" }, center = true })
 
 local m = "SUPER"
+local function dock(action) return "gapplication action org.heapos.Dock " .. action end
 local function run(keys, cmd, opts) hl.bind(keys, hl.dsp.exec_cmd(cmd), opts) end
 run(m .. " + SPACE", "heap-launcher")
 run(m .. " + A", "heap-launcher")
@@ -129,11 +131,11 @@ run(m .. " + Escape", "heap-power")
 run(m .. " + SHIFT + V", "heap-clipboard")
 run("Print", "heap-screenshot")
 run(m .. " + SHIFT + S", "heap-screenshot area")
-hl.bind(m .. " + Q", hl.dsp.window.close())
+run(m .. " + Q", dock("quit-app")) -- as Cmd+Q: the whole app
+hl.bind(m .. " + W", hl.dsp.window.close()) -- as Cmd+W: this window
 hl.bind(m .. " + F", hl.dsp.window.fullscreen())
 hl.bind(m .. " + V", hl.dsp.window.float({ action = "toggle" }))
 -- switching apps as on a Mac: hold Alt or Super, press Tab, let go. ` cycles one app's windows
-local function dock(action) return "gapplication action org.heapos.Dock " .. action end
 for _, mod in ipairs({ "ALT", m }) do
   run(mod .. " + TAB", dock("switch-next"), { repeating = true })
   run(mod .. " + SHIFT + TAB", dock("switch-prev"), { repeating = true })

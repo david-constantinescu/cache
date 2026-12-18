@@ -4,6 +4,7 @@
   {"id": "communication", "name": "Chat and meetings", "icon": "chat-message-new-symbolic"},
   {"id": "media", "name": "Music and video", "icon": "applications-multimedia-symbolic"},
   {"id": "creative", "name": "Photos and design", "icon": "applications-graphics-symbolic"},
+  {"id": "artcraft", "name": "ArtCraft", "icon": "applications-graphics-symbolic"},
   {"id": "office", "name": "Office and notes", "icon": "x-office-document-symbolic"},
   {"id": "development", "name": "Development", "icon": "applications-engineering-symbolic"},
   {"id": "games", "name": "Games", "icon": "applications-games-symbolic"},
@@ -13,6 +14,10 @@
  ],
  "featured": ["firefox", "spotify", "discord", "obsidian", "libreoffice", "vlc", "steam", "vscode", "gimp", "obs-studio", "bitwarden", "blender"],
  "apps": [
+  {"id": "artcraft-launcher", "name": "ArtCraft Launcher", "summary": "Installs and updates every ArtCraft app (Linux: AppImage, Flatpak and RPM)", "category": "artcraft", "nix": null, "flathub": null, "icon": "applications-graphics", "keywords": "artcraft launcher installer", "website": "https://getartcraft.com/apps"},
+  {"id": "photocraft", "name": "PhotoCraft", "summary": "Open-source image editor, a Photoshop alternative (early alpha)", "category": "artcraft", "nix": null, "flathub": null, "icon": "applications-graphics", "keywords": "artcraft photoshop image editing", "website": "https://getartcraft.com/apps"},
+  {"id": "lightcraft", "name": "LightCraft", "summary": "Open-source photo library and RAW developer, a Lightroom alternative", "category": "artcraft", "nix": null, "flathub": null, "icon": "applications-graphics", "keywords": "artcraft lightroom raw photos", "website": "https://getartcraft.com/apps"},
+  {"id": "cadcraft", "name": "CADCraft", "summary": "Open-source CAD and drafting, an AutoCAD alternative (pre-alpha)", "category": "artcraft", "nix": null, "flathub": null, "icon": "applications-graphics", "keywords": "artcraft autocad drafting cad", "website": "https://getartcraft.com/apps"},
   {"id": "firefox", "rpm": "firefox", "name": "Firefox", "summary": "Fast, private web browser from Mozilla", "category": "internet", "nix": "firefox", "flathub": "org.mozilla.firefox", "icon": "firefox", "keywords": "browser"},
   {"id": "firefox-devedition", "rpm": "firefox-devedition", "name": "Firefox Developer Edition", "summary": "Firefox with newer features and developer tools", "category": "internet", "nix": "firefox-devedition", "flathub": null, "icon": "firefox-devedition", "keywords": "browser"},
   {"id": "chromium", "rpm": "chromium", "name": "Chromium", "summary": "The open source browser behind Chrome", "category": "internet", "nix": "chromium", "flathub": "org.chromium.Chromium", "icon": "chromium", "keywords": "browser"},

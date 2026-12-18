@@ -1,5 +1,5 @@
 { config, lib, ... }: {
-  imports = [ ./server-welcome.nix ];
+  imports = [ ./server-welcome.nix ./fleet.nix ];
   # Servers are reached over SSH: with keys only once some are configured, else with the password.
   # Desktops listen only when keys are configured.
   services.openssh = {

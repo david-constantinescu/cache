@@ -237,6 +237,12 @@ class DetailPage(Page):
             box.append(widgets.waiting("Checking what is installed…"))
             return None
         sources = win.state.sources(app)
+        if not sources and app.website:
+            bar = Gtk.Box(spacing=10)
+            bar.append(widgets.button("Get it from the ArtCraft site",
+                                      lambda: Gtk.show_uri(win, app.website, 0), "suggested-action"))
+            box.append(bar)
+            return None
         if not sources:
             return None
         source = next((s for s in sources if s.kind == self.chosen), sources[0])

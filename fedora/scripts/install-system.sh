@@ -115,7 +115,11 @@ configure_system() {
     if in_target getent group "$group" >/dev/null; then groups=$groups,$group; fi
   done
   in_target useradd -m -c "$full_name" -G "$groups" "$username"
-  printf '%s:%s\n' "$username" "$password" | in_target chpasswd
+  if [ -n "$password_hash" ]; then
+    printf '%s:%s\n' "$username" "$password_hash" | in_target chpasswd -e
+  else
+    printf '%s:%s\n' "$username" "$password" | in_target chpasswd
+  fi
   awk -F: -v u="$username" '$1 == u && substr($2, 1, 1) == "$" { ok = 1 } END { exit !ok }' "$mnt/etc/shadow" ||
     die "The password for $username could not be set."
   mkdir -p "$mnt/var/lib/systemd/linger" && : > "$mnt/var/lib/systemd/linger/$username"
@@ -219,6 +223,7 @@ install_system() {
     install -d -m 700 "$mnt/etc/NetworkManager/system-connections"
     ( umask 077; sed '/^permissions=/d' "$f" > "$mnt/etc/NetworkManager/system-connections/${f##*/}" )
   done
+  server_extras
   in_target restorecon -RF /boot /etc /home /root /var/lib /usr/local 2>/dev/null || : > "$mnt/.autorelabel"
   sync
   release_disk

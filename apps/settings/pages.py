@@ -1,4 +1,5 @@
 """One class per page. Each has .widget, refresh() and set_busy(busy)."""
+import glob
 import json
 import os
 import platform
@@ -1028,7 +1029,9 @@ class DriversPage(Page):
 class AboutPage(Page):
     """What "About This Mac" shows: the logo, the name, the version, then what the computer is."""
     ROWS = (("name", "Name"), ("model", "Model"), ("cpu", "Processor"), ("gpu", "Graphics"),
-            ("memory", "Memory"), ("disk", "Startup disk"), ("kernel", "Linux"), ("uptime", "Up for"))
+            ("memory", "Memory"), ("disk", "Startup disk"), ("battery", "Battery health"),
+            ("firmware", "Firmware"), ("edition", "Edition"), ("desktop", "Desktop"), ("kernel", "Linux"),
+            ("arch", "Architecture"), ("address", "Network address"), ("uptime", "Up for"))
 
     def build(self):
         group = self.group()
@@ -1081,7 +1084,27 @@ class AboutPage(Page):
             except (ValueError, IndexError):
                 uptime = None
             fedora = os.path.exists("/usr/share/heapos/edition")
+            battery = None
+            for bat in glob.glob("/sys/class/power_supply/BAT*"):
+                full = read_file(bat + "/energy_full") or read_file(bat + "/charge_full")
+                design = read_file(bat + "/energy_full_design") or read_file(bat + "/charge_full_design")
+                battery = settingslib.battery_health(full, design)
+                break
+            _st, hyprland, _e = run_command(["hyprctl", "version", "-j"])
+            try:
+                desktop = "Hyprland " + json.loads(hyprland)["tag"].lstrip("v")
+            except (ValueError, KeyError, TypeError):
+                desktop = "Hyprland"
+            _st, addresses, _e = run_command(["ip", "-4", "-o", "addr", "show", "scope", "global"])
+            edition_text = (read_file("/usr/share/heapos/edition") or "").strip()
             return {
+                "battery": battery or "No battery",
+                "firmware": settingslib.firmware_name((read_file("/sys/class/dmi/id/bios_vendor") or "").strip(),
+                                                      (read_file("/sys/class/dmi/id/bios_version") or "").strip(),
+                                                      (read_file("/sys/class/dmi/id/bios_date") or "").strip()),
+                "edition": "HeapOS Server" if "server" in edition_text else "HeapOS Desktop",
+                "desktop": desktop, "arch": platform.machine(),
+                "address": settingslib.first_address(addresses),
                 "release": "Version %s" % (release.get("VERSION_ID") or release.get("PRETTY_NAME") or "?")
                            + (" · built on Fedora" if fedora else " · built on NixOS"),
                 "name": platform.node(),

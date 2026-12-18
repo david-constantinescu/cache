@@ -7,6 +7,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Gtk4LayerShell as Layer, Pan
 import docklib
 import hypr
 import media
+import notes
 from menu import SystemMenu
 from panel import Panel
 from run import Follow, command
@@ -230,10 +231,21 @@ class Dock(Adw.Application):
                           ("switch-next", lambda: self.switcher.move(1)),
                           ("switch-prev", lambda: self.switcher.move(-1)),
                           ("switch-commit", lambda: self.switcher.commit()),
-                          ("switch-windows", self.cycle_windows)):
+                          ("switch-windows", self.cycle_windows),
+                          ("quit-app", self.quit_app)):
             action = Gio.SimpleAction.new(name, None)
             action.connect("activate", lambda _a, _p, act=run: self.window and act())
             self.add_action(action)
+
+    def quit_app(self):
+        """Super+Q, as Cmd+Q: every window of the app in use closes, not just the one."""
+        windows = [w for w in hypr.clients() if w.get("mapped", True)]
+        front = min(windows, key=lambda w: w.get("focusHistoryID", 99), default=None)
+        if not front or not front.get("class"):
+            return
+        for w in windows:
+            if w.get("class") == front["class"]:
+                hypr.close(w["address"])
 
     def close_panels(self):
         """Super pressed again, or the like: whatever the bar has open goes away."""
@@ -322,10 +334,24 @@ class Dock(Adw.Application):
     def _clock(self):
         button = Gtk.Button(valign=Gtk.Align.CENTER)
         button.add_css_class("clock")
-        popover = Gtk.Popover(has_arrow=False, child=Gtk.Calendar())
+        # the calendar, and under it the notifications, which stay here until the history rolls over
+        self.note_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        heading = Gtk.Label(label="Notifications", xalign=0)
+        heading.add_css_class("heading")
+        scroll = Gtk.ScrolledWindow(child=self.note_list, min_content_height=120, max_content_height=260,
+                                    propagate_natural_height=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        for widget in (Gtk.Calendar(), heading, scroll):
+            column.append(widget)
+        popover = Gtk.Popover(has_arrow=False, child=column)
         popover.add_css_class("panel")
         popover.set_parent(button)
-        button.connect("clicked", lambda _b: popover.popup())
+
+        def open_clock(_b):
+            self._load_notes()
+            popover.popup()
+
+        button.connect("clicked", open_clock)
         self.clock_popover = popover
 
         def tick():
@@ -337,6 +363,31 @@ class Dock(Adw.Application):
         tick()
         GLib.timeout_add_seconds(1, tick)
         return button
+
+    def _load_notes(self):
+        def show(ok, out, _err):
+            child = self.note_list.get_first_child()
+            while child:
+                nxt = child.get_next_sibling()
+                self.note_list.remove(child)
+                child = nxt
+            found = notes.parse_history(out) if ok else []
+            if not found:
+                empty = Gtk.Label(label="No notifications", xalign=0)
+                empty.add_css_class("dim-label")
+                self.note_list.append(empty)
+            for note in found:
+                card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+                card.add_css_class("card")
+                top = Gtk.Label(label=note["summary"] or note["app"], xalign=0, wrap=True, max_width_chars=34)
+                top.add_css_class("heading")
+                card.append(top)
+                if note["body"]:
+                    card.append(Gtk.Label(label=note["body"], xalign=0, wrap=True, max_width_chars=34, lines=3,
+                                          ellipsize=Pango.EllipsizeMode.END))
+                self.note_list.append(card)
+
+        command(["makoctl", "history"], show)
 
     # ---- the user's choices
 

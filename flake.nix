@@ -23,6 +23,12 @@
           specialArgs = { inherit self disko; };
           modules = [ ./installer ];
         };
+        # the text-only server medium: ISO of installer/server.nix
+        installer-server = nixpkgs.lib.nixosSystem {
+          system = "x86_64-linux";
+          specialArgs = { inherit self disko; };
+          modules = [ ./installer/server.nix ];
+        };
       };
     };
 }
