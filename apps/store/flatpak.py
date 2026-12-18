@@ -125,7 +125,7 @@ def capture(argv, timeout=180):
     except FileNotFoundError:
         return None, "", "%s is not installed." % os.path.basename(argv[0])
     except subprocess.TimeoutExpired:
-        return None, "", "Flathub took too long to answer."
+        return None, "", "%s took too long to answer." % os.path.basename(argv[0])
     except OSError as error:
         return None, "", str(error)
     return done.returncode, done.stdout, done.stderr

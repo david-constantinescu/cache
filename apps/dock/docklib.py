@@ -24,10 +24,14 @@ def simple_name(app_id, name):
 
 # where an app's own name is long or says little, what it is
 SHORT_NAMES = {
-    "firefox": "firefox", "firefox-devedition": "firefox", "org.mozilla.firefox": "firefox",
+    "firefox": "firefox", "firefox-devedition": "firefox-dev", "firefox-developer-edition": "firefox-dev",
+    "org.mozilla.firefox": "firefox", "org.mozilla.firefox.devedition": "firefox-dev",
     "google-chrome": "chrome", "chromium-browser": "chromium", "chromium": "chromium",
-    "org.gnome.Ptyxis": "terminal", "org.gnome.Nautilus": "files", "org.gnome.TextEditor": "text",
-    "org.gnome.Papers": "pdf", "org.gnome.Loupe": "images", "org.gnome.Snapshot": "camera",
+    "org.gnome.Ptyxis": "terminal", "org.gnome.Nautilus": "files", "org.gnome.TextEditor": "textedit", "gedit": "textedit", "org.gnome.gedit": "textedit",
+    "org.gnome.Papers": "preview", "org.gnome.Evince": "preview", "org.gnome.Loupe": "images", "org.gnome.Calculator": "calculator", "org.gnome.Calendar": "calendar",
+    "org.gnome.Contacts": "contacts", "org.gnome.Weather": "weather", "org.gnome.Maps": "maps",
+    "org.gnome.SystemMonitor": "activity-monitor", "org.gnome.Characters": "characters",
+    "org.gnome.Console": "terminal", "org.gnome.Totem": "videos", "org.gnome.Showtime": "videos", "org.gnome.Snapshot": "camera",
     "org.gnome.SoundRecorder": "recorder", "org.gnome.FileRoller": "archives", "org.gnome.Geary": "mail",
     "org.gnome.Shotwell": "photos", "shotwell": "photos", "code": "code", "vscode": "code", "com.microsoft.VSCode": "code", "com.google.Chrome": "chrome",
     "org.heapos.Store": "store", "org.heapos.Settings": "settings", "org.heapos.Installer": "installer",

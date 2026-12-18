@@ -204,7 +204,7 @@ in {
   environment.systemPackages = [ power screenshot clipboard apps dock icons pkgs.whitesur-icon-theme ] ++ (with pkgs; [
     nwg-drawer gtk3 fuzzel mako swaybg swayosd hypridle
     brightnessctl playerctl hyprsunset hyprpicker wf-recorder networkmanagerapplet pavucontrol udiskie cliphist wl-clipboard
-    libnotify xdg-user-dirs adw-gtk3 adwaita-icon-theme glib gsettings-desktop-schemas
+    libnotify xdg-user-dirs adw-gtk3 adwaita-icon-theme nixos-icons glib gsettings-desktop-schemas
   ]);
   fonts.packages = with pkgs; [ inter noto-fonts noto-fonts-color-emoji nerd-fonts.jetbrains-mono ];
 }

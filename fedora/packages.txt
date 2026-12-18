@@ -122,6 +122,7 @@ gsettings-desktop-schemas
 dconf
 adw-gtk3-theme
 adwaita-icon-theme
+fedora-logos
 librsvg2
 rsms-inter-fonts
 google-noto-sans-fonts

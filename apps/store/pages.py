@@ -9,6 +9,7 @@ from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
 import appstream  # noqa: E402
 import operations  # noqa: E402
+import packages  # noqa: E402
 import system  # noqa: E402
 import widgets  # noqa: E402
 from state import SOURCE_NAMES  # noqa: E402
@@ -75,7 +76,7 @@ class CategoryPage(Page):
     def build(self):
         box = widgets.column()
         box.append(self.cards(self.win.catalog.in_category(self.category.id)))
-        box.append(widgets.label("Looking for something else? Type to search all of Flathub.",
+        box.append(widgets.label("Looking for something else? Type to search %s packages and all of Flathub." % packages.EDITION,
                                  "dim-label", wrap=True))
         return box
 
@@ -85,26 +86,54 @@ class SearchPage(Page):
         self.query = ""
         self.results = None    # Flathub apps, or None while searching
         self.problem = ""
+        self.packages = None   # the system's own packages (dnf or nixpkgs), or None while searching
+        self.package_problem = ""
         super().__init__(win, "Search")
 
     def update_results(self, query, results=None, problem=""):
+        """A new query (nothing found yet), or the Flathub answer to it."""
+        if query != self.query:
+            self.packages, self.package_problem = None, ""
         self.query, self.results, self.problem = query, results, problem
         self.refresh()
+
+    def update_packages(self, query, packages, problem=""):
+        if query == self.query:
+            self.packages, self.package_problem = packages, problem
+            self.refresh()
 
     def build(self):
         catalog = self.win.catalog
         box = widgets.column()
         curated = catalog.search(self.query)
-        more = []
+        more, from_system = [], []
         for app in self.results or []:
             known = catalog.by_flathub(app.flathub)
             if known is None:
                 more.append(app)
             elif known not in curated:
                 curated.append(known)
+        for app in self.packages or []:
+            known = catalog.by_nix(app.nix)
+            if known is None:
+                from_system.append(app)
+            elif known not in curated:
+                curated.append(known)
         if curated:
             box.append(widgets.label("Apps", "title-2"))
             box.append(self.cards(curated))
+        if packages.present() and len(self.query) >= 2:
+            box.append(widgets.label("From %s" % packages.EDITION, "title-2"))
+            if self.package_problem:
+                box.append(widgets.banner(self.package_problem))
+            elif self.packages is None:
+                box.append(widgets.waiting("Searching %s packages. The first search can take a minute." %
+                                           packages.EDITION))
+            elif from_system:
+                box.append(self.cards(from_system))
+            else:
+                box.append(widgets.label("No other %s package matches “%s”." % (packages.EDITION, self.query),
+                                         "dim-label", wrap=True))
         box.append(widgets.label("More from Flathub", "title-2"))
         if len(self.query) < 2:
             box.append(widgets.label("Type at least two letters to search Flathub.", "dim-label"))
@@ -121,7 +150,7 @@ class SearchPage(Page):
         return box
 
     def _retry(self):
-        widget = widgets.button("Try again", lambda: self.win.search_flathub(self.query))
+        widget = widgets.button("Try again", lambda: self.win.search_everywhere(self.query))
         widget.set_halign(Gtk.Align.START)
         return widget
 

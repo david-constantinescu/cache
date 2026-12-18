@@ -69,15 +69,16 @@ class Windows(Base):
 
     def test_names_are_short_and_lower_case(self):
         self.assertEqual(docklib.simple_name("x", "Firefox Developer Edition"), "firefox")
+        self.assertEqual(docklib.simple_name("firefox-devedition", "Firefox Developer Edition"), "firefox-dev")
         self.assertEqual(docklib.simple_name("x", "Visual Studio Code (Insiders)"), "visual studio code")
         self.assertEqual(docklib.simple_name("x", "GNOME Maps"), "maps")
-        self.assertEqual(docklib.simple_name("org.gnome.TextEditor", "Text Editor"), "text")
+        self.assertEqual(docklib.simple_name("org.gnome.TextEditor", "Text Editor"), "textedit")
 
     def test_desktop_files_get_the_same_names(self):
         import names
         text = "[Desktop Entry]\nName=Text Editor\nName[ro]=Editor de text\nExec=x\n[Desktop Action new]\nName=New Window\n"
         self.assertEqual(names.rename(text, "org.gnome.TextEditor"),
-                         "[Desktop Entry]\nName=text\nExec=x\n[Desktop Action new]\nName=New Window\n")
+                         "[Desktop Entry]\nName=textedit\nExec=x\n[Desktop Action new]\nName=New Window\n")
 
     def test_dots_raising_and_cycling(self):
         windows = [window("a", "0x1", 0), window("a", "0x2", 5), window("a", "0x3", 2)]

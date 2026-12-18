@@ -13,6 +13,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
 import flatpak  # noqa: E402
+import packages  # noqa: E402
 import messages  # noqa: E402
 import operations  # noqa: E402
 import pages  # noqa: E402
@@ -237,14 +238,28 @@ class StoreWindow(Adw.ApplicationWindow):
 
     def _search_due(self, query):
         self._search_timer = 0
-        self.search_flathub(query)
+        self.search_everywhere(query)
         return GLib.SOURCE_REMOVE
 
-    def search_flathub(self, query):
+    def search_everywhere(self, query):
+        """Flathub and the system's own packages, at the same time. Each answer appears when it is ready."""
         self._search_round += 1
         round_number = self._search_round
         page = self._search_page
         page.update_results(query)
+        if packages.present():
+            def packages_done(result, error):
+                if round_number != self._search_round:
+                    return
+                if error is None:
+                    code, out, err = result
+                    if code == 0:
+                        page.update_packages(query, packages.parse_search(out, query))
+                        return
+                    error = err if code is None else messages.explain(code, err.splitlines())
+                page.update_packages(query, [], "Couldn't search %s packages. %s" % (packages.EDITION, error))
+
+            in_background(lambda: flatpak.capture(packages.search_argv(query), timeout=300), packages_done)
 
         def done(result, error):
             if round_number != self._search_round:

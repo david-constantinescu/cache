@@ -82,6 +82,29 @@ class FlatpakTest(unittest.TestCase):
                          ["com.spotify.Client", "org.example.Both"])
         self.assertEqual(flatpak.parse_search("No matches found\n"), [])
 
+    def test_package_search_fedora(self):
+        import packages
+        packages.FEDORA = True
+        text = ("htop\tInteractive process viewer\nhtop-devel\tHeaders\npcp-htop\tPCP viewer\n"
+                "python3-htop\tBinding\nhtop\tInteractive process viewer\nlibhtop\tx\n")
+        found = packages.parse_search(text, "htop")
+        self.assertEqual([a.nix for a in found], ["htop", "pcp-htop"])
+        self.assertEqual(found[0].id, "nix:htop")
+        argv = packages.search_argv("  -htop viewer ")
+        self.assertEqual(argv[-1], "*htop*viewer*")
+        self.assertIn("repoquery", argv)
+
+    def test_package_search_nix(self):
+        import packages
+        packages.FEDORA = False
+        text = ('{"legacyPackages.x86_64-linux.htop": {"pname": "htop", "description": "A viewer"},'
+                ' "legacyPackages.x86_64-linux.htop-vim": {"description": ""},'
+                ' "legacyPackages.x86_64-linux.python3-x": {"description": "no"}}')
+        found = packages.parse_search(text, "htop")
+        self.assertEqual([a.nix for a in found], ["htop", "htop-vim"])
+        self.assertEqual(found[0].summary, "A viewer")
+        self.assertEqual(packages.parse_search("not json", "x"), [])
+
     def test_search_query_cannot_be_an_option(self):
         self.assertEqual(flatpak.search_argv("--help")[-1], "help")
 
