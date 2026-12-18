@@ -25,7 +25,7 @@ flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/
 # (usbmuxd is started by udev when a phone is plugged in)
 systemctl enable NetworkManager systemd-resolved bluetooth greetd keyd cups avahi-daemon tailscaled \
   fstrim.timer power-profiles-daemon akmods heap-live heap-broadcom-wl heap-wifi-on heap-update.timer \
-  heap-flatpaks heap-names.path heap-nvidia mbpfan ydotool
+  heap-flatpaks.timer heap-names.path heap-nvidia.timer mbpfan ydotool
 # an unattended kernel update must rebuild the Wi-Fi driver
 [ -x /usr/lib/kernel/install.d/95-akmodsposttrans.install ]
 systemctl set-default graphical.target

@@ -88,7 +88,8 @@ configure_system() {
     echo "UUID=$(blkid -s UUID -o value "$esp") /boot/efi vfat umask=0077 0 2"
   } > "$mnt/etc/fstab"
   if [ -n "$luks_uuid" ]; then
-    echo "heaproot UUID=$luks_uuid none discard" > "$mnt/etc/crypttab"
+    # the same name as rd.luks.uuid= gives it, or systemd tries to unlock the drive a second time
+    echo "luks-$luks_uuid UUID=$luks_uuid none discard" > "$mnt/etc/crypttab"
   fi
 
   printf '%s\n' "$host_name" > "$mnt/etc/hostname"
