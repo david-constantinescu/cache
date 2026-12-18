@@ -8,6 +8,6 @@ profile_heap() {
 	kernel_flavors="lts"
 	kernel_cmdline="console=tty0 quiet"
 	hostname="heaplite"
-	apkovl="aports/scripts/genapkovl-heap.sh"
+	apkovl="/home/build/aports/scripts/genapkovl-heap.sh"
 	apks="$apks $(grep -v '^#' /home/build/packages.txt | tr '\n' ' ')"
 }

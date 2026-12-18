@@ -19,14 +19,15 @@ mkdir -p "$out"
   cp /src/lite/packages.txt packages.txt
   cp /src/lite/mkimg.heap.sh /src/lite/genapkovl-heap.sh aports/scripts/
   # the check for names Alpine does not have, before the long part
+  sudo apk update -q
   missing=0
   for p in $(grep -v "^#" packages.txt); do
-    apk search -q -e "$p" >/dev/null 2>&1 && [ -n "$(apk search -e "$p")" ] || { echo "NOT IN ALPINE: $p"; missing=1; }
+    [ -n "$(apk search -e "$p")" ] || { echo "NOT IN ALPINE: $p"; missing=1; }
   done
   [ "$missing" = 0 ] || { echo "fix packages.txt"; exit 1; }
   cd aports/scripts
   sh mkimage.sh --tag lite --outdir /out --arch '"$arch"' \
-    --repository https://dl-cdn.alpinelinux.org/alpine/v3.21/main \
-    --repository https://dl-cdn.alpinelinux.org/alpine/v3.21/community --profile heap
+    --repository https://dl-cdn.alpinelinux.org/alpine/v3.22/main \
+    --repository https://dl-cdn.alpinelinux.org/alpine/v3.22/community --profile heap
 '
 ls -l "$out"
