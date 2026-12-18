@@ -129,7 +129,8 @@ case "$action" in
     fi
     rm -f "$hold"
     commit "Update"
-    if command -v flatpak >/dev/null; then flatpak update --system -y --noninteractive || true; fi ;;
+    if command -v flatpak >/dev/null; then flatpak update --system -y --noninteractive || true; fi
+    if command -v fwupdmgr >/dev/null; then fwupdmgr refresh --force >/dev/null 2>&1 || true; fwupdmgr update -y --no-reboot-check --no-metadata-check || true; fi ;;
   connect)
     connect "${2:-}" ;;
   rebuild)

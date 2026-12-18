@@ -69,14 +69,42 @@ Afterwards, from any SSH session (Fedora edition): `heap ssh status`, `heap ssh 
 ## Use
 
 - Super+Space: search. Super+S: store. Super+,: settings. Super+T: terminal. Super+Q: close.
-- `heap install NAME`, `heap remove NAME`, `heap update`, `heap rollback`.
 - The computer sleeps after 15 idle minutes or when the lid closes, and asks for your password on wake.
+
+### The `heap` command
+
+| Command | What it does |
+|---|---|
+| `heap install NAME...` / `heap remove NAME...` | add or remove apps (common names such as `firefox-dev`, `textedit`) |
+| `heap search WORD` / `heap info NAME` / `heap list` | find apps in the catalog, nixpkgs or dnf, and Flathub |
+| `heap update` (same as `heap upgrade`) | everything below, in one go |
+| `heap rebuild` | apply `/etc/heap` as it is now, without updating anything |
+| `heap rollback` | undo the last change (NixOS: previous generation; Fedora: the snapshot taken before it) |
+| `heap set KEY VALUE` | `autoUpdate autoLogin nvidia nonfree ssh sshPassword sshKey timeZone keyboard drivers` |
+| `heap connect git@github.com:OWNER/NAME.git` | let this computer fetch HeapOS's own code from a private repository |
+| `heap ssh ...` (Fedora edition) | remote access, see above |
+
+Every change is made by `heap-helper`, the only program that changes the system. It runs as root through
+sudo or pkexec, takes one change at a time, and commits each applied change to the git history in `/etc/heap`.
 
 ## Updates
 
-Packages update on their own. For HeapOS's own changes to arrive too, run `heap connect git@github.com:OWNER/NAME.git` once on the
-installed computer and add the key it prints to this repository (Settings > Deploy keys, read-only).
-Whatever is pushed to `main` is then installed with administrator rights, so guard the GitHub account.
+`heap update` (and the automatic update, which runs hourly when Automatic updates is on) does all of this:
+
+1. If the computer is connected (see below), fetches HeapOS's own code: desktop, store, scripts and modules.
+   Your choices in `/etc/heap/local/` and your package list are never replaced.
+2. Updates the system. NixOS: `nix flake update`, then a rebuild of `/etc/heap` and a switch. Fedora: a snapshot,
+   then `dnf upgrade --refresh`.
+3. Updates the Flatpak apps (Flathub).
+4. Updates firmware through fwupd, when the hardware has any. Some firmware needs a restart to finish.
+
+If step 1 or 2 fails, the current versions are kept. Steps 3 and 4 never fail the update.
+
+Without `heap connect`, only packages, Flatpaks and firmware update. To receive HeapOS's own changes too, run
+`heap connect git@github.com:OWNER/NAME.git` once on the installed computer and add the key it prints to that repository
+(Settings > Deploy keys, read-only). Whatever is pushed to `main` is then installed with administrator rights,
+so guard the GitHub account. The configuration itself lives in `/etc/heap` on the computer, and rebuilds use that
+folder, not GitHub.
 
 ## The Fedora edition
 
@@ -103,3 +131,30 @@ Build the ISO on an x86_64 machine with Nix:
     nix build .#nixosConfigurations.installer.config.system.build.isoImage
 
 Tests: `python3 -m unittest discover -s tests -p '*_test.py'`.
+
+## What is in the repository
+
+| Path | Contents |
+|---|---|
+| `apps/` | the HeapOS apps (Python and GTK): `dock` (top bar, control center, app switcher), `launcher` (search), `store`, `settings`, `welcome` (first-run), `installer`, `theme`, `webicons` |
+| `desktop/` | Hyprland, hypridle and hyprlock configuration |
+| `modules/` | the NixOS modules: base, desktop, drivers, extra firmware and drivers, NVIDIA, updates, SSH and server |
+| `hosts/`, `installer/`, `flake.nix` | the system definition and the live installer stick for the NixOS edition |
+| `scripts/` | `install.sh` (the install engine), `helper.sh` and `heap.sh`, `remote.sh` (`heap-remote`), `firstboot-server.sh` |
+| `fedora/` | the Fedora edition: container build, package lists, extra repositories, its own helper and installer glue |
+| `packages.json` | the apps installed through `heap install` |
+| `docs/CONTRACTS.md` | the interfaces between the installer, the engine and the helper |
+| `tests/` | unit tests, and `tests/vm/` for booting an ISO in a virtual machine |
+| `assets/` | wallpapers, logos and icons |
+
+## Two editions, one desktop
+
+Both editions share `apps/` and `desktop/`. The installed computer says which one it is in
+`/usr/share/heapos/edition` (Fedora only). The top bar shows the Nix or Fedora logo to match.
+
+## The installer
+
+Boot the stick, and the live desktop opens a graphical installer: Wi-Fi, keyboard, drive, account, colours, options
+(drivers, encryption, remote access, desktop or server), then a summary. `sudo heap-install --help` shows the same
+choices as flags, for scripted or SSH installs. Wi-Fi works on the stick for the 2012 MacBook Pro. Extra
+non-free firmware can be added from the installer's Options.

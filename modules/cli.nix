@@ -4,7 +4,7 @@ let
   wanted = builtins.fromJSON (builtins.readFile ../packages.json);
   helper = pkgs.writeShellApplication {
     name = "heap-helper";
-    runtimeInputs = [ pkgs.jq pkgs.git pkgs.util-linux pkgs.coreutils config.nix.package config.system.build.nixos-rebuild pkgs.flatpak pkgs.openssh ];
+    runtimeInputs = [ pkgs.jq pkgs.git pkgs.util-linux pkgs.coreutils config.nix.package config.system.build.nixos-rebuild pkgs.flatpak pkgs.fwupd pkgs.openssh ];
     text = builtins.readFile ../scripts/helper.sh;
   };
   heap = pkgs.writeShellApplication {
