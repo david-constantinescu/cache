@@ -66,3 +66,7 @@ window.switcher { background: none; }
 }
 .switcher-box button.cell { padding: 10px; border-radius: 16px; }
 .switcher-box button.cell.chosen { background: rgba(255, 255, 255, 0.16); }
+
+/* the sheet that catches a click outside the control center: nearly clear, as a wholly clear surface is
+   not kept by the compositor */
+window.catcher { background: rgba(0, 0, 0, 0.01); }

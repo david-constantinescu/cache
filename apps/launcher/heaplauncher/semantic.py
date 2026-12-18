@@ -23,7 +23,8 @@ _STOP = frozenset("a an and the of to for in on at with my me i is it this that 
 
 # Words that mean the same thing for our purposes: any of them in an item, or in a query, stands for the concept.
 CONCEPTS = {
-    "web": "browser web internet website surf online www chromium firefox chrome safari explore webpage",
+    "web": "browser browsing browse web internet website surf online www chromium firefox chrome safari explore "
+           "webpage",
     "mail": "mail email e-mail inbox message messages outlook thunderbird compose letter",
     "chat": "chat messenger messaging whatsapp discord telegram signal talk conversation voip call calls",
     "video-call": "video call meeting zoom conference webcam facetime teams",
@@ -38,7 +39,7 @@ CONCEPTS = {
     "video": "video videos movie movies film films player vlc mpv media clip stream streaming youtube",
     "music": "music song songs audio listen playlist spotify itunes album podcast radio player sound-player",
     "audio-edit": "record recording microphone voice audacity podcast mix recorder",
-    "files": "file files folder folders manager nautilus explorer finder browse documents downloads directory disk",
+    "files": "file files folder folders manager nautilus explorer finder documents downloads directory disk",
     "archive": "archive zip unzip extract compress compressed rar tar gz 7z",
     "terminal": "terminal console shell command commandline cmd bash zsh prompt ptyxis konsole tty ssh",
     "calc": "calculator calculate math maths arithmetic sum compute number numbers",

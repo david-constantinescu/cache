@@ -159,6 +159,30 @@ class BatteryCard(Gtk.Box):
 
 # ---------------------------------------------------------------- the panel
 
+class Catcher(Gtk.Window):
+    """An invisible sheet over the screen, under the panel, while the panel is open.
+
+    A click on it closes the panel. The compositor does not take the keyboard from a panel when the click
+    lands on the window that already had the focus, so losing focus alone is not enough to notice a click
+    elsewhere. The bar stays uncovered, so its buttons (and the one that opened the panel) still work."""
+
+    def __init__(self, on_click):
+        super().__init__(application=Gtk.Application.get_default(), decorated=False, title="")
+        self.add_css_class("catcher")
+        Layer.init_for_window(self)
+        Layer.set_namespace(self, "heap-catcher")
+        Layer.set_layer(self, Layer.Layer.TOP)
+        for edge in (Layer.Edge.TOP, Layer.Edge.BOTTOM, Layer.Edge.LEFT, Layer.Edge.RIGHT):
+            Layer.set_anchor(self, edge, True)
+        Layer.set_margin(self, Layer.Edge.TOP, BAR)
+        Layer.set_exclusive_zone(self, -1)
+        Layer.set_keyboard_mode(self, Layer.KeyboardMode.NONE)
+        for button in (1, 2, 3):
+            click = Gtk.GestureClick(button=button)
+            click.connect("pressed", lambda *_: on_click())
+            self.add_controller(click)
+
+
 class Panel(Gtk.Window):
     """A panel that hangs from the bar at the right edge of the screen, touching the edge."""
 
@@ -176,6 +200,7 @@ class Panel(Gtk.Window):
         Layer.set_exclusive_zone(self, -1)  # placed by the margin, whatever the bar reserves
         Layer.set_keyboard_mode(self, Layer.KeyboardMode.ON_DEMAND)
         self.was_active = False
+        self.catcher = None
         self.status_changed, self.prefs_path = status_changed, prefs_path
         self.layout = controls.clean_layout(docklib.load_prefs(prefs_path)["controls"])
         self.editing, self.selected, self.widgets, self.pages = False, None, {}, {}
@@ -201,10 +226,15 @@ class Panel(Gtk.Window):
         self.main.add_controller(click)
 
     def popup(self):
+        if self.catcher is None:
+            self.catcher = Catcher(self.popdown)
+        self.catcher.present()
         self.present()
 
     def popdown(self):
         self.set_visible(False)
+        if self.catcher is not None:
+            self.catcher.set_visible(False)
 
     def toggle(self):
         if self.get_visible():

@@ -25,6 +25,7 @@ APPS = [
     app("vlc.desktop", "VLC media player", "Multimedia player", [], "Play videos", ["AudioVideo", "Player"]),
     app("terminal.desktop", "Terminal", "Terminal", ["console", "shell"], "Use the command line",
         ["System", "TerminalEmulator"]),
+    app("files.desktop", "Files", "File Manager", [], "Access and organize files", ["Utility", "FileManager"]),
     app("docs.desktop", "Document Viewer", "", ["pdf"], "View PDF documents", ["Office", "Viewer"]),
 ]
 

@@ -8,7 +8,7 @@ from .ranking import score
 MAX_RESULTS = 8
 MAX_FILES = 5
 APP_BONUS, ACTION_BONUS, RECENT_BONUS = 12, 8, 6
-SEMANTIC_BASE, SEMANTIC_RANGE = 18, 30   # meaning alone ranks below a good match on the name
+SEMANTIC_BASE, SEMANTIC_RANGE, SEMANTIC_APP = 18, 30, 10   # meaning alone ranks below a good match on the name
 
 
 @dataclass
@@ -172,7 +172,7 @@ class Engine:
                     continue
                 value = SEMANTIC_BASE + SEMANTIC_RANGE * similarity + self.usage.boost(key)
                 if key in apps:
-                    results.append(self._app(apps[key], value))
+                    results.append(self._app(apps[key], value + SEMANTIC_APP))  # what you are after is usually an app
                 elif key in actions and not actions[key].confirm:
                     results.append(self._action(actions[key], value))
         results += self._files(query)
