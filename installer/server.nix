@@ -62,7 +62,7 @@ in {
   networking.hostName = "heap-server-installer";
   networking.networkmanager.enable = true;
   services.openssh.settings = { PasswordAuthentication = lib.mkForce true; PermitEmptyPasswords = lib.mkForce false; PermitRootLogin = lib.mkForce "no"; };
-  services.avahi = { enable = true; nssmdns4 = true; publish = { enable = true; addresses = true; }; };
+  services.avahi = { enable = true; nssmdns4 = true; settings.publish = { "disable-publishing" = false; "publish-addresses" = true; }; };
   zramSwap.enable = true;
   console.earlySetup = true;
 

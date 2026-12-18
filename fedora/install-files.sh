@@ -89,6 +89,7 @@ install -m755 "$src/scripts/super.sh" "$root/usr/bin/heap-super"
 sed -i '1i #!/bin/bash' "$root/usr/bin/heap-install"
 chmod 755 "$root/usr/bin/heap-install"
 
+install -Dm644 "$src/desktop/mako.conf" "$root/etc/xdg/mako/config"
 for conf in hyprland.lua hypridle.conf hyprlock.conf; do
   install -Dm644 "$src/desktop/$conf" "$root/etc/xdg/hypr/$conf"
 done

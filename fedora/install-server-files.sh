@@ -37,7 +37,7 @@ find "$share" -name __pycache__ -type d -prune -exec rm -rf {} +
 sed -i '1i #!/bin/bash' "$root/usr/bin/heap-install"
 chmod 755 "$root/usr/bin/heap-install"
 cp "$src/fedora/files/usr/lib/systemd/system/heap-update.service" "$src/fedora/files/usr/lib/systemd/system/heap-update.timer" "$root/usr/lib/systemd/system/"
-cp "$src/fedora/files/usr/lib/systemd/system/heap-live.service" "$root/usr/lib/systemd/system/"
+sed "/^Before=/s/greetd.service //" "$src/fedora/files/usr/lib/systemd/system/heap-live.service" > "$root/usr/lib/systemd/system/heap-live.service"
 cp "$src/fedora/files/usr/lib/sysusers.d/heapos.conf" "$root/usr/lib/sysusers.d/" 2>/dev/null || true
 : > "$root/etc/heap/server"
 [ -f "$root/etc/heap/packages.json" ] || echo '[]' > "$root/etc/heap/packages.json"

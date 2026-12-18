@@ -196,7 +196,7 @@ in {
         ignore: true
   '';
 
-  environment.etc."xdg/mako/config".source = ../fedora/files/etc/xdg/mako/config;
+  environment.etc."xdg/mako/config".source = ../desktop/mako.conf;
   environment.etc."xdg/hypr/hyprland.lua".source = ../desktop/hyprland.lua;
   environment.etc."xdg/hypr/hypridle.conf".source = ../desktop/hypridle.conf;
   environment.etc."xdg/hypr/hyprlock.conf".source = ../desktop/hyprlock.conf;
