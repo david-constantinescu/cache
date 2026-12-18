@@ -123,6 +123,32 @@ class Helper(unittest.TestCase):
         self.assertEqual(self.read("packages.json"), ["gnome-mines"])
 
     @unittest.skipUnless(shutil.which("jq"), "needs jq")
+    def test_an_update_that_changes_nothing_leaves_no_snapshot(self):
+        snapshots = os.path.join(self.tmp, "snapshots")
+        packages = os.path.join(self.tmp, "rpms")
+        with open(packages, "w") as handle:
+            handle.write("kernel-1\n")
+        fakes = {"rpm": "cat %s" % packages, "findmnt": "exit 0",
+                 "btrfs": 'case "$3" in snapshot) mkdir -p "$5" ;; delete) rmdir "$4" ;; esac',
+                 "date": "echo 20261218-010101", "flatpak": "exit 0"}
+        for name, body in fakes.items():
+            path = os.path.join(self.tmp, "bin", name)
+            with open(path, "w") as handle:
+                handle.write("#!/bin/sh\n%s\n" % body)
+            os.chmod(path, 0o755)
+        with open(self.script) as handle:
+            script = handle.read().replace("snapshots=/var/lib/heap-snapshots", "snapshots=" + snapshots)
+        with open(self.script, "w") as handle:
+            handle.write(script)
+        self.env["HEAP_KEYS"] = os.path.join(self.tmp, "keys")
+        self.helper("update")
+        self.assertEqual(os.listdir(snapshots), [])
+        with open(os.path.join(self.tmp, "bin", "dnf"), "w") as handle:  # this time something arrives
+            handle.write("#!/bin/sh\necho kernel-2 >> %s\n" % packages)
+        self.helper("update")
+        self.assertEqual(os.listdir(snapshots), ["20261218-010101"])
+
+    @unittest.skipUnless(shutil.which("jq"), "needs jq")
     def test_a_setting_is_written(self):
         self.helper("set", "drivers", "")
         self.assertEqual(self.read("local/machine.json"), {"drivers": []})

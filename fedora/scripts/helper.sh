@@ -39,16 +39,35 @@ change_list() { # jq-filter names...
 
 root_device() { findmnt -n -o SOURCE / | sed 's/\[.*//'; }
 
+made=""
 snapshot() {
   findmnt -n -t btrfs / >/dev/null || return 0
   mkdir -p "$snapshots"
   local name
   name="$snapshots/$(date +%Y%m%d-%H%M%S)"
   btrfs -q subvolume snapshot / "$name" || return 0
-  # keep the last three
-  find "$snapshots" -mindepth 1 -maxdepth 1 | sort | head -n -3 | while read -r old; do
+  made=$name
+}
+
+# keep the last three
+prune() {
+  find "$snapshots" -mindepth 1 -maxdepth 1 2>/dev/null | sort -r | tail -n +4 | while read -r old; do
     btrfs -q subvolume delete "$old" || true
   done
+}
+
+# what an update can change: the packages and HeapOS's own files
+system_state() {
+  rpm -qa --qf '%{NEVRA}\n' | sort | cksum
+  git -C "$keys/src" rev-parse HEAD 2>/dev/null || true
+}
+
+# Updates are looked for every hour. A snapshot after which nothing changed is thrown away, so that
+# it never pushes out the one from before the last real update.
+keep_snapshot_if_changed() { # state from before
+  if [ -n "$made" ] && [ "$(system_state)" = "$1" ]; then btrfs -q subvolume delete "$made" || true; fi
+  made=""
+  prune
 }
 
 fetch_code() {
@@ -131,9 +150,11 @@ case "$action" in
     rename_apps ;;
   update)
     echo "Checking for updates..."
+    before=$(system_state)
     snapshot
     fetch_code && apply_files
-    dnf -y upgrade --refresh || die "Update failed, keeping the current versions."
+    dnf -y upgrade --refresh || { keep_snapshot_if_changed "$before"; die "Update failed, keeping the current versions."; }
+    keep_snapshot_if_changed "$before"
     rm -f "$hold"
     if command -v flatpak >/dev/null; then flatpak update --system -y --noninteractive || true; fi
     rename_apps ;;
@@ -166,12 +187,12 @@ case "$action" in
             "$(jq -r .user "$machine")" >> /etc/greetd/config.toml
         fi ;;
       nvidia)
-        snapshot
+        snapshot; prune
         if [ "$value" = true ]; then dnf -y install akmod-nvidia && akmods --force && dracut --regenerate-all --force
         else dnf -y remove 'akmod-nvidia*' 'kmod-nvidia*' 'xorg-x11-drv-nvidia*'; fi
         rm -f "$dir/want-nvidia" ;;
       nonfree)
-        snapshot
+        snapshot; prune
         if [ "$value" = true ]; then rm -f "$dir/no-nonfree"; dnf -y install broadcom-wl akmod-wl && akmods --force
         else : > "$dir/no-nonfree"; dnf -y remove broadcom-wl akmod-wl 'kmod-wl*'; fi ;;
       timeZone) timedatectl set-timezone "$value" ;;

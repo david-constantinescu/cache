@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Drive a HeapOS test VM on the build host: UEFI, KVM, a qcow2 disk only (never a real drive).
 
-  vm.py start [--iso PATH] [--fresh]   boot (from the image first if --iso is given)
+  vm.py start [--iso PATH [--usb]] [--fresh]   boot (from the image first if --iso is given)
   vm.py shot FILE.png                  screenshot
   vm.py key KEY [KEY...]               press keys together, e.g. vm.py key meta_l spc
   vm.py type "text"                    type text (US layout)
@@ -63,7 +63,10 @@ def start(args):
            "-device", "virtio-vga", "-device", "qemu-xhci", "-device", "usb-tablet", "-device", "usb-kbd",
            "-display", "none", "-serial", f"file:{DIR}/serial.log",
            "-qmp", f"unix:{QMP},server=on,wait=off", "-daemonize", "-pidfile", f"{DIR}/pid"]
-    if iso:
+    if iso and "--usb" in args:  # the way a written USB stick starts
+        cmd += ["-drive", f"if=none,id=stick,format=raw,readonly=on,file={iso}",
+                "-device", "usb-storage,drive=stick,bootindex=1,removable=on"]
+    elif iso:
         cmd += ["-drive", f"if=none,id=cd,media=cdrom,readonly=on,file={iso}",
                 "-device", "ide-cd,drive=cd,bootindex=1"]
     subprocess.run(cmd, check=True)

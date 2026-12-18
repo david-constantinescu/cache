@@ -62,15 +62,15 @@ Whatever is pushed to `main` is then installed with administrator rights, so gua
 ## The Fedora edition
 
 The same desktop and apps on Fedora 45, in `fedora/`. Build the ISO on a Linux computer with Docker
-(about 40 GB free, 4 GB of memory plus swap, nothing runs privileged):
+(about 100 GB free, 4 GB of memory plus swap, nothing runs privileged):
 
     ./fedora/build.sh
 
 It differs from the NixOS edition in these ways:
 
 - Installing copies the system on the stick to the drive, so it needs no internet.
-- Updates are `dnf` and Flathub. A snapshot is taken before each one and `heap rollback` returns to
-  the latest; this covers the system, not the kernel menu's older entries the way NixOS generations do.
+- Updates are `dnf` and Flathub. When one changes something, a snapshot from just before it is kept and
+  `heap rollback` returns there. That includes `/etc` (passwords, saved Wi-Fi), not your home folder.
 - The web apps run in Google Chrome. Notes, Reminders and Rnote are fetched from Flathub at the first
   start with internet.
 - Software Fedora does not ship comes from Mozilla, Google, Microsoft and Anthropic, from RPM Fusion
