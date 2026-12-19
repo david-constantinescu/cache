@@ -271,6 +271,26 @@ class Heap(unittest.TestCase):
             self.assertEqual(done.returncode, 2, name)
         self.assertEqual(self.calls(), "")
 
+    def test_a_pack_expands_to_what_alpine_has(self):
+        packs = os.path.join(self.root, "heap", "packs")
+        os.makedirs(packs)
+        with open(os.path.join(packs, "demo-pack.json"), "w", encoding="utf-8") as handle:
+            json.dump({"description": "d", "apk": ["nmap", "gone-tool", "gdb"]}, handle)
+        # an apk that knows nmap and gdb only
+        with open(os.path.join(self.bin, "apk"), "w", encoding="utf-8") as handle:
+            handle.write('#!/bin/sh\necho "apk $*" >> %s\n'
+                         'if [ "$1" = search ]; then for a; do case "$a" in nmap|gdb) echo "$a-1.0";; esac; done; fi\n'
+                         'exit 0\n' % self.log)
+        done = sh(self.helper, "install", "demo-pack", "htop", env=self.env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("skipping gone-tool: not in this release", done.stdout)
+        self.assertIn("apk add --no-progress nmap gdb htop", self.calls())
+        self.assertEqual(self.packages(), ["gdb", "htop", "nmap"])
+        done = sh(self.helper, "remove", "demo-pack", env=self.env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("apk del --no-progress nmap gdb", self.calls())
+        self.assertEqual(self.packages(), ["htop"])
+
     def test_heap_command_search_uses_apk(self):
         script = os.path.join(ROOT, "lite/scripts/heap.sh")
         done = sh(script, "search", "htop", env=self.env)
