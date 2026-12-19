@@ -29,59 +29,77 @@ import docklib  # noqa: E402
 import labwc  # noqa: E402
 import wm  # noqa: E402
 
-LSWT = json.dumps({"toplevels": [
-    {"title": "Files", "app-id": "thunar", "state": {"activated": False, "minimized": False}},
-    {"title": "~ : foot", "app-id": "foot", "state": {"activated": True, "minimized": False}},
-    {"title": "gone", "app-id": "hidden", "state": {"minimized": True}},
-    {"title": "no id", "app-id": "", "state": {}},
-]})
+# what `lswt -c ait` printed on a real labwc (1.0), plus a title with commas and a window without an app id
+LSWT = ("foot,d0adefe595339680ea90ffc699bff984,foot\n"
+        "thunar,aaaa,Files, Pictures, 2026\n"
+        "hidden,bbbb,gone\n"
+        ",cccc,no id\n"
+        "garbage line\n")
+
+
+def windows_with_active(app):
+    windows = labwc.parse_list(LSWT)
+
+    class Done:
+        def __init__(self, code):
+            self.returncode = code
+    asked = []
+
+    def run(argv, **kw):
+        asked.append(argv)
+        selector = argv[3]
+        return Done(0 if selector == r"app_id:^%s$" % app else 1)
+    labwc.active(windows, run)
+    return windows, asked
 
 
 class Parse(unittest.TestCase):
-    def test_reads_lswt_json(self):
+    def test_reads_lswt_lines(self):
         windows = labwc.parse_list(LSWT)
-        self.assertEqual([w["app"] for w in windows], ["thunar", "foot", "hidden", ""])
-        self.assertTrue(windows[1]["activated"])
-        self.assertTrue(windows[2]["minimized"])
-
-    def test_watch_output_is_several_documents_the_last_counts(self):
-        first = json.dumps({"toplevels": [{"title": "a", "app-id": "a", "state": {}}]})
-        windows = labwc.parse_list(first + "\n" + LSWT)
-        self.assertEqual(len(windows), 4)
+        self.assertEqual([w["app"] for w in windows], ["foot", "thunar", "hidden", ""])
+        self.assertEqual(windows[1]["title"], "Files, Pictures, 2026")  # commas in a title stay in the title
+        self.assertEqual(windows[0]["id"], "d0adefe595339680ea90ffc699bff984")
 
     def test_junk_is_an_empty_list(self):
         self.assertEqual(labwc.parse_list("not json"), [])
         self.assertEqual(labwc.parse_list(""), [])
 
+    def test_the_active_window_is_asked_of_wlrctl(self):
+        windows, asked = windows_with_active("thunar")
+        self.assertEqual([w["activated"] for w in windows], [False, True, False, False])
+        self.assertEqual(asked[0][:4], ["wlrctl", "toplevel", "find", r"app_id:^foot$"])
+        self.assertEqual(len(asked), 2)  # it stops at the one that has the keyboard
+
 
 class Clients(unittest.TestCase):
+    def clients(self, app="foot"):
+        windows, _asked = windows_with_active(app)
+        return labwc.to_clients(windows, labwc.History())
+
     def test_same_shape_as_hyprland(self):
-        clients = labwc.to_clients(labwc.parse_list(LSWT), labwc.History())
+        clients = self.clients()
         by_class = {c["class"]: c for c in clients}
         self.assertNotIn("", by_class)  # a window with no app id is not an app
         self.assertEqual(by_class["foot"]["focusHistoryID"], 0)
         self.assertEqual(by_class["thunar"]["focusHistoryID"], 1)
-        self.assertFalse(by_class["hidden"]["mapped"])
         for c in clients:
             for key in ("class", "title", "address", "mapped", "focusHistoryID"):
                 self.assertIn(key, c)
 
     def test_docklib_groups_them(self):
-        clients = labwc.to_clients(labwc.parse_list(LSWT), labwc.History())
-
         class Apps:
             def for_class(self, name):
                 return name
-        groups = docklib.group_windows(clients, Apps())
-        self.assertEqual(sorted(groups), ["foot", "thunar"])  # the minimised one is left out
+        groups = docklib.group_windows(self.clients(), Apps())
+        self.assertEqual(sorted(groups), ["foot", "hidden", "thunar"])
         self.assertEqual(docklib.focused_app(groups), "foot")
 
     def test_focus_history_follows_who_was_active(self):
         history = labwc.History()
 
         def state(active):
-            return labwc.parse_list(json.dumps({"toplevels": [
-                {"title": t, "app-id": t, "state": {"activated": t == active}} for t in ("a", "b", "c")]}))
+            return labwc.parse_list("a,1,a\nb,2,b\nc,3,c\n") and [
+                {"app": t, "id": t, "title": t, "activated": t == active, "minimized": False} for t in "abc"]
         labwc.to_clients(state("a"), history)
         labwc.to_clients(state("b"), history)
         clients = {c["class"]: c["focusHistoryID"] for c in labwc.to_clients(state("c"), history)}
@@ -95,7 +113,7 @@ class Clients(unittest.TestCase):
         self.assertEqual(len(history.order), 1)
 
     def test_nobody_active_means_nothing_is_focused(self):
-        windows = labwc.parse_list(json.dumps({"toplevels": [{"title": "a", "app-id": "a", "state": {}}]}))
+        windows = labwc.parse_list("a,1,a\n")
         self.assertEqual(labwc.to_clients(windows, labwc.History())[0]["focusHistoryID"], 1)
 
 
