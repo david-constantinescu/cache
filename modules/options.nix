@@ -22,6 +22,7 @@ in {
     keyboard = str (m.keyboard or "us") "XKB layout";
     autoLogin = bool false "Start the desktop without a login screen";
     neverSleep = bool false "Never suspend, ignore the lid";
+    keepBuilds = lib.mkOption { type = lib.types.ints.unsigned; default = 0; description = "Keep this many system builds (0: delete by age)"; };
     autoUpdate = bool (m.autoUpdate or true) "Upgrade automatically";
     nvidia = bool (m.nvidia or false) "NVIDIA's proprietary driver";
     nonfree = bool (m.nonfree or true) "Use drivers and firmware that are not free software";
