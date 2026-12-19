@@ -63,6 +63,30 @@ in {
     timerConfig = { OnBootSec = "2min"; OnUnitInactiveSec = "20s"; };
   };
 
+  # A MacBook that gets too hot is switched off by its own controller with no warning and no log. thermald slows
+  # the processor down before that point, and a once-a-minute note of the hottest core is kept in the journal
+  # ("journalctl -t heap-temp"), so the next time a computer vanishes the last temperature before it is known.
+  services.thermald.enable = lib.mkDefault true;
+  systemd.services.heap-temp-log = {
+    description = "Note the hottest processor core";
+    serviceConfig.Type = "oneshot";
+    path = [ pkgs.coreutils pkgs.util-linux ];
+    script = ''
+      max=0
+      for f in /sys/class/hwmon/hwmon*/temp*_input; do
+        [ -r "$f" ] || continue
+        v=$(cat "$f" 2>/dev/null || echo 0)
+        [ "$v" -gt "$max" ] 2>/dev/null && max=$v
+      done
+      [ "$max" -gt 0 ] && logger -t heap-temp "hottest sensor $((max / 1000)) C, load $(cut -d' ' -f1 /proc/loadavg)"
+      exit 0
+    '';
+  };
+  systemd.timers.heap-temp-log = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = { OnBootSec = "1min"; OnUnitInactiveSec = "1min"; };
+  };
+
   # wl is marked insecure (flaws reachable over Wi-Fi). It is shipped everywhere but only
   # loaded on machines that have one of the chips above; all others use kernel drivers.
   boot.extraModulePackages = [ config.boot.kernelPackages.broadcom_sta ];
