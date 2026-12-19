@@ -4,10 +4,11 @@ let
   file = ../local/machine.json;
   m = if builtins.pathExists file then builtins.fromJSON (builtins.readFile file) else { };
   hw = ../local/hardware.nix;
+  extra = ../local/extra.nix;   # your own NixOS settings for this computer; updates never touch it
   str = default: description: lib.mkOption { type = lib.types.str; inherit default description; };
   bool = default: description: lib.mkOption { type = lib.types.bool; inherit default description; };
 in {
-  imports = lib.optional (builtins.pathExists hw) hw;
+  imports = lib.optional (builtins.pathExists hw) hw ++ lib.optional (builtins.pathExists extra) extra;
 
   options.heap = {
     user = str (m.user or "user") "The main user";
