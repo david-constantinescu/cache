@@ -196,7 +196,7 @@ after_install: reboot            # reboot | poweroff | none`)}<p>Check a file wi
 ["Start","lite","HeapOS Lite",`<p>HeapOS Lite is for computers that are too old for the full desktop. It keeps the look and the ideas (one bar at the top, search that takes a sentence, the Control Center, <code>heap</code> commands) on Alpine Linux with a lighter window manager.</p>
 <table><tr><th>Full HeapOS</th><th>HeapOS Lite</th></tr><tr><td>Hyprland, needs OpenGL</td><td>labwc, works with software drawing</td></tr><tr><td>NixOS or Fedora</td><td>Alpine Linux, OpenRC</td></tr><tr><td>Blur, shadows, animation</td><td>Switched off</td></tr></table>
 <p>It needs 1 GB of memory and a processor from 2008 or later. The Store does not list apps on Lite yet, and there is no clipboard history. <code>heap install</code> uses Alpine packages.</p>
-<p class="note warn">Experimental: the image builds, but it has not been tested on real hardware.</p><p><a class="btn" href="#/download">Download</a></p>`],
+<p class="note warn">In development: there is no download yet. A first image booted in a virtual machine, but it still needs an install-to-disk path before it fits in 512 MB.</p>`],
 ["Reference","editions","Editions and their state",`<table><tr><th></th><th>NixOS</th><th>Fedora</th></tr><tr><td>Desktop</td><td>Declarative; whole-system rollback; rebuilds take a while</td><td>Familiar dnf and RPM</td></tr><tr><td>Server</td><td>Same fleet and apps</td><td>Same fleet and apps</td></tr></table><p>The desktop, apps and settings are the same code on both foundations.</p>`],
 ["Reference","troubleshoot","Troubleshooting",`<ul><li><b>No Wi-Fi on an old MacBook.</b> The installer includes the Broadcom driver. Use a cable or phone tethering for the first boot if it does not appear.</li><li><b>Fn+F1 to F12 do nothing.</b> On Apple keyboards the plain keys are F-keys and Fn gives brightness and volume. If Fn does nothing, please report it with the output of <code>keyd monitor</code>.</li><li><b>Slow desktop.</b> Settings, Windows and Animations: keep Blur off (the default) and shorten animations.</li><li><b>Locked out of a server.</b> The installer refuses a file with no SSH key and no password login. If you changed that later, use the console.</li><li><b>Roll back.</b> <code>heap rollback</code>, or choose the previous entry in the boot menu on NixOS.</li></ul>`]
 ];
@@ -243,12 +243,8 @@ function download(){return `<div class="article" style="padding-top:44px"><h1>Do
 <p><a class="btn" href="https://github.com/david-constantinescu/heapos-nix-desktop/releases/latest">Go to the download</a></p>
 ${code("cat HeapOS-nixos-desktop.iso.part* > HeapOS-nixos-desktop.iso\nshasum -a 256 -c SHA256SUMS\nsudo dd if=HeapOS-nixos-desktop.iso of=/dev/rdiskN bs=4m status=progress")}
 <p>SHA-256 of the joined image: <code>673a2464352b2e02b43bde3dcbf44a6544b373908917b66fba2c9467c7d17af7</code></p>
-<h2>HeapOS Lite (experimental)</h2>
-<p>For old computers: the same bar, search and Control Center on Alpine Linux, in a 500 MB image. It needs 1 GB of memory or more.</p>
-<p class="note warn">The image builds, but it has not been tested on real hardware yet, and its memory use is still being measured. Treat it as a preview.</p>
-<p><a class="btn" href="https://github.com/david-constantinescu/cache/releases/tag/v0.1-lite">Go to the download</a></p>
-${code("shasum -a 256 -c SHA256SUMS\nsudo dd if=alpine-heap-lite-x86_64.iso of=/dev/rdiskN bs=4m status=progress")}
-<p>SHA-256: <code>e00028739d2c0f123d7618f839721b8303d24c2758646ff91c54f220a6fcdc1d</code></p>
+<h2>HeapOS Lite</h2>
+<p>HeapOS Lite, for old computers, is still in development and has no download yet. See <a href="#/docs/lite">what it is</a>.</p>
 ${editions()}
 <h2>Build an image</h2>
 <p>You need a Linux machine (or a container) with Nix or Podman, and about 20 GB free.</p>
