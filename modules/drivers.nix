@@ -139,6 +139,8 @@ in {
 
   # MacBooks: without this the fans barely react to heat
   services.mbpfan.enable = true;
+  # the defaults let a MacBook reach 86 C before the fans run flat out; ask for full speed from the low 70s
+  services.mbpfan.settings.general = { low_temp = lib.mkDefault 55; high_temp = lib.mkDefault 62; max_temp = lib.mkDefault 72; };
   systemd.services.mbpfan.unitConfig.ConditionPathExists = "/sys/devices/platform/applesmc.768";
 
   hardware.bluetooth.enable = true;
