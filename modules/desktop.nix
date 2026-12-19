@@ -113,7 +113,7 @@ in {
   # no close, minimise or maximise buttons in apps that draw their own window frame
   programs.dconf.profiles.user.databases = [
     { settings."org/gnome/desktop/wm/preferences".button-layout = ":"; }
-    { settings."org/gnome/desktop/interface" = { icon-theme = "HeapOS"; clock-format = "12h"; cursor-size = 18; }; }
+    { settings."org/gnome/desktop/interface" = { icon-theme = "HeapOS"; clock-format = "12h"; cursor-size = lib.gvariant.mkInt32 18; }; }
     { settings."org/gtk/settings/file-chooser".clock-format = "12h"; }
     { settings."org/gtk/gtk4/settings/file-chooser".clock-format = "12h"; }
   ];
