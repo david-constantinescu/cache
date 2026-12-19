@@ -94,7 +94,9 @@ for conf in hyprland.lua hypridle.conf hyprlock.conf; do
   install -Dm644 "$src/desktop/$conf" "$root/etc/xdg/hypr/$conf"
 done
 [ -f "$root/etc/heap-keyboard" ] || echo us > "$root/etc/heap-keyboard"
-mkdir -p "$root/etc/heap/local"
+mkdir -p "$root/etc/heap/local" "$root/etc/heap/packs"
+# packs: "heap install ctf-pack" (copied from the source tree this script is in)
+cp -f "$(dirname "$0")/../packs/"*.json "$root/etc/heap/packs/" 2>/dev/null || true
 [ -f "$root/etc/heap/packages.json" ] || echo '[]' > "$root/etc/heap/packages.json"
 
 if [ -z "$root" ]; then
